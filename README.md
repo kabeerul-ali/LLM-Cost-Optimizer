@@ -46,7 +46,7 @@ The executable sample catalogue uses official OpenAI standard, cached-input, and
 
 ## Provider catalogue safety
 
-The optimization engine now matches models by both provider and model ID. A model from another provider can never be selected as a cheaper candidate. Providers without a verified catalogue are kept unavailable in the UI; estimates pause rather than borrowing OpenAI prices. The current OpenAI entries remain illustrative sample prices until their source URLs and verification dates are documented in `PRICING_SOURCES.md`.
+The optimization engine now matches models by both provider and model ID. A model from another provider can never be selected as a cheaper candidate. Providers without a verified catalogue are kept unavailable in the UI; estimates pause rather than borrowing OpenAI prices. The current OpenAI entries have official source URLs and a checked date recorded in `PRICING_SOURCES.md`; estimates remain planning scenarios because actual cache hits and batch eligibility are not observed from provider usage.
 
 
 ## Pricing data status (15 December 2026)
