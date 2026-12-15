@@ -1,6 +1,7 @@
 "use client";
 
 import { useMemo, useState } from "react";
+import Link from "next/link";
 import { workloadListSchema } from "@/lib/workload-schema";
 import { ArrowRight, BarChart3, Check, ChevronDown, CircleHelp, Cpu, Plus, Sparkles, Trash2, Wallet } from "lucide-react";
 import {
@@ -79,10 +80,10 @@ export default function HomePage() {
   return (
     <main className="app-shell">
       <header className="topbar">
-        <a className="brand" href="/" aria-label="LLM Cost Optimizer home">
+        <Link className="brand" href="/" aria-label="LLM Cost Optimizer home">
           <span className="brand-mark"><BarChart3 size={19} /></span>
           <span>meterwise<span className="brand-dot">.</span></span>
-        </a>
+        </Link>
         <nav className="top-nav" aria-label="Main navigation">
           <a href="#optimizer">Optimizer</a>
           <a href="#how-it-works">How it works</a>
@@ -127,7 +128,7 @@ export default function HomePage() {
 
       <section className="optimizer-section" id="optimizer">
         <div className="section-heading">
-          <div><div className="eyebrow">THE COST WORKSPACE</div><h2>Let's map your workload.</h2></div>
+          <div><div className="eyebrow">THE COST WORKSPACE</div><h2>Let&apos;s map your workload.</h2></div>
           <p>Start with what you use today. You can add multiple workloads and adjust every number.</p>
         </div>
 
@@ -156,11 +157,11 @@ export default function HomePage() {
               </article>
             ))}
             <button className="add-workload" onClick={addWorkload}><Plus size={16} /> Add another workload</button>
-            <div className="note-box"><CircleHelp size={16} /><span>Token counts are averages per request. If you don't know them, start with an estimate and refine it later.</span></div>
+            <div className="note-box"><CircleHelp size={16} /><span>Token counts are averages per request. If you don&apos;t know them, start with an estimate and refine it later.</span></div>
           </div>
 
           <aside className="results-column">
-            <div className="results-heading"><div className="eyebrow">YOUR BASELINE</div><h3>Cost snapshot</h3><p>Based on the workload details you've entered.</p></div>
+            <div className="results-heading"><div className="eyebrow">YOUR BASELINE</div><h3>Cost snapshot</h3><p>Based on the workload details you&apos;ve entered.</p></div>
             <div className="metric-card"><span>Estimated monthly spend</span><strong>{formatUsd(monthlySpend)}</strong><small>Across {workloads.length} workload{workloads.length === 1 ? "" : "s"}</small></div>
             <div className="metric-card muted-metric"><span>Potential monthly savings*</span><strong>{formatUsd(estimatedSavings)}</strong><small>Illustrative model downgrade only</small></div>
             <div className="metric-row"><div><span>Current annual spend</span><strong>{formatUsd(monthlySpend * 12)}</strong></div><div><span>Optimized annual spend*</span><strong>{formatUsd(suggestedSpend * 12)}</strong></div></div>
