@@ -31,7 +31,6 @@ const initialWorkload: Workload = {
 
 export default function HomePage() {
   const [workloads, setWorkloads] = useState<Workload[]>([initialWorkload]);
-  const [activeModel, setActiveModel] = useState("gpt-4o");
   const [hasCalculated, setHasCalculated] = useState(false);
 
   const results = useMemo(() => {
