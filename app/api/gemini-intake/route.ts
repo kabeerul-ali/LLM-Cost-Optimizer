@@ -112,7 +112,7 @@ export async function POST(request: NextRequest) {
       const errorPayload = await upstream.json() as {
         error?: { message?: string; status?: string };
       };
-      providerMessage = errorPayload.error?.message?.replace(/\\s+/g, " ").slice(0, 280) ?? "";
+      providerMessage = errorPayload.error?.message?.replace(/\s+/g, " ").slice(0, 280) ?? "";
     } catch {
       // Keep the safe generic message if Gemini does not return JSON.
     }
