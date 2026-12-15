@@ -147,7 +147,8 @@ When deployed, set this to the exact public base URL, for example `https://your-
 | `AWS_MODEL_ID` | Claude model/inference profile ID | Optional — default example `au.anthropic.claude-opus-4-6-v1` |
 | `UPSTASH_REDIS_REST_URL` | Shared atomic daily AI budget | Required in production |
 | `UPSTASH_REDIS_REST_TOKEN` | Shared atomic daily AI budget | Required in production |
-| `MONGODB_URI` | MongoDB Atlas lead persistence | Yes — server-side API |\n| `MONGODB_DATABASE` | MongoDB database name | Yes — defaults to meterwise |
+| `MONGODB_URI` | MongoDB Atlas lead persistence | Yes — server-side API |
+| `MONGODB_DATABASE` | MongoDB database name | Yes — defaults to meterwise |
 | `RESEND_API_KEY` | Send report emails | No — planned |
 | `RESEND_FROM_EMAIL` | Verified sender identity | No — planned |
 | `APP_URL` | Public report links / metadata | Not yet |
