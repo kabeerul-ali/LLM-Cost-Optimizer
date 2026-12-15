@@ -194,12 +194,16 @@ export default function HomePage() {
   }
 
   function updateWorkload(id: string, patch: Partial<Workload>) {
+    setLeadSaved(false);
+    setLeadMessage("");
     setWorkloads((current) =>
       current.map((workload) => workload.id === id ? { ...workload, ...patch } : workload),
     );
   }
 
   function addWorkload() {
+    setLeadSaved(false);
+    setLeadMessage("");
     setWorkloads((current) => [
       ...current,
       {
@@ -212,6 +216,8 @@ export default function HomePage() {
   }
 
   function removeWorkload(id: string) {
+    setLeadSaved(false);
+    setLeadMessage("");
     setWorkloads((current) => current.filter((workload) => workload.id !== id));
   }
 
@@ -350,9 +356,9 @@ export default function HomePage() {
             {hasCalculated && optimization && <form className="lead-capture" onSubmit={submitLead}>
               <div className="lead-capture-heading"><strong>Get your optimization report</strong><span>Save your results and receive a follow-up when report delivery is enabled.</span></div>
               <input className="lead-honeypot" type="text" name="website" value={leadWebsite} onChange={(event) => setLeadWebsite(event.target.value)} tabIndex={-1} autoComplete="off" aria-hidden="true" />
-              <label>Your name<input required minLength={2} maxLength={100} value={leadName} onChange={(event) => setLeadName(event.target.value)} autoComplete="name" /></label>
-              <label>Work email<input required type="email" maxLength={254} value={leadEmail} onChange={(event) => setLeadEmail(event.target.value)} autoComplete="email" /></label>
-              <label>Company <span className="optional-label">(optional)</span><input maxLength={120} value={leadCompany} onChange={(event) => setLeadCompany(event.target.value)} autoComplete="organization" /></label>
+              <label>Your name<input required minLength={2} maxLength={100} value={leadName} onChange={(event) => { setLeadName(event.target.value); setLeadSaved(false); }} autoComplete="name" /></label>
+              <label>Work email<input required type="email" maxLength={254} value={leadEmail} onChange={(event) => { setLeadEmail(event.target.value); setLeadSaved(false); }} autoComplete="email" /></label>
+              <label>Company <span className="optional-label">(optional)</span><input maxLength={120} value={leadCompany} onChange={(event) => { setLeadCompany(event.target.value); setLeadSaved(false); }} autoComplete="organization" /></label>
               <button className="calculate-button" type="submit" disabled={leadSubmitting || leadSaved}>{leadSubmitting ? "Saving..." : leadSaved ? "Report details saved" : "Save my report"} <ArrowRight size={16} /></button>
               {leadMessage && <p className={leadMessageIsError ? "lead-status lead-status-error" : "lead-status"} role={leadMessageIsError ? "alert" : "status"}>{leadMessage}</p>}
               <small>Your contact details and workload report are stored for follow-up. Email delivery is not enabled yet.</small>
