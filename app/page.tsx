@@ -39,6 +39,11 @@ export default function HomePage() {
   const [workloads, setWorkloads] = useState<Workload[]>([initialWorkload]);
   const [hasCalculated, setHasCalculated] = useState(false);
   const [validationMessage, setValidationMessage] = useState("");
+  const [aiDescription, setAiDescription] = useState("");
+  const [isExtracting, setIsExtracting] = useState(false);
+  const [aiMessage, setAiMessage] = useState("");
+  const [aiMessageIsError, setAiMessageIsError] = useState(false);
+  const [aiReviewNotes, setAiReviewNotes] = useState<Record<string, string[]>>({});
 
   const isValid = workloadListSchema.safeParse(workloads).success;
   const hasProviderCatalog = workloads.every((workload) =>
@@ -62,6 +67,80 @@ export default function HomePage() {
   );
   const suggestedSpend = optimization?.optimizedMonthlySpend ?? 0;
   const estimatedSavings = optimization?.monthlySavings ?? 0;
+
+  async function extractWithGemini() {
+    if (aiDescription.trim().length < 20) {
+      setAiMessageIsError(true);
+      setAiMessage("Please describe your workload in at least 20 characters.");
+      return;
+    }
+    setIsExtracting(true);
+    setAiMessage("");
+    setAiMessageIsError(false);
+    try {
+      const response = await fetch("/api/gemini-intake", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ text: aiDescription }),
+      });
+      const payload = await response.json() as {
+        error?: string;
+        summary?: string;
+        workloads?: Array<{
+          name: string;
+          provider: Workload["provider"];
+          model: string;
+          requestsPerMonth: number;
+          inputTokensPerRequest: number;
+          outputTokensPerRequest: number;
+          taskType: Workload["taskType"];
+          qualityRequirement: Workload["qualityRequirement"];
+          repeatedPrefixPercent: number;
+          batchEligiblePercent: number;
+          reviewNotes: string[];
+        }>;
+        budget?: { remainingUsd: number };
+      };
+      if (!response.ok || !payload.workloads?.length) {
+        throw new Error(payload.error ?? "Could not extract workloads. You can still use manual entry.");
+      }
+      const notesById: Record<string, string[]> = {};
+      const extracted = payload.workloads.map((item, index): Workload => {
+        const id = `ai-workload-${Date.now()}-${index}`;
+        const matchingModel = MODEL_OPTIONS.find(
+          (model) => model.provider === item.provider && model.id === item.model,
+        );
+        const notes = [...item.reviewNotes];
+        if (!item.model) notes.push("Choose the exact current model before calculating costs.");
+        else if (!matchingModel) notes.push("This model is not in the verified pricing catalogue. Select a listed model or use manual entry.");
+        if (item.provider !== "OpenAI") notes.push("This provider's verified pricing catalogue is not enabled yet; cost calculations remain paused.");
+        notesById[id] = [...new Set(notes)];
+        return {
+          id,
+          name: item.name,
+          provider: item.provider,
+          model: matchingModel?.id ?? "",
+          requestsPerMonth: item.requestsPerMonth,
+          inputTokensPerRequest: item.inputTokensPerRequest,
+          outputTokensPerRequest: item.outputTokensPerRequest,
+          taskType: item.taskType,
+          qualityRequirement: item.qualityRequirement,
+          repeatedPrefixPercent: item.repeatedPrefixPercent,
+          batchEligiblePercent: item.batchEligiblePercent,
+        };
+      });
+      setWorkloads(extracted);
+      setAiReviewNotes(notesById);
+      setHasCalculated(false);
+      setValidationMessage("");
+      setAiMessage(`${payload.summary ?? "Workload extraction complete."} Review every field and the notes on each workload before calculating. Daily budget remaining: ${(payload.budget?.remainingUsd ?? 0).toFixed(2)}.`);
+    } catch (error) {
+      setAiMessageIsError(true);
+      setAiMessage(error instanceof Error ? error.message : "Gemini intake failed. Please use manual entry.");
+    } finally {
+      setIsExtracting(false);
+    }
+  }
 
   function updateWorkload(id: string, patch: Partial<Workload>) {
     setWorkloads((current) =>
@@ -142,6 +221,23 @@ export default function HomePage() {
         <div className="workspace">
           <div className="workload-column">
             <div className="workspace-header"><div><Cpu size={18} /><strong>Your workloads</strong><span className="count-pill">{workloads.length}</span></div><span className="saved-label"><span /> Local draft</span></div>
+            <div className="ai-intake-panel">
+              <div className="ai-intake-heading"><Sparkles size={17} /><div><strong>Describe workloads with AI</strong><span>Gemini turns plain English into editable workload fields.</span></div></div>
+              <textarea
+                aria-label="Describe your LLM workloads"
+                maxLength={5_000}
+                value={aiDescription}
+                onChange={(event) => setAiDescription(event.target.value)}
+                placeholder="Example: Our customer support bot uses OpenAI GPT-4o. It gets 50,000 requests per month, with about 2,000 input tokens and 500 output tokens per request..."
+              />
+              <div className="ai-intake-actions">
+                <button className="ai-extract-button" type="button" disabled={isExtracting || aiDescription.trim().length < 20} onClick={extractWithGemini}>
+                  <Sparkles size={15} /> {isExtracting ? "Extracting..." : "Extract workload details"}
+                </button>
+                <span>Max 10 requests per network per day · shared $5/day app budget</span>
+              </div>
+              {aiMessage && <p className={aiMessageIsError ? "ai-status ai-status-error" : "ai-status"} role={aiMessageIsError ? "alert" : "status"}>{aiMessage}</p>}
+            </div>
             {workloads.map((workload, index) => (
               <article className="workload-card" key={workload.id}>
                 <div className="workload-card-heading">
@@ -154,13 +250,14 @@ export default function HomePage() {
                     const provider = event.target.value;
                     const first = MODEL_OPTIONS.find((item) => item.provider === provider);
                     updateWorkload(workload.id, { provider, model: first?.id ?? "" });
-                  }}><option>OpenAI</option><option disabled>Anthropic — pricing catalogue pending</option><option disabled>Google — pricing catalogue pending</option><option disabled>Mistral — pricing catalogue pending</option><option disabled>DeepSeek — pricing catalogue pending</option></select></label>
-                  <label>Current model<select value={workload.model} onChange={(event) => updateWorkload(workload.id, { model: event.target.value })}>{MODEL_OPTIONS.filter((item) => item.provider === workload.provider).map((item) => <option key={item.id} value={item.id}>{item.label}</option>)}</select></label>
+                  }}><option value="OpenAI">OpenAI</option><option value="Anthropic">Anthropic — catalogue pending</option><option value="Google">Google — catalogue pending</option><option value="Mistral">Mistral — catalogue pending</option><option value="DeepSeek">DeepSeek — catalogue pending</option><option value="Groq">Groq — catalogue pending</option><option value="Together">Together — catalogue pending</option></select></label>
+                  <label>Current model<select value={workload.model} onChange={(event) => updateWorkload(workload.id, { model: event.target.value })}><option value="">Select a verified model</option>{MODEL_OPTIONS.filter((item) => item.provider === workload.provider).map((item) => <option key={item.id} value={item.id}>{item.label}</option>)}</select></label>
                   <label>Requests / month<input type="number" min="0" value={workload.requestsPerMonth} onChange={(event) => updateWorkload(workload.id, { requestsPerMonth: Number(event.target.value) })} /></label>
                   <label>Input tokens / request<input type="number" min="0" value={workload.inputTokensPerRequest} onChange={(event) => updateWorkload(workload.id, { inputTokensPerRequest: Number(event.target.value) })} /></label>
                   <label>Output tokens / request<input type="number" min="0" value={workload.outputTokensPerRequest} onChange={(event) => updateWorkload(workload.id, { outputTokensPerRequest: Number(event.target.value) })} /></label>
                   <label>Task type<select value={workload.taskType} onChange={(event) => updateWorkload(workload.id, { taskType: event.target.value as Workload["taskType"] })}><option value="chat">Chat / support</option><option value="classification">Classification / extraction</option><option value="summarization">Summarization</option><option value="code">Code generation</option><option value="rag">RAG / Q&amp;A</option><option value="agent">Agentic / multi-step</option></select></label><label>Quality requirement<select value={workload.qualityRequirement} onChange={(event) => updateWorkload(workload.id, { qualityRequirement: event.target.value as Workload["qualityRequirement"] })}><option value="frontier">Must stay frontier</option><option value="balanced">Balanced quality/cost</option><option value="lowest-cost">Cheapest that works</option></select></label><label>Estimated cache-hit share of input (%)<input type="number" min="0" max="100" value={workload.repeatedPrefixPercent} onChange={(event) => updateWorkload(workload.id, { repeatedPrefixPercent: Number(event.target.value) })} /></label><label>Batch eligible (%)<input type="number" min="0" max="100" value={workload.batchEligiblePercent} onChange={(event) => updateWorkload(workload.id, { batchEligiblePercent: Number(event.target.value) })} /></label>
                 </div>
+                {aiReviewNotes[workload.id]?.length ? <div className="ai-review-notes"><strong>Review these extracted details</strong><ul>{aiReviewNotes[workload.id].map((note, noteIndex) => <li key={noteIndex}>{note}</li>)}</ul></div> : null}
               </article>
             ))}
             <button className="add-workload" onClick={addWorkload}><Plus size={16} /> Add another workload</button>
