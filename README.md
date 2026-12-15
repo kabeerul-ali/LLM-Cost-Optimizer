@@ -13,7 +13,8 @@ A workload-based LLM spend analysis tool. Users enter their current API workload
 - [x] Model-specific cached-input and Batch API pricing for the OpenAI sample catalogue
 - [x] Cache/batch overlap prevention and separate hypothetical Meterline capacity scenario
 - [ ] Broader provider catalogue, quality benchmarks, and measured optimization eligibility
-- [ ] Gemini plain-English workload intake with schema validation and spend limits
+- [x] Gemini plain-English workload intake with Zod validation and editable review
+- [x] Server-side Gemini key handling, input/output bounds, IP limits, and shared $5/day Redis budget guard
 - [ ] Persistent reports, lead capture, and transactional email
 - [ ] Shareable public report pages and dynamic Open Graph images
 - [ ] CI, full test coverage, and production deployment
@@ -37,7 +38,7 @@ Open http://localhost:3000.
 
 ## Environment variables
 
-The current manual calculator does not require API keys, and the planned Gemini/database/email integrations are not wired yet. Copy `.env.example` to `.env.local` when preparing your local setup. See [`ENV_SETUP.md`](./ENV_SETUP.md) for where to obtain each credential, setup steps, free-tier caveats, and security rules. Never put secret keys in client-side variables such as `NEXT_PUBLIC_*`.
+Manual workload entry does not require API keys. Gemini intake requires `GEMINI_API_KEY`; production also requires `UPSTASH_REDIS_REST_URL` and `UPSTASH_REDIS_REST_TOKEN` for the shared atomic budget guard. Copy `.env.example` to `.env.local` and follow [`ENV_SETUP.md`](./ENV_SETUP.md). Never put secret keys in client-side variables such as `NEXT_PUBLIC_*`.
 
 ## Important pricing note
 
