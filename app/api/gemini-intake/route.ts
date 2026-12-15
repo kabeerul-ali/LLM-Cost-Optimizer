@@ -210,32 +210,32 @@ export async function POST(request: NextRequest) {
     );
   }
 
-  let budget: Awaited<ReturnType<typeof reserveAiBudget>>;
-  try {
-    budget = await reserveAiBudget(ip);
-  } catch {
-    return NextResponse.json(
-      { error: "AI intake is temporarily disabled because the shared budget guard is unavailable. Manual entry still works." },
-      { status: 503 },
-    );
-  }
-
-  if (!budget.allowed) {
-    const message = budget.reason === "ip-limit"
-      ? "Daily AI request limit reached for this network. Please use manual entry or try tomorrow."
-      : "The shared $5 daily AI budget has been reserved. Please use manual entry or try tomorrow.";
-    return NextResponse.json({ error: message }, { status: 429 });
-  }
-
   let primaryFailure = "Gemini is not configured.";
   if (geminiKey) {
+    let geminiBudget: Awaited<ReturnType<typeof reserveAiBudget>>;
+    try {
+      geminiBudget = await reserveAiBudget(ip);
+    } catch {
+      return NextResponse.json(
+        { error: "AI intake is temporarily disabled because the shared budget guard is unavailable. Manual entry still works." },
+        { status: 503 },
+      );
+    }
+
+    if (!geminiBudget.allowed) {
+      const message = geminiBudget.reason === "ip-limit"
+        ? "Daily AI provider-attempt limit reached for this network. Please use manual entry or try tomorrow."
+        : "The shared $5 daily AI budget has been reserved. Please use manual entry or try tomorrow.";
+      return NextResponse.json({ error: message }, { status: 429 });
+    }
+
     const gemini = await callGemini(geminiKey, input.data.text);
     if (gemini.ok) {
       return NextResponse.json({
         ...gemini.data,
         providerUsed: "gemini",
         fallbackUsed: false,
-        budget: { remainingUsd: budget.remainingUsd, dailyLimitUsd: 5 },
+        budget: { remainingUsd: geminiBudget.remainingUsd, dailyLimitUsd: 5 },
       });
     }
     primaryFailure = gemini.error;
