@@ -61,8 +61,8 @@ describe("leadCaptureSchema", () => {
     expect(leadCaptureSchema.safeParse({ ...validLead, email: "not-an-email" }).success).toBe(false);
   });
 
-  it("rejects a non-empty honeypot field", () => {
-    expect(leadCaptureSchema.safeParse({ ...validLead, website: "spam-link" }).success).toBe(false);
+  it("accepts the honeypot value so the API can silently discard bot submissions", () => {
+    expect(leadCaptureSchema.safeParse({ ...validLead, website: "spam-link" }).success).toBe(true);
   });
 
   it("rejects oversized or invalid report data", () => {
