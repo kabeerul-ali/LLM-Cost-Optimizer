@@ -88,15 +88,15 @@ export async function reserveAiBudget(
     return localReservation(day, ipHash, reservationCents);
   }
 
-  const globalKey = \`meterwise:ai:budget:\${day}\`;
-  const ipKey = \`meterwise:ai:ip:\${day}:\${ipHash}\`;
+  const globalKey = `meterwise:ai:budget:${day}`;
+  const ipKey = `meterwise:ai:ip:${day}:${ipHash}`;
   const nextUtcMidnight = Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), now.getUTCDate() + 1);
   const ttl = Math.ceil((nextUtcMidnight - now.getTime()) / 1000) + 86_400;
 
   const response = await fetcher(redisUrl, {
     method: "POST",
     headers: {
-      Authorization: \`Bearer \${redisToken}\`,
+      Authorization: `Bearer ${redisToken}`,
       "Content-Type": "application/json",
     },
     body: JSON.stringify([
