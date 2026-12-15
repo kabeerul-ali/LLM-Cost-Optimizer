@@ -89,26 +89,46 @@ export async function POST(request: NextRequest) {
             responseMimeType: "application/json",
             responseJsonSchema: GEMINI_INTAKE_JSON_SCHEMA,
             maxOutputTokens: MAX_OUTPUT_TOKENS,
-            temperature: 0.1,
+            thinkingConfig: { thinkingLevel: "LOW" },
           },
         }),
         cache: "no-store",
-        signal: AbortSignal.timeout(20_000),
+        signal: AbortSignal.timeout(60_000),
       },
     );
-  } catch {
+  } catch (error) {
+    const timedOut = error instanceof Error && error.name === "TimeoutError";
     return NextResponse.json(
-      { error: "Could not reach Gemini. Your manual workload form is still available." },
-      { status: 502 },
+      { error: timedOut
+        ? "Gemini took longer than 60 seconds to respond. Please retry once or use manual entry."
+        : "Could not connect to Gemini. Check your internet connection and try again." },
+      { status: timedOut ? 504 : 502 },
     );
   }
 
   if (!upstream.ok) {
+    let providerMessage = "";
+    try {
+      const errorPayload = await upstream.json() as {
+        error?: { message?: string; status?: string };
+      };
+      providerMessage = errorPayload.error?.message?.replace(/\\s+/g, " ").slice(0, 280) ?? "";
+    } catch {
+      // Keep the safe generic message if Gemini does not return JSON.
+    }
+
     const status = upstream.status === 429 ? 429 : 502;
+    const category = upstream.status === 400
+      ? "Gemini rejected the request (400)."
+      : upstream.status === 401 || upstream.status === 403
+        ? "Gemini API key or API access was rejected."
+        : upstream.status === 404
+          ? "Gemini model was not found for this API key or API."
+          : upstream.status === 429
+            ? "Gemini rate limit or quota reached."
+            : `Gemini API returned HTTP ${upstream.status}.`;
     return NextResponse.json(
-      { error: status === 429
-        ? "Gemini rate limit reached. Please wait or continue with manual entry."
-        : "Gemini could not process this description. Please try again or use manual entry." },
+      { error: providerMessage ? `${category} Details: ${providerMessage}` : category },
       { status },
     );
   }
