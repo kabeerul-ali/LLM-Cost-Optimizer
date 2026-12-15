@@ -1,22 +1,33 @@
 # Model tiers and selection policy
 
-Last reviewed: 15 December 2026.
+Last reviewed: 16 December 2026.
 
 The optimizer uses three quality labels: `economy`, `balanced`, and `frontier`. These are product heuristics, not provider-certified quality rankings or benchmark results.
 
 ## Current executable catalogue
 
-| Provider | Model | Tier | API lifecycle |
-|---|---|---|---|
-| OpenAI | GPT-4o mini | Balanced | Deprecated |
-| OpenAI | GPT-4o | Frontier | Deprecated |
+| Provider | Model | Tier | API lifecycle | Recommendation eligibility |
+|---|---|---|---|---|
+| OpenAI | GPT-5.4 mini | Balanced | Active | Yes |
+| OpenAI | GPT-5.4 | Frontier | Active | Yes |
+| OpenAI | GPT-4o mini | Balanced | Deprecated | No — baseline only |
+| OpenAI | GPT-4o | Frontier | Deprecated | No — baseline only |
 
-The current assignment sample starts with GPT-4o and allows a balanced requirement to consider GPT-4o mini. The engine chooses the least expensive model within the same provider that meets the selected minimum tier. It never compares models across providers.
+The engine retains deprecated models in the catalogue so users can calculate the cost of an existing deployment. It excludes every model marked `deprecated` from recommendation candidates. A deprecated current model therefore receives an active-model alternative when one satisfies the selected minimum quality tier; if no active model meets the requirement, the optimizer returns a clear no-eligible-model error rather than recommending a deprecated model.
 
-## Important limitations
+The current model recommendation is selected from the same provider only. The engine chooses the lowest estimated standard token cost among active models that meet the selected minimum tier. Cache and Batch savings are then calculated from the selected model's supported rates. The Meterline committed-capacity scenario is applied separately.
 
-- Tier assignments are provisional heuristics. They must be supported by task-specific evaluation before production recommendations.
-- A deprecated model should not be selected for a new production integration. It is retained here to keep the existing sample workload reproducible.
-- Provider catalogue availability is separate from provider brand presence in the marketing strip.
-- Models with different modalities, context-length pricing bands, regional rates, cache-write fees, or special processing tiers need explicit pricing dimensions before being enabled.
-- No model is guaranteed to meet a workload's quality requirement based on its tier label alone. Run representative evaluations.
+## Quality and task-fit limitations
+
+- Tier assignments are provisional product heuristics. They must be supported by task-specific evaluation before production recommendations.
+- The current selection rule uses the user's minimum quality tier; it does not claim that one model is objectively equivalent to another.
+- Task type is captured for later routing and evaluation, but this catalogue does not yet use task-specific benchmark scores to rank models.
+- A model tier does not guarantee that the model meets a workload's quality, latency, tool-use, or reliability requirements. Run representative evaluations before switching production traffic.
+- If an active recommendation costs more than the current deprecated baseline, the UI reports a net monthly cost increase rather than presenting it as savings.
+
+## Maintenance
+
+- Check the exact API model ID and lifecycle status against the provider's model and deprecation pages.
+- Update pricing and lifecycle metadata together.
+- Add tests proving deprecated models cannot be recommended.
+- Re-evaluate task-specific quality tiers with representative prompts and acceptance criteria before treating them as production guidance.
