@@ -1,7 +1,7 @@
 import { createHash } from "node:crypto";
 
 const DAILY_BUDGET_CENTS = 500;
-const RESERVATION_CENTS_PER_REQUEST = 10;
+const DEFAULT_RESERVATION_CENTS = 10;
 const DAILY_REQUEST_LIMIT_PER_IP = 10;
 
 type BudgetEnvironment = {
@@ -43,34 +43,39 @@ function hashIp(ip: string): string {
   return createHash("sha256").update(ip || "unknown").digest("hex").slice(0, 24);
 }
 
-function localReservation(day: string, ip: string): BudgetResult {
+function localReservation(day: string, ip: string, amountCents: number): BudgetResult {
   const usage = localUsage.get(day) ?? { cents: 0, requestsByIp: new Map<string, number>() };
   const ipRequests = usage.requestsByIp.get(ip) ?? 0;
 
-  if (usage.cents + RESERVATION_CENTS_PER_REQUEST > DAILY_BUDGET_CENTS) {
+  if (usage.cents + amountCents > DAILY_BUDGET_CENTS) {
     return { allowed: false, remainingUsd: Math.max(0, DAILY_BUDGET_CENTS - usage.cents) / 100, reason: "daily-budget" };
   }
   if (ipRequests + 1 > DAILY_REQUEST_LIMIT_PER_IP) {
     return { allowed: false, remainingUsd: Math.max(0, DAILY_BUDGET_CENTS - usage.cents) / 100, reason: "ip-limit" };
   }
 
-  usage.cents += RESERVATION_CENTS_PER_REQUEST;
+  usage.cents += amountCents;
   usage.requestsByIp.set(ip, ipRequests + 1);
   localUsage.set(day, usage);
   return { allowed: true, remainingUsd: (DAILY_BUDGET_CENTS - usage.cents) / 100 };
 }
 
 /**
- * Reserves $0.10 before each provider call. At most 50 reservations can be
- * made per UTC day, so the application never intentionally submits more than
- * $5.00 of reserved Gemini capacity. Production requires shared Redis storage.
+ * Reserves estimated application budget before each provider attempt.
+ * Gemini reserves $0.10; Claude Bedrock reserves $0.50. This is an application
+ * guardrail, not an exact provider-billing cap. Production requires shared Redis.
  */
-export async function reserveGeminiBudget(
+export async function reserveAiBudget(
   ipAddress: string,
   env: BudgetEnvironment = process.env,
   now = new Date(),
   fetcher: typeof fetch = fetch,
+  reservationCents = DEFAULT_RESERVATION_CENTS,
 ): Promise<BudgetResult> {
+  if (!Number.isInteger(reservationCents) || reservationCents < 1 || reservationCents > DAILY_BUDGET_CENTS) {
+    throw new Error("AI budget reservation must be between 1 and 500 cents.");
+  }
+
   const day = now.toISOString().slice(0, 10);
   const ipHash = hashIp(ipAddress);
   const redisUrl = env.UPSTASH_REDIS_REST_URL?.replace(/\/$/, "");
@@ -80,18 +85,18 @@ export async function reserveGeminiBudget(
     if (env.NODE_ENV === "production") {
       throw new Error("A shared Upstash Redis budget store is required in production.");
     }
-    return localReservation(day, ipHash);
+    return localReservation(day, ipHash, reservationCents);
   }
 
-  const globalKey = `meterwise:gemini:budget:${day}`;
-  const ipKey = `meterwise:gemini:ip:${day}:${ipHash}`;
+  const globalKey = \`meterwise:ai:budget:\${day}\`;
+  const ipKey = \`meterwise:ai:ip:\${day}:\${ipHash}\`;
   const nextUtcMidnight = Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), now.getUTCDate() + 1);
   const ttl = Math.ceil((nextUtcMidnight - now.getTime()) / 1000) + 86_400;
 
   const response = await fetcher(redisUrl, {
     method: "POST",
     headers: {
-      Authorization: `Bearer ${redisToken}`,
+      Authorization: \`Bearer \${redisToken}\`,
       "Content-Type": "application/json",
     },
     body: JSON.stringify([
@@ -100,7 +105,7 @@ export async function reserveGeminiBudget(
       2,
       globalKey,
       ipKey,
-      RESERVATION_CENTS_PER_REQUEST,
+      reservationCents,
       DAILY_BUDGET_CENTS,
       DAILY_REQUEST_LIMIT_PER_IP,
       ttl,
@@ -128,6 +133,9 @@ export async function reserveGeminiBudget(
     remainingUsd: Math.max(0, DAILY_BUDGET_CENTS - usedCents) / 100,
   };
 }
+
+// Backward-compatible export for the existing budget unit tests.
+export const reserveGeminiBudget = reserveAiBudget;
 
 export function resetLocalGeminiBudgetForTests(): void {
   localUsage.clear();
