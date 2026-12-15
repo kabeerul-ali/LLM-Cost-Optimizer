@@ -46,8 +46,16 @@ export type WorkloadCost = Workload & {
   monthlyTotal: number;
 };
 
+export type RankedModelOption = {
+  id: string;
+  label: string;
+  qualityTier: QualityTier;
+  standardMonthlyCost: number;
+};
+
 export type WorkloadOptimization = {
   workloadId: string;
+  topModelOptions: RankedModelOption[];
   workloadName: string;
   currentModel: string;
   recommendedModel: string;
@@ -249,6 +257,12 @@ export function optimizeWorkloads(
 
     return {
       workloadId: workload.id,
+      topModelOptions: candidates.slice(0, 3).map(({ model, cost }) => ({
+        id: model.id,
+        label: model.label,
+        qualityTier: model.qualityTier,
+        standardMonthlyCost: cost.monthlyTotal,
+      })),
       workloadName: workload.name,
       currentModel: currentModel.label,
       recommendedModel: selected.model.label,
