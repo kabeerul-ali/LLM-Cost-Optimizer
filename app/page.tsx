@@ -9,7 +9,6 @@ import {
   formatUsd,
   optimizeWorkloads,
   type ModelOption,
-  type TokenPricing,
   type Workload,
 } from "@/lib/cost-engine";
 
