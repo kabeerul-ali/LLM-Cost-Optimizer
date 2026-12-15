@@ -55,6 +55,36 @@ describe("optimizeWorkloads", () => {
     expect(result.workloads[0].modelAdjustedMonthlyCost).toBe(80);
   });
 
+  it("returns up to three eligible models ordered by standard monthly cost", () => {
+    const result = optimizeWorkloads(
+      [{ ...workload, qualityRequirement: "lowest-cost" }],
+      models,
+      { committedCapacityDiscountPercent: 0 },
+    );
+    const options = result.workloads[0].topModelOptions;
+
+    expect(options).toHaveLength(3);
+    expect(options.map((option) => option.id)).toEqual([
+      "economy-model",
+      "balanced-model",
+      "frontier-model",
+    ]);
+    expect(options.map((option) => option.standardMonthlyCost)).toEqual([16, 80, 320]);
+    expect(options.every((option) => option.qualityTier !== undefined)).toBe(true);
+  });
+
+  it("limits model comparisons to active models that meet the quality requirement", () => {
+    const catalogue = models.map((model) => ({
+      ...model,
+      lifecycle: model.id === "frontier-model" ? "deprecated" as const : "active" as const,
+    }));
+    const result = optimizeWorkloads([workload], catalogue, {
+      committedCapacityDiscountPercent: 0,
+    });
+    expect(result.workloads[0].topModelOptions.map((option) => option.id))
+      .toEqual(["balanced-model"]);
+  });
+
   it("keeps frontier workloads on a frontier-tier model", () => {
     const result = optimizeWorkloads(
       [{ ...workload, qualityRequirement: "frontier" }],
