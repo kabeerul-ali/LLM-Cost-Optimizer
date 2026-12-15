@@ -1,6 +1,9 @@
 export type TokenPricing = {
   inputPerMillion: number;
   outputPerMillion: number;
+  cachedInputPerMillion?: number;
+  batchInputPerMillion?: number;
+  batchOutputPerMillion?: number;
 };
 
 export type TaskType = "chat" | "classification" | "summarization" | "code" | "rag" | "agent";
@@ -17,6 +20,7 @@ export type Workload = {
   outputTokensPerRequest: number;
   taskType: TaskType;
   qualityRequirement: QualityRequirement;
+  /** Estimated share of input tokens that receive a prompt-cache hit. */
   repeatedPrefixPercent: number;
   batchEligiblePercent: number;
 };
@@ -30,8 +34,7 @@ export type ModelOption = {
 };
 
 export type OptimizationAssumptions = {
-  cachedInputDiscountPercent: number;
-  batchDiscountPercent: number;
+  /** Assignment-specific hypothetical Meterline contract discount, not a provider price. */
   committedCapacityDiscountPercent: number;
 };
 
@@ -80,17 +83,47 @@ function assertPercent(value: number, label: string): void {
   }
 }
 
-/** Calculates deterministic spend from the supplied price catalogue. */
+function assertPricing(pricing: TokenPricing): void {
+  const values = [
+    pricing.inputPerMillion,
+    pricing.outputPerMillion,
+    pricing.cachedInputPerMillion,
+    pricing.batchInputPerMillion,
+    pricing.batchOutputPerMillion,
+  ];
+  if (values.some((value) => value !== undefined && (!Number.isFinite(value) || value < 0))) {
+    throw new Error("Workload and pricing values must be finite non-negative numbers.");
+  }
+  if (
+    pricing.cachedInputPerMillion !== undefined &&
+    pricing.cachedInputPerMillion > pricing.inputPerMillion
+  ) {
+    throw new Error("Cached input price cannot exceed standard input price.");
+  }
+  if (
+    pricing.batchInputPerMillion !== undefined &&
+    pricing.batchInputPerMillion > pricing.inputPerMillion
+  ) {
+    throw new Error("Batch input price cannot exceed standard input price.");
+  }
+  if (
+    pricing.batchOutputPerMillion !== undefined &&
+    pricing.batchOutputPerMillion > pricing.outputPerMillion
+  ) {
+    throw new Error("Batch output price cannot exceed standard output price.");
+  }
+}
+
+/** Calculates deterministic standard-rate spend from the supplied price catalogue. */
 export function calculateWorkloadCost(
   workload: Workload,
   pricing: TokenPricing,
 ): WorkloadCost {
+  assertPricing(pricing);
   const values = [
     workload.requestsPerMonth,
     workload.inputTokensPerRequest,
     workload.outputTokensPerRequest,
-    pricing.inputPerMillion,
-    pricing.outputPerMillion,
   ];
 
   if (values.some((value) => !Number.isFinite(value) || value < 0)) {
@@ -111,21 +144,19 @@ export function calculateWorkloadCost(
 }
 
 /**
- * Applies model choice, cache, batch, then committed-capacity discounts in sequence.
- * Each subsequent lever applies only to the remaining spend, preventing double-counting.
- * All discounts are explicit scenario inputs; this function does not assume provider terms.
+ * Uses model-specific cached-input and batch rates. Batch-eligible requests are
+ * costed separately from cache-eligible non-batch requests, so the same tokens
+ * can never receive both discounts. Meterline capacity is a separate scenario.
  */
 export function optimizeWorkloads(
   workloads: Workload[],
   models: ModelOption[],
   assumptions: OptimizationAssumptions,
 ): OptimizationSummary {
-  assertPercent(assumptions.cachedInputDiscountPercent, "Cached input discount");
-  assertPercent(assumptions.batchDiscountPercent, "Batch discount");
   assertPercent(assumptions.committedCapacityDiscountPercent, "Committed-capacity discount");
 
   const optimized = workloads.map((workload): WorkloadOptimization => {
-    assertPercent(workload.repeatedPrefixPercent, "Repeated prefix share");
+    assertPercent(workload.repeatedPrefixPercent, "Estimated cache-hit share");
     assertPercent(workload.batchEligiblePercent, "Batch eligible share");
 
     const providerModels = models.filter((model) => model.provider === workload.provider);
@@ -156,22 +187,34 @@ export function optimizeWorkloads(
       .sort((a, b) => a.cost.monthlyTotal - b.cost.monthlyTotal);
     const selected = candidates[0];
     const modelAdjustedCost = selected.cost.monthlyTotal;
+    const pricing = selected.model.pricing;
 
-    const cacheSavings =
-      selected.cost.monthlyInputCost *
-      (workload.repeatedPrefixPercent / 100) *
-      (assumptions.cachedInputDiscountPercent / 100);
-    const afterCache = Math.max(0, modelAdjustedCost - cacheSavings);
+    const batchShare = pricing.batchInputPerMillion !== undefined &&
+      pricing.batchOutputPerMillion !== undefined
+      ? workload.batchEligiblePercent / 100
+      : 0;
+    const nonBatchShare = 1 - batchShare;
+    const monthlyInputTokens = workload.requestsPerMonth * workload.inputTokensPerRequest;
+    const monthlyOutputTokens = workload.requestsPerMonth * workload.outputTokensPerRequest;
 
-    const batchSavings =
-      afterCache *
-      (workload.batchEligiblePercent / 100) *
-      (assumptions.batchDiscountPercent / 100);
-    const afterBatch = Math.max(0, afterCache - batchSavings);
+    const cacheSavings = pricing.cachedInputPerMillion === undefined
+      ? 0
+      : (monthlyInputTokens / MILLION) *
+        nonBatchShare *
+        (workload.repeatedPrefixPercent / 100) *
+        (pricing.inputPerMillion - pricing.cachedInputPerMillion);
 
+    const batchSavings = batchShare === 0
+      ? 0
+      : (monthlyInputTokens / MILLION) * batchShare *
+          (pricing.inputPerMillion - pricing.batchInputPerMillion!) +
+        (monthlyOutputTokens / MILLION) * batchShare *
+          (pricing.outputPerMillion - pricing.batchOutputPerMillion!);
+
+    const afterProviderPricing = Math.max(0, modelAdjustedCost - cacheSavings - batchSavings);
     const committedCapacitySavings =
-      afterBatch * (assumptions.committedCapacityDiscountPercent / 100);
-    const optimizedMonthlyCost = Math.max(0, afterBatch - committedCapacitySavings);
+      afterProviderPricing * (assumptions.committedCapacityDiscountPercent / 100);
+    const optimizedMonthlyCost = Math.max(0, afterProviderPricing - committedCapacitySavings);
     const monthlySavings = currentCost.monthlyTotal - optimizedMonthlyCost;
     const notes: string[] = [];
 
@@ -180,9 +223,19 @@ export function optimizeWorkloads(
     } else {
       notes.push("Current model is the lowest-cost eligible option in the supplied catalogue.");
     }
-    if (cacheSavings > 0) notes.push("Repeated-prefix caching scenario applied to eligible input spend.");
-    if (batchSavings > 0) notes.push("Batch scenario applied to the eligible share of remaining spend.");
-    if (committedCapacitySavings > 0) notes.push("Committed-capacity scenario applied to remaining spend.");
+    if (cacheSavings > 0) {
+      notes.push("Cached-input savings use this model's listed cached-input rate on the estimated cache-hit share of non-batch input tokens.");
+    } else if (workload.repeatedPrefixPercent > 0) {
+      notes.push("No cached-input rate is listed for this model, so no cache savings are estimated.");
+    }
+    if (batchSavings > 0) {
+      notes.push("Batch savings use this model's listed batch input/output rates on batch-eligible requests only.");
+    } else if (workload.batchEligiblePercent > 0) {
+      notes.push("No complete batch input/output rate pair is listed for this model, so no batch savings are estimated.");
+    }
+    if (committedCapacitySavings > 0) {
+      notes.push("Meterline committed-capacity discount is a separate hypothetical assignment scenario, not a provider discount.");
+    }
 
     return {
       workloadId: workload.id,
