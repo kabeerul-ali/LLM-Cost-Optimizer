@@ -15,6 +15,7 @@ A workload-based LLM spend analysis tool. Users enter their current API workload
 - [ ] Broader provider catalogue, quality benchmarks, and measured optimization eligibility
 - [x] Gemini plain-English workload intake with Zod validation and editable review
 - [x] Server-side Gemini key handling, input/output bounds, IP limits, and shared $5/day Redis budget guard
+- [x] AI extraction review notes and manual fallback when Gemini is unavailable
 - [ ] Persistent reports, lead capture, and transactional email
 - [ ] Shareable public report pages and dynamic Open Graph images
 - [ ] CI, full test coverage, and production deployment
@@ -38,7 +39,7 @@ Open http://localhost:3000.
 
 ## Environment variables
 
-Manual workload entry does not require API keys. Gemini intake requires `GEMINI_API_KEY`; production also requires `UPSTASH_REDIS_REST_URL` and `UPSTASH_REDIS_REST_TOKEN` for the shared atomic budget guard. Copy `.env.example` to `.env.local` and follow [`ENV_SETUP.md`](./ENV_SETUP.md). Never put secret keys in client-side variables such as `NEXT_PUBLIC_*`.
+Manual workload entry does not require API keys. Gemini intake requires `GEMINI_API_KEY`; production also requires `UPSTASH_REDIS_REST_URL` and `UPSTASH_REDIS_REST_TOKEN` for the shared atomic budget guard. Copy `.env.example` to `.env.local` and follow [`ENV_SETUP.md`](./ENV_SETUP.md). See [`AI_INTAKE.md`](./AI_INTAKE.md) for extraction flow, limits, and privacy caveats. Never put secret keys in client-side variables such as `NEXT_PUBLIC_*`.
 
 ## Important pricing note
 
