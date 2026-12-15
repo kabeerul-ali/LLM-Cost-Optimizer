@@ -1,6 +1,6 @@
 # Environment Variables Setup Guide
 
-This guide explains where to get each environment variable and how to add it locally. Manual workload entry works without credentials. Gemini plain-English workload intake is implemented; database and email integrations remain future milestones.
+This guide explains where to get each environment variable and how to add it locally. Manual workload entry works without credentials. Gemini-first plain-English workload intake with Claude on Amazon Bedrock fallback is implemented; database and email integrations remain future milestones.
 
 ## 1. Create your local environment file
 
@@ -39,15 +39,33 @@ Gemini powers plain-English workload intake through a server-side API route. The
 GEMINI_API_KEY=your_actual_key_here
 ```
 
-6. Keep `GEMINI_MODEL=gemini-3.8-flash`. The current intake route intentionally rejects other model IDs so the per-request budget reservation remains predictable.
+6. Keep `GEMINI_MODEL=gemini-3.8-flash` (the current route uses this approved model).
 
-**Implemented:** the server-side intake route currently uses only `gemini-3.8-flash`, caps user text at 5,000 characters and generated output at 768 tokens, and reserves $0.10 from a shared $5/day budget before each call (maximum 50 calls/day globally). Each network is limited to 10 requests/day. The budget reservation is conservative and is not refunded after provider errors. Gemini pricing and model availability can change; review the official [Gemini API pricing](https://ai.google.dev/gemini-api/docs/pricing) and [rate limits](https://ai.google.dev/gemini-api/docs/rate-limits) before changing the model or token limits.
+**Implemented:** Gemini is the primary provider. If it is not configured or fails, the server can fall back to Claude on Amazon Bedrock. Gemini is capped at 25 seconds and Claude at 45 seconds; both outputs are validated by the same Zod schema. Gemini reserves $0.10 and a Claude fallback reserves $0.50 from the shared $5/day application budget. Each network is limited to 10 provider attempts/day. Reservations are estimates, not exact billing caps, and are not refunded after provider errors. Review current [Gemini pricing](https://ai.google.dev/gemini-api/docs/pricing), [Amazon Bedrock pricing](https://aws.amazon.com/bedrock/pricing/), and model availability before use.
 
 For production, the route fails closed unless both `UPSTASH_REDIS_REST_URL` and `UPSTASH_REDIS_REST_TOKEN` are configured. This shared Redis counter is atomic across server instances. For local development without Redis, an in-memory guard is used; it resets when the dev server restarts and is not a production spend guarantee. To test the production-grade guard locally, configure an Upstash Redis REST database too.
 
-## 3. Shared daily budget store — Upstash Redis
+## 3. Claude fallback — Amazon Bedrock
 
-The Gemini endpoint uses Upstash Redis in production to enforce one atomic daily budget across all server instances.
+Claude is used only when Gemini is unavailable or its output fails validation. The app uses the Anthropic Messages API through the Bedrock Runtime endpoint, with a bearer token kept on the server.
+
+1. In the AWS console, enable access to the Claude model/inference profile for your account and Region.
+2. Create a Bedrock API key/token supported by the Bedrock Runtime Messages API.
+3. Set these values in `.env.local` (do not paste the token into source code or chat):
+
+```env
+AWS_BEARER_TOKEN_BEDROCK=your_rotated_bedrock_token
+AWS_REGION=ap-southeast-2
+AWS_MODEL_ID=au.anthropic.claude-opus-4-6-v1
+```
+
+4. Verify the inference profile is available in `ap-southeast-2` for your AWS account. The application uses the model/profile ID exactly as configured.
+5. Restart the Next.js dev server after changing environment variables.
+
+The Opus fallback may cost more than Gemini Flash. Set AWS Budgets and billing alerts, and check actual usage. The $0.50 reservation is only an app-side budget estimate—not a guaranteed maximum charge. See the [Bedrock Messages API docs](https://docs.aws.amazon.com/bedrock/latest/userguide/inference-messages-api.html) and [inference profile docs](https://docs.aws.amazon.com/bedrock/latest/userguide/inference-profiles-use.html).
+## 4. Shared daily budget store — Upstash Redis
+
+The AI intake endpoint uses Upstash Redis in production to enforce one atomic daily budget across all server instances.
 
 1. Create a Redis database at [Upstash Console](https://console.upstash.com/).
 2. Open the database's REST API section.
@@ -55,9 +73,9 @@ The Gemini endpoint uses Upstash Redis in production to enforce one atomic daily
 4. Copy the REST token into `UPSTASH_REDIS_REST_TOKEN`.
 5. Keep both values server-side and never commit them.
 
-The application reserves $0.10 per AI call and allows at most 50 reservations per UTC day ($5 total), plus a 10-request/day per-network limit. If Redis is unavailable in production, AI extraction is disabled rather than bypassing the budget guard. Manual entry continues to work.
+The application reserves $0.10 for a Gemini attempt and $0.50 for a Claude fallback attempt, within a shared $5/day total and a 10-provider-attempt/day per-network limit. If Redis is unavailable in production, AI extraction is disabled rather than bypassing the budget guard. Manual entry continues to work.
 
-## 4. Database — `DATABASE_URL` (future integration)
+## 5. Database — `DATABASE_URL` (future integration)
 
 
 
@@ -70,7 +88,7 @@ When the database is selected:
 
 Never commit the connection string. It commonly contains a username and password.
 
-## 5. Transactional email — Resend (future integration)
+## 6. Transactional email — Resend (future integration)
 
 The future report-email workflow is planned around Resend. No email is sent by the current app yet.
 
@@ -90,7 +108,7 @@ RESEND_FROM_EMAIL=LLM Cost Optimizer <reports@your-verified-domain.com>
 
 Do not use an example domain as a real sender. Sending limits and domain requirements can change; verify the current Resend dashboard/docs before relying on the free tier.
 
-## 6. App URL — `APP_URL`
+## 7. App URL — `APP_URL`
 
 For local development, keep:
 
@@ -100,22 +118,26 @@ APP_URL=http://localhost:3000
 
 When deployed, set this to the exact public base URL, for example `https://your-deployment-domain.example`. The final deployment URL will be configured after a hosting provider is chosen.
 
-## 7. Security checklist
+## 8. Security checklist
 
 - Never commit `.env` or `.env.local`.
 - Never add secret variables with a `NEXT_PUBLIC_` prefix. That prefix exposes values to browser code.
 - Never paste API keys into React components, screenshots, issue comments, or chat messages.
 - If a key is accidentally committed or shared, revoke/rotate it in the provider dashboard immediately.
 - Use separate development and production keys/projects when practical.
-- Keep AI requests on the server, validate inputs, rate-limit requests, and configure the shared Upstash Redis budget guard before production Gemini intake.
+- Keep AI requests on the server, validate inputs, rate-limit requests, and configure the shared Upstash Redis budget guard before production AI intake.
+- If a Gemini or Bedrock token is exposed, revoke/rotate it immediately and update only the server-side environment.
 - Manual workload entry must continue to work when no Gemini key is configured.
 
-## 8. Current implementation status
+## 9. Current implementation status
 
 | Variable | Purpose | Used by current app? |
 |---|---|---|
 | `GEMINI_API_KEY` | Gemini workload extraction | Yes — server-side |
-| `GEMINI_MODEL` | Approved Gemini model ID | Yes — must be `gemini-3.8-flash` or blank |
+| `GEMINI_MODEL` | Gemini model label/configuration | Yes — `gemini-3.8-flash` |
+| `AWS_BEARER_TOKEN_BEDROCK` | Claude Bedrock bearer token | Optional — server-side fallback |
+| `AWS_REGION` | Bedrock Runtime Region | Optional — default example `ap-southeast-2` |
+| `AWS_MODEL_ID` | Claude model/inference profile ID | Optional — default example `au.anthropic.claude-opus-4-6-v1` |
 | `UPSTASH_REDIS_REST_URL` | Shared atomic daily AI budget | Required in production |
 | `UPSTASH_REDIS_REST_TOKEN` | Shared atomic daily AI budget | Required in production |
 | `DATABASE_URL` | Save reports and leads | No — provider not selected |
@@ -123,4 +145,4 @@ When deployed, set this to the exact public base URL, for example `https://your-
 | `RESEND_FROM_EMAIL` | Verified sender identity | No — planned |
 | `APP_URL` | Public report links / metadata | Not yet |
 
-Gemini intake is active when its key is configured. Database and email integrations are not active yet.
+AI intake uses Gemini first when configured and Claude Bedrock as fallback when its three AWS variables are configured. It can also use Claude directly when Gemini is not configured. Database and email integrations are not active yet.
