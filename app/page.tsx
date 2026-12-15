@@ -49,7 +49,7 @@ export default function HomePage() {
   const results = useMemo(() => {
     if (!isValid || !hasProviderCatalog) return [];
     return workloads.map((workload) => {
-      const selected = MODEL_OPTIONS.find((item) => item.id === workload.model);
+      const selected = MODEL_OPTIONS.find((item) => item.provider === workload.provider && item.id === workload.model);
       if (!selected) return null;
       return calculateWorkloadCost(workload, selected.pricing);
     });
