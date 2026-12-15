@@ -31,7 +31,7 @@ const initialWorkload: Workload = {
 
 export default function HomePage() {
   const [workloads, setWorkloads] = useState<Workload[]>([initialWorkload]);
-  const [hasCalculated, setHasCalculated] = useState(false);
+  const [hasCalculated, setHasCalculated] = useState(false);\n  const [validationMessage, setValidationMessage] = useState("");
 
   const results = useMemo(() => {
     return workloads.map((workload) => {
@@ -145,7 +145,7 @@ export default function HomePage() {
                   <label>Requests / month<input type="number" min="0" value={workload.requestsPerMonth} onChange={(event) => updateWorkload(workload.id, { requestsPerMonth: Number(event.target.value) })} /></label>
                   <label>Input tokens / request<input type="number" min="0" value={workload.inputTokensPerRequest} onChange={(event) => updateWorkload(workload.id, { inputTokensPerRequest: Number(event.target.value) })} /></label>
                   <label>Output tokens / request<input type="number" min="0" value={workload.outputTokensPerRequest} onChange={(event) => updateWorkload(workload.id, { outputTokensPerRequest: Number(event.target.value) })} /></label>
-                  <label>Task type<select defaultValue="chat"><option value="chat">Chat / support</option><option value="classification">Classification / extraction</option><option value="summarization">Summarization</option><option value="code">Code generation</option><option value="rag">RAG / Q&amp;A</option><option value="agent">Agentic / multi-step</option></select></label>
+                  <label>Task type<select value={workload.taskType} onChange={(event) => updateWorkload(workload.id, { taskType: event.target.value as Workload["taskType"] })}><option value="chat">Chat / support</option><option value="classification">Classification / extraction</option><option value="summarization">Summarization</option><option value="code">Code generation</option><option value="rag">RAG / Q&amp;A</option><option value="agent">Agentic / multi-step</option></select></label><label>Quality requirement<select value={workload.qualityRequirement} onChange={(event) => updateWorkload(workload.id, { qualityRequirement: event.target.value as Workload["qualityRequirement"] })}><option value="frontier">Must stay frontier</option><option value="balanced">Balanced quality/cost</option><option value="lowest-cost">Cheapest that works</option></select></label><label>Repeated prefix (%)<input type="number" min="0" max="100" value={workload.repeatedPrefixPercent} onChange={(event) => updateWorkload(workload.id, { repeatedPrefixPercent: Number(event.target.value) })} /></label><label>Batch eligible (%)<input type="number" min="0" max="100" value={workload.batchEligiblePercent} onChange={(event) => updateWorkload(workload.id, { batchEligiblePercent: Number(event.target.value) })} /></label>
                 </div>
               </article>
             ))}
@@ -158,7 +158,7 @@ export default function HomePage() {
             <div className="metric-card"><span>Estimated monthly spend</span><strong>{formatUsd(monthlySpend)}</strong><small>Across {workloads.length} workload{workloads.length === 1 ? "" : "s"}</small></div>
             <div className="metric-card muted-metric"><span>Potential monthly savings*</span><strong>{formatUsd(estimatedSavings)}</strong><small>Illustrative model downgrade only</small></div>
             <div className="metric-row"><div><span>Current annual spend</span><strong>{formatUsd(monthlySpend * 12)}</strong></div><div><span>Optimized annual spend*</span><strong>{formatUsd(suggestedSpend * 12)}</strong></div></div>
-            <button className="calculate-button" onClick={() => setHasCalculated(true)}>Review cost breakdown <ArrowRight size={16} /></button>
+            <button className="calculate-button" onClick={() => { const parsed = workloadListSchema.safeParse(workloads); if (!parsed.success) { setValidationMessage(parsed.error.issues[0]?.message ?? "Please check workload values."); setHasCalculated(false); return; } setValidationMessage(""); setHasCalculated(true); }}>Review cost breakdown <ArrowRight size={16} /></button>{validationMessage && <div role="alert" className="inline-result">{validationMessage}</div>}
             {hasCalculated && <div className="inline-result"><Check size={15} /> Your baseline has been calculated. Detailed optimization levers are being built next.</div>}
             <p className="disclaimer">*Early estimate using the sample OpenAI model prices currently in this prototype. Provider pricing and quality eligibility will be verified before recommendations are enabled.</p>
           </aside>
