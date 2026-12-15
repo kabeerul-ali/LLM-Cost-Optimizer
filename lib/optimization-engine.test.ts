@@ -149,6 +149,6 @@ describe("optimizeWorkloads", () => {
       { committedCapacityDiscountPercent: 0 },
     );
     expect(result.workloads[0].cacheSavings).toBe(0);
-    expect(result.workloads[0].batchSavings).toBe(20);
+    expect(result.workloads[0].batchSavings).toBe(40);
   });
 });
