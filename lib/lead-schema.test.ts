@@ -16,6 +16,7 @@ const workload = {
 };
 
 const optimizationWorkload = {
+  topModelOptions: [{ id: "gpt-5.4-mini", label: "GPT-5.4 mini", qualityTier: "balanced", standardMonthlyCost: 8 }],
   workloadId: "w1",
   workloadName: "Support assistant",
   currentModel: "GPT-4o",
