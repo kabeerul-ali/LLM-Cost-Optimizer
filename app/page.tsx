@@ -13,8 +13,8 @@ import {
 } from "@/lib/cost-engine";
 
 const MODEL_OPTIONS: ModelOption[] = [
-  { provider: "OpenAI", id: "gpt-4o-mini", label: "GPT-4o mini", qualityTier: "balanced", pricing: { inputPerMillion: 0.15, outputPerMillion: 0.6 } },
-  { provider: "OpenAI", id: "gpt-4o", label: "GPT-4o", qualityTier: "frontier", pricing: { inputPerMillion: 2.5, outputPerMillion: 10 } },
+  { provider: "OpenAI", id: "gpt-4o-mini", label: "GPT-4o mini (deprecated)", qualityTier: "balanced", pricing: { inputPerMillion: 0.15, outputPerMillion: 0.6 } },
+  { provider: "OpenAI", id: "gpt-4o", label: "GPT-4o (deprecated)", qualityTier: "frontier", pricing: { inputPerMillion: 2.5, outputPerMillion: 10 } },
 ];
 
 const OPTIMIZATION_ASSUMPTIONS = {
@@ -186,9 +186,9 @@ export default function HomePage() {
                 <span>Committed capacity: −{formatUsd(item.committedCapacitySavings)}</span>
                 <strong>Estimated monthly savings: {formatUsd(item.monthlySavings)}</strong>
               </div>)}
-              <p className="disclaimer">Scenario assumptions: cached input discount {OPTIMIZATION_ASSUMPTIONS.cachedInputDiscountPercent}%, batch discount {OPTIMIZATION_ASSUMPTIONS.batchDiscountPercent}%, committed-capacity discount {OPTIMIZATION_ASSUMPTIONS.committedCapacityDiscountPercent}%. These are editable demonstration assumptions, not verified provider terms.</p>
+              <p className="disclaimer">Scenario assumptions (not provider guarantees): cached input discount {OPTIMIZATION_ASSUMPTIONS.cachedInputDiscountPercent}%, batch discount {OPTIMIZATION_ASSUMPTIONS.batchDiscountPercent}%, committed-capacity discount {OPTIMIZATION_ASSUMPTIONS.committedCapacityDiscountPercent}%. These are editable demonstration assumptions, not verified provider terms.</p>
             </div>}
-            <p className="disclaimer">*Demonstration estimate using provider-matched sample OpenAI prices and configurable scenario assumptions. Validate provider pricing, caching eligibility, batch terms, and model quality before production use.</p>
+            <p className="disclaimer">*OpenAI standard list prices are sourced from the official pricing page (checked 15 Dec 2026). GPT-4o and GPT-4o mini are marked deprecated by OpenAI. Cache, batch, and committed-capacity discounts remain illustrative scenario assumptions; they are not automatically guaranteed by provider terms.</p>
           </aside>
         </div>
       </section>
