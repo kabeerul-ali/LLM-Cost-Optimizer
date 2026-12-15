@@ -17,7 +17,8 @@ A workload-based LLM spend analysis tool. Users enter their current API workload
 - [x] Claude on Amazon Bedrock fallback when Gemini is unavailable or returns invalid extraction
 - [x] Server-side provider credentials, bounded timeouts/output, shared $5/day Redis budget reservations, and per-network limits
 - [x] AI extraction review notes and manual fallback when both providers are unavailable
-- [x] MongoDB Atlas lead capture with validated report snapshots and rate limiting\n- [ ] Transactional email
+- [x] MongoDB Atlas lead capture with validated report snapshots and rate limiting
+- [ ] Transactional email
 - [ ] Shareable public report pages and dynamic Open Graph images
 - [ ] CI, full test coverage, and production deployment
 
