@@ -10,8 +10,9 @@ A workload-based LLM spend analysis tool. Users enter their current API workload
 - [x] Initial unit tests for cost calculations
 - [x] Provider-aware model matching (prevents cross-provider pricing)
 - [x] Quality-tier model selection in a configurable optimization engine
-- [x] Sequential cache, batch, and committed-capacity scenario calculations with savings attribution
-- [ ] Verified provider-specific pricing, quality benchmarks, and optimization eligibility
+- [x] Model-specific cached-input and Batch API pricing for the OpenAI sample catalogue
+- [x] Cache/batch overlap prevention and separate hypothetical Meterline capacity scenario
+- [ ] Broader provider catalogue, quality benchmarks, and measured optimization eligibility
 - [ ] Gemini plain-English workload intake with schema validation and spend limits
 - [ ] Persistent reports, lead capture, and transactional email
 - [ ] Shareable public report pages and dynamic Open Graph images
@@ -40,7 +41,7 @@ The current manual calculator does not require API keys, and the planned Gemini/
 
 ## Important pricing note
 
-The current UI contains a small illustrative OpenAI-only price sample and demonstration optimization assumptions (50% cached-input discount, 50% batch discount, and 20% committed-capacity discount). These values exercise the deterministic engine; they are not verified production terms or final recommendations. Official provider pricing, cache/batch eligibility, source URLs, and checked dates must be recorded in `PRICING_SOURCES.md` before real-world recommendations are enabled.
+The executable sample catalogue uses official OpenAI standard, cached-input, and Batch API rates for GPT-4o and GPT-4o mini. Both models are deprecated, so they remain only to preserve the assignment's sample workload. Cache-hit and batch-eligible shares are user estimates. The engine applies batch pricing to batch-eligible requests and cached-input pricing only to the remaining requests, preventing overlap. The 20% Meterline committed-capacity discount is a separate hypothetical assignment scenario, not an OpenAI price. See [PRICING_SOURCES.md](./PRICING_SOURCES.md) for sources, caveats, and checked dates.
 
 
 ## Provider catalogue safety
@@ -50,4 +51,4 @@ The optimization engine now matches models by both provider and model ID. A mode
 
 ## Pricing data status (15 December 2026)
 
-The current executable catalogue contains only OpenAI GPT-4o and GPT-4o mini standard text-token list prices. Both are marked deprecated in the official OpenAI model documentation. The values are $2.50/$10.00 and $0.15/$0.60 per million input/output tokens respectively. Other provider choices remain disabled until their pricing dimensions and model-specific optimization terms are represented accurately. See [PRICING_SOURCES.md](./PRICING_SOURCES.md) and [MODEL_TIERS.md](./MODEL_TIERS.md).
+The current executable catalogue contains only OpenAI GPT-4o and GPT-4o mini. Both are marked deprecated in the official OpenAI model documentation. Standard input/output, cached-input, and Batch API rates are recorded per model. Other provider choices remain disabled until their pricing dimensions and model-specific optimization terms are represented accurately. See [PRICING_SOURCES.md](./PRICING_SOURCES.md) and [MODEL_TIERS.md](./MODEL_TIERS.md).
