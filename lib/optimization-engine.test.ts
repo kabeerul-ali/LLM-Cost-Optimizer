@@ -99,6 +99,28 @@ describe("optimizeWorkloads", () => {
     expect(result.workloads[0].optimizedMonthlyCost).toBeLessThan(80);
   });
 
+  it("never recommends a deprecated model and explains a deprecated current model", () => {
+    const lifecycleModels: ModelOption[] = [
+      { ...models[0], lifecycle: "deprecated" },
+      { ...models[1], lifecycle: "active" },
+      { ...models[2], lifecycle: "active" },
+    ];
+    const result = optimizeWorkloads([workload], lifecycleModels, {
+      committedCapacityDiscountPercent: 0,
+    });
+
+    expect(result.workloads[0].currentModel).toBe("Frontier");
+    expect(result.workloads[0].recommendedModel).toBe("Balanced");
+    expect(result.workloads[0].notes.join(" ")).toContain("current model is deprecated");
+  });
+
+  it("fails clearly when only deprecated models meet the quality requirement", () => {
+    const deprecatedOnly = models.map((model) => ({ ...model, lifecycle: "deprecated" as const }));
+    expect(() => optimizeWorkloads([workload], deprecatedOnly, {
+      committedCapacityDiscountPercent: 0,
+    })).toThrow("No model meets the quality requirement for workload: Support chat");
+  });
+
   it("rejects committed-capacity assumptions outside the 0–100 range", () => {
     expect(() => optimizeWorkloads([workload], models, {
       committedCapacityDiscountPercent: 101,
