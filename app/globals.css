@@ -29,14 +29,14 @@ button,input,select{font:inherit}
 .visual-card-top,.visual-card-bottom{display:flex;justify-content:space-between;font:10px 'DM Mono',monospace;color:#8b978e;letter-spacing:.8px}
 .live-label{color:#6b9d4d}.visual-total{font:800 54px Manrope,sans-serif;letter-spacing:-3px;margin-top:19px}.visual-total span{font-size:25px;color:#a0aaa1}
 .visual-change{font-size:12px;color:#8a958d;margin-top:3px}.visual-change span{color:#568e3c;font-weight:700;margin-right:5px}
-.bar-chart{height:120px;display:flex;align-items:end;gap:9px;margin:30px 0 15px;border-bottom:1px solid #edf0ec}
+.bar-chart{height:120px;display:flex;align-items:flex-end;gap:9px;margin:30px 0 15px;border-bottom:1px solid #edf0ec}
 .bar-chart span{flex:1;background:linear-gradient(180deg,#b9e58e,#e4f1d9);border-radius:4px 4px 0 0}
 .visual-card-bottom{letter-spacing:0;text-transform:none;font-family:'DM Sans';font-size:10px}
 .floating-chip{position:absolute;background:#fff;border:1px solid #e8ede7;box-shadow:0 12px 30px #243b2614;border-radius:8px;padding:12px 15px;display:flex;align-items:center;gap:9px;font-size:11px;font-weight:700}.floating-chip svg{color:#669c49}.chip-one{top:46px;right:-5px}.chip-two{bottom:42px;left:-15px}
 .trust-strip{border-top:1px solid var(--line);border-bottom:1px solid var(--line);min-height:85px;display:flex;align-items:center;justify-content:space-between;gap:20px;color:#77837a}
 .trust-strip>span{font:10px 'DM Mono';letter-spacing:1px}.trust-strip strong{font:700 14px Manrope;color:#8b968e}
 .optimizer-section{padding:105px 0 110px;scroll-margin-top:30px}
-.section-heading{display:flex;align-items:end;justify-content:space-between;margin-bottom:35px}
+.section-heading{display:flex;align-items:flex-end;justify-content:space-between;margin-bottom:35px}
 .section-heading h2,.how-section h2,.faq-section h2{font:800 38px Manrope,sans-serif;letter-spacing:-1.8px;margin:10px 0 0}
 .section-heading>p{max-width:350px;color:#7a867e;font-size:13px;line-height:1.7;margin:0 0 4px}
 .workspace{display:grid;grid-template-columns:1.55fr .8fr;gap:22px;align-items:start}
@@ -78,3 +78,5 @@ footer{min-height:85px;border-top:1px solid var(--line);display:flex;justify-con
 .breakdown-item strong{color:#26372b;font-size:12px}
 .breakdown-item span{line-height:1.5}
 @media(max-width:760px){.optimization-breakdown{gap:8px}}
+
+.catalog-notice{margin:0 0 12px;padding:12px;border:1px solid #ead9a8;border-radius:7px;background:#fffaf0;color:#80621f;font-size:11px;line-height:1.6}
