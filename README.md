@@ -9,8 +9,9 @@ A workload-based LLM spend analysis tool. Users enter their current API workload
 - [x] Deterministic input/output token cost calculator
 - [x] Initial unit tests for cost calculations
 - [ ] Verified multi-provider pricing catalogue
-- [ ] Task-specific model quality tiers and sourced recommendations
-- [ ] Caching, batch, routing, and committed-capacity optimization engine
+- [x] Quality-tier model selection in a configurable optimization engine
+- [x] Sequential cache, batch, and committed-capacity scenario calculations with savings attribution
+- [ ] Verified provider-specific pricing, quality benchmarks, and optimization eligibility
 - [ ] Gemini plain-English workload intake with schema validation and spend limits
 - [ ] Persistent reports, lead capture, and transactional email
 - [ ] Shareable public report pages and dynamic Open Graph images
@@ -39,4 +40,4 @@ The current manual calculator does not require API keys, and the planned Gemini/
 
 ## Important pricing note
 
-The current UI contains a small illustrative OpenAI-only price sample to exercise the calculator. It is not yet the verified production pricing catalogue and must not be treated as a final recommendation. Official provider pricing, cache/batch terms, source URLs, and checked dates will be recorded in `PRICING_SOURCES.md` before optimization recommendations are enabled.
+The current UI contains a small illustrative OpenAI-only price sample and demonstration optimization assumptions (50% cached-input discount, 50% batch discount, and 20% committed-capacity discount). These values exercise the deterministic engine; they are not verified production terms or final recommendations. Official provider pricing, cache/batch eligibility, source URLs, and checked dates must be recorded in `PRICING_SOURCES.md` before real-world recommendations are enabled.
