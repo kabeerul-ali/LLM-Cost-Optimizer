@@ -22,9 +22,24 @@ export async function POST(request: NextRequest) {
     );
   }
 
+  if ((request.headers.get("content-length") && Number(request.headers.get("content-length")) > 12_000)) {
+    return NextResponse.json({ error: "Request body is too large." }, { status: 413 });
+  }
+
+  if (process.env.GEMINI_MODEL && process.env.GEMINI_MODEL !== GEMINI_MODEL) {
+    return NextResponse.json(
+      { error: "This deployment is configured for an unapproved Gemini model. Use gemini-3.8-flash or leave GEMINI_MODEL at its default." },
+      { status: 503 },
+    );
+  }
+
   let body: unknown;
   try {
-    body = await request.json();
+    const rawBody = await request.text();
+    if (rawBody.length > 12_000) {
+      return NextResponse.json({ error: "Request body is too large." }, { status: 413 });
+    }
+    body = JSON.parse(rawBody);
   } catch {
     return NextResponse.json({ error: "Request body must be valid JSON." }, { status: 400 });
   }
