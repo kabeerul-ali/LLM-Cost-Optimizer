@@ -13,6 +13,10 @@ const workload: Workload = {
   requestsPerMonth: 40_000,
   inputTokensPerRequest: 2_000,
   outputTokensPerRequest: 500,
+  taskType: "chat",
+  qualityRequirement: "balanced",
+  repeatedPrefixPercent: 25,
+  batchEligiblePercent: 10,
 };
 
 describe("calculateWorkloadCost", () => {
