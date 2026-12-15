@@ -38,7 +38,7 @@ The current approved model is `gemini-3.8-flash`. The route does not enable grou
 - Production fails closed when the Redis REST URL or token is missing or Redis is unavailable.
 - Local development can use an in-memory fallback, but that counter resets when the dev server restarts. It is not a production spend guarantee.
 
-The $0.10 reservation is a conservative application-side estimate based on bounded input/output and the approved model's published pricing. It is not a provider-side billing cap. Re-check the [official Gemini API pricing](https://ai.google.dev/gemini-api/docs/pricing) before changing the model, token limits, or request size. Provider pricing, taxes, quotas, and account tier can change.
+The $0.10 reservation is a conservative application-side estimate based on bounded input/output and the approved model's published pricing. Google's published Gemini 3.8 Flash Standard rates are $0.75 input / $3.75 output per million tokens through December 31, 2026, then $1.50 / $7.50 from January 1, 2027; eligible Free Tier usage is listed as free of charge. With the bounded prompt, 768-token output cap, and no grounding/tools, the fixed reservation is intended to leave headroom. It is not a provider-side billing cap or a substitute for monitoring the Google Cloud bill. Re-check the [official Gemini API pricing](https://ai.google.dev/gemini-api/docs/pricing) before changing the model, token limits, or request size. Provider pricing, taxes, quotas, and account tier can change.
 
 ## Required environment
 
@@ -58,6 +58,6 @@ See [ENV_SETUP.md](./ENV_SETUP.md) for setup steps.
 
 ## Privacy and limitations
 
-The workload description is sent to Google's Gemini API for extraction. The UI warns users not to submit credentials, secrets, or customer-identifiable information. Review Google's [Gemini API terms and data-use terms](https://ai.google.dev/gemini-api/terms) before sending sensitive or production workload information.
+The workload description is sent to Google's Gemini API for extraction. The UI warns users not to submit credentials, secrets, or customer-identifiable information. Review Google's [Gemini API terms and data-use terms](https://aistudio.google.com/docs/terms) before sending sensitive or production workload information.
 
 The extracted data is not saved to a database in this milestone. It only populates the current browser form. The user must review all values because natural-language extraction can be incomplete or incorrect.
