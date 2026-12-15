@@ -1,6 +1,7 @@
 "use client";
 
 import { useMemo, useState } from "react";
+import { workloadListSchema } from "@/lib/workload-schema";
 import { ArrowRight, BarChart3, Check, ChevronDown, CircleHelp, Cpu, Plus, Sparkles, Trash2, Wallet } from "lucide-react";
 import {
   calculateWorkloadCost,
@@ -27,11 +28,16 @@ const initialWorkload: Workload = {
   requestsPerMonth: 40_000,
   inputTokensPerRequest: 2_000,
   outputTokensPerRequest: 500,
+  taskType: "chat",
+  qualityRequirement: "balanced",
+  repeatedPrefixPercent: 25,
+  batchEligiblePercent: 10,
 };
 
 export default function HomePage() {
   const [workloads, setWorkloads] = useState<Workload[]>([initialWorkload]);
-  const [hasCalculated, setHasCalculated] = useState(false);\n  const [validationMessage, setValidationMessage] = useState("");
+  const [hasCalculated, setHasCalculated] = useState(false);
+  const [validationMessage, setValidationMessage] = useState("");
 
   const results = useMemo(() => {
     return workloads.map((workload) => {
