@@ -2,6 +2,12 @@ import { z } from "zod";
 import { workloadListSchema } from "./workload-schema";
 
 const optimizationWorkloadSchema = z.object({
+  topModelOptions: z.array(z.object({
+    id: z.string().min(1).max(160),
+    label: z.string().min(1).max(160),
+    qualityTier: z.enum(["frontier", "balanced", "economy"]),
+    standardMonthlyCost: z.number().finite().min(0).max(1_000_000_000),
+  })).max(3),
   workloadId: z.string().min(1).max(100),
   workloadName: z.string().min(1).max(120),
   currentModel: z.string().min(1).max(160),
