@@ -19,7 +19,7 @@ The standard input/output rates above are used for baseline spend. The model cat
 
 ## Other providers — research references, not yet enabled
 
-These sources are recorded for the next catalogue expansion. They are intentionally not selectable in the app yet because caching, batch, long-context, modality, and regional pricing differ by model and cannot safely be represented by the current single input/output price plus global discount assumptions.
+These sources are recorded for the next catalogue expansion. They are intentionally not selectable in the app yet because provider-specific cache writes, cache storage/TTL, long-context, modality, regional pricing, and eligibility rules need additional explicit pricing dimensions and tests. The current engine supports standard input/output, cached-input, and batch input/output rates, but does not yet model every provider's full pricing structure.
 
 - Anthropic Claude API pricing: https://platform.claude.com/docs/en/about-claude/pricing
 - Google Gemini API pricing: https://ai.google.dev/gemini-api/docs/pricing
