@@ -117,6 +117,7 @@ export default function HomePage() {
         const notes = [...item.reviewNotes];
         if (!item.model) notes.push("Choose the exact current model before calculating costs.");
         else if (!matchingModel) notes.push("This model is not in the verified pricing catalogue. Select a listed model or use manual entry.");
+        else if (matchingModel.lifecycle === "deprecated") notes.push("This current model is deprecated. It can be priced as your baseline, but it will not be recommended for a new deployment.");
         if (item.provider !== "OpenAI") notes.push("This provider's verified pricing catalogue is not enabled yet; cost calculations remain paused.");
         notesById[id] = [...new Set(notes)];
         return {
@@ -253,7 +254,8 @@ export default function HomePage() {
                 <div className="form-grid">
                   <label>Provider<select value={workload.provider} onChange={(event) => {
                     const provider = event.target.value;
-                    const first = MODEL_OPTIONS.find((item) => item.provider === provider);
+                    const first = MODEL_OPTIONS.find((item) => item.provider === provider && item.lifecycle !== "deprecated")
+                      ?? MODEL_OPTIONS.find((item) => item.provider === provider);
                     updateWorkload(workload.id, { provider, model: first?.id ?? "" });
                   }}><option value="OpenAI">OpenAI</option><option value="Anthropic">Anthropic — catalogue pending</option><option value="Google">Google — catalogue pending</option><option value="Mistral">Mistral — catalogue pending</option><option value="DeepSeek">DeepSeek — catalogue pending</option><option value="Groq">Groq — catalogue pending</option><option value="Together">Together — catalogue pending</option></select></label>
                   <label>Current model<select value={workload.model} onChange={(event) => updateWorkload(workload.id, { model: event.target.value })}><option value="">Select a verified model</option>{MODEL_OPTIONS.filter((item) => item.provider === workload.provider).map((item) => <option key={item.id} value={item.id}>{item.label}</option>)}</select></label>
@@ -285,6 +287,7 @@ export default function HomePage() {
                 <span>Cached input: −{formatUsd(item.cacheSavings)} · Batch: −{formatUsd(item.batchSavings)}</span>
                 <span>Committed capacity: −{formatUsd(item.committedCapacitySavings)}</span>
                 <strong>{item.monthlySavings >= 0 ? "Net monthly savings: " : "Net monthly cost increase: "}{formatUsd(Math.abs(item.monthlySavings))}</strong>
+                {item.notes.length > 0 && <ul>{item.notes.map((note, noteIndex) => <li key={noteIndex}>{note}</li>)}</ul>}
               </div>)}
               <p className="disclaimer">Cached-input and batch savings use the selected model’s listed OpenAI rates. Batch-eligible requests are excluded from the cache estimate to prevent double-counting. The {OPTIMIZATION_ASSUMPTIONS.committedCapacityDiscountPercent}% Meterline committed-capacity discount is a hypothetical assignment scenario, not an OpenAI discount.</p>
             </div>}
