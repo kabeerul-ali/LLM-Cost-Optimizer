@@ -46,3 +46,8 @@ The current UI contains a small illustrative OpenAI-only price sample and demons
 ## Provider catalogue safety
 
 The optimization engine now matches models by both provider and model ID. A model from another provider can never be selected as a cheaper candidate. Providers without a verified catalogue are kept unavailable in the UI; estimates pause rather than borrowing OpenAI prices. The current OpenAI entries remain illustrative sample prices until their source URLs and verification dates are documented in `PRICING_SOURCES.md`.
+
+
+## Pricing data status (15 December 2026)
+
+The current executable catalogue contains only OpenAI GPT-4o and GPT-4o mini standard text-token list prices. Both are marked deprecated in the official OpenAI model documentation. The values are $2.50/$10.00 and $0.15/$0.60 per million input/output tokens respectively. Other provider choices remain disabled until their pricing dimensions and model-specific optimization terms are represented accurately. See [PRICING_SOURCES.md](./PRICING_SOURCES.md) and [MODEL_TIERS.md](./MODEL_TIERS.md).
