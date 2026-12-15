@@ -3,7 +3,7 @@ export type TokenPricing = {
   outputPerMillion: number;
 };
 
-export type Workload = {
+export type TaskType = "chat" | "classification" | "summarization" | "code" | "rag" | "agent";\nexport type QualityRequirement = "frontier" | "balanced" | "lowest-cost";\n\nexport type Workload = {
   id: string;
   name: string;
   provider: string;
