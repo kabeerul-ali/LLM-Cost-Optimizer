@@ -75,18 +75,25 @@ The AI intake endpoint uses Upstash Redis in production to enforce one atomic da
 
 The application reserves $0.10 for a Gemini attempt and $0.50 for a Claude fallback attempt, within a shared $5/day total and a 10-provider-attempt/day per-network limit. If Redis is unavailable in production, AI extraction is disabled rather than bypassing the budget guard. Manual entry continues to work.
 
-## 5. Database — `DATABASE_URL` (future integration)
+## 5. Database — MongoDB Atlas
 
+Lead capture stores a contact name, normalized email, optional company, and the submitted optimization report in the `leads` collection.
 
+1. Create a cluster in [MongoDB Atlas](https://www.mongodb.com/atlas).
+2. Create a database user with read/write access only to the application database.
+3. In Network Access, allow your development IP. For deployment, configure the narrowest network access your host supports.
+4. Select **Connect → Drivers → Node.js** and copy the connection string.
+5. Set it in `.env.local`:
 
-When the database is selected:
-1. Create a database/project with the chosen provider.
-2. Create a database user with only the permissions the app needs.
-3. Restrict network access to the application/deployment environment where possible.
-4. Copy the provider's connection string.
-5. Set it as `DATABASE_URL`, following the exact format documented by that provider.
+```env
+MONGODB_URI=mongodb+srv://<db-user>:<db-password>@<cluster-host>/?retryWrites=true&w=majority
+MONGODB_DATABASE=meterwise
+```
 
-Never commit the connection string. It commonly contains a username and password.
+6. Replace placeholders locally; URL-encode special characters in the database password.
+7. Restart `npm run dev`.
+
+The API validates submissions, applies a five-submission-per-hour per-IP rate limit, uses a honeypot field, and does not store raw IP addresses. Local development can use an in-memory rate limiter; production requires the shared Upstash Redis REST variables. The MongoDB client is reused across warm server instances. Never commit the connection string.
 
 ## 6. Transactional email — Resend (future integration)
 
@@ -140,9 +147,9 @@ When deployed, set this to the exact public base URL, for example `https://your-
 | `AWS_MODEL_ID` | Claude model/inference profile ID | Optional — default example `au.anthropic.claude-opus-4-6-v1` |
 | `UPSTASH_REDIS_REST_URL` | Shared atomic daily AI budget | Required in production |
 | `UPSTASH_REDIS_REST_TOKEN` | Shared atomic daily AI budget | Required in production |
-| `DATABASE_URL` | Save reports and leads | No — provider not selected |
+| `MONGODB_URI` | MongoDB Atlas lead persistence | Yes — server-side API |\n| `MONGODB_DATABASE` | MongoDB database name | Yes — defaults to meterwise |
 | `RESEND_API_KEY` | Send report emails | No — planned |
 | `RESEND_FROM_EMAIL` | Verified sender identity | No — planned |
 | `APP_URL` | Public report links / metadata | Not yet |
 
-AI intake uses Gemini first when configured and Claude Bedrock as fallback when its three AWS variables are configured. It can also use Claude directly when Gemini is not configured. Database and email integrations are not active yet.
+AI intake uses Gemini first when configured and Claude Bedrock as fallback when its three AWS variables are configured. It can also use Claude directly when Gemini is not configured. MongoDB lead capture is active when `MONGODB_URI` is configured. Transactional email is not active yet.
