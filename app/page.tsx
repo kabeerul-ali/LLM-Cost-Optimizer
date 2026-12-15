@@ -13,8 +13,10 @@ import {
 } from "@/lib/cost-engine";
 
 const MODEL_OPTIONS: ModelOption[] = [
-  { provider: "OpenAI", id: "gpt-4o-mini", label: "GPT-4o mini (deprecated)", qualityTier: "balanced", pricing: { inputPerMillion: 0.15, outputPerMillion: 0.6, cachedInputPerMillion: 0.075, batchInputPerMillion: 0.075, batchOutputPerMillion: 0.3 } },
-  { provider: "OpenAI", id: "gpt-4o", label: "GPT-4o (deprecated)", qualityTier: "frontier", pricing: { inputPerMillion: 2.5, outputPerMillion: 10, cachedInputPerMillion: 1.25, batchInputPerMillion: 1.25, batchOutputPerMillion: 5 } },
+  { provider: "OpenAI", id: "gpt-4o-mini", label: "GPT-4o mini (deprecated)", qualityTier: "balanced", lifecycle: "deprecated", pricing: { inputPerMillion: 0.15, outputPerMillion: 0.6, cachedInputPerMillion: 0.075, batchInputPerMillion: 0.075, batchOutputPerMillion: 0.3 } },
+  { provider: "OpenAI", id: "gpt-4o", label: "GPT-4o (deprecated)", qualityTier: "frontier", lifecycle: "deprecated", pricing: { inputPerMillion: 2.5, outputPerMillion: 10, cachedInputPerMillion: 1.25, batchInputPerMillion: 1.25, batchOutputPerMillion: 5 } },
+  { provider: "OpenAI", id: "gpt-5.4-mini", label: "GPT-5.4 mini", qualityTier: "balanced", lifecycle: "active", pricing: { inputPerMillion: 0.75, outputPerMillion: 4.5, cachedInputPerMillion: 0.075, batchInputPerMillion: 0.375, batchOutputPerMillion: 2.25 } },
+  { provider: "OpenAI", id: "gpt-5.4", label: "GPT-5.4", qualityTier: "frontier", lifecycle: "active", pricing: { inputPerMillion: 2.5, outputPerMillion: 15, cachedInputPerMillion: 0.25 } },
 ];
 
 const OPTIMIZATION_ASSUMPTIONS = {
@@ -271,22 +273,22 @@ export default function HomePage() {
             <div className="results-heading"><div className="eyebrow">YOUR BASELINE</div><h3>Cost snapshot</h3><p>Based on the workload details you&apos;ve entered.</p></div>
             {!hasProviderCatalog && <div className="catalog-notice" role="status">Pricing catalogue pending for this provider. Cost estimates are paused until verified model prices are added.</div>}
             <div className="metric-card"><span>Estimated monthly spend</span><strong>{formatUsd(monthlySpend)}</strong><small>Across {workloads.length} workload{workloads.length === 1 ? "" : "s"}</small></div>
-            <div className="metric-card muted-metric"><span>Potential monthly savings*</span><strong>{formatUsd(estimatedSavings)}</strong><small>Scenario estimate across selected optimization levers</small></div>
+            <div className="metric-card muted-metric"><span>{estimatedSavings > 0 ? "Potential monthly savings*" : estimatedSavings < 0 ? "Estimated monthly cost increase*" : "No estimated monthly savings*"}</span><strong>{formatUsd(Math.abs(estimatedSavings))}</strong><small>{estimatedSavings > 0 ? "Scenario estimate across selected optimization levers" : estimatedSavings < 0 ? "The selected active-model scenario costs more than the current baseline" : "The selected scenario does not reduce estimated spend"}</small></div>
             <div className="metric-row"><div><span>Current annual spend</span><strong>{formatUsd(monthlySpend * 12)}</strong></div><div><span>Optimized annual spend*</span><strong>{formatUsd(suggestedSpend * 12)}</strong></div></div>
             <button className="calculate-button" onClick={() => { const parsed = workloadListSchema.safeParse(workloads); if (!parsed.success) { setValidationMessage(parsed.error.issues[0]?.message ?? "Please check workload values."); setHasCalculated(false); return; } setValidationMessage(""); setHasCalculated(true); }}>Review cost breakdown <ArrowRight size={16} /></button>{validationMessage && <div role="alert" className="inline-result">{validationMessage}</div>}
             {hasCalculated && optimization && <div className="optimization-breakdown">
-              <div className="inline-result"><Check size={15} /> Scenario calculated. Review each workload&apos;s model and savings breakdown.</div>
+              <div className="inline-result"><Check size={15} /> Scenario calculated. Deprecated models are retained for baseline pricing but excluded from new recommendations. Review each workload&apos;s model and net cost impact.</div>
               {optimization.workloads.map((item) => <div className="breakdown-item" key={item.workloadId}>
                 <strong>{item.workloadName}</strong>
                 <span>{item.currentModel} → {item.recommendedModel}</span>
                 <span>Model-adjusted cost: {formatUsd(item.modelAdjustedMonthlyCost)}</span>
                 <span>Cached input: −{formatUsd(item.cacheSavings)} · Batch: −{formatUsd(item.batchSavings)}</span>
                 <span>Committed capacity: −{formatUsd(item.committedCapacitySavings)}</span>
-                <strong>Estimated monthly savings: {formatUsd(item.monthlySavings)}</strong>
+                <strong>{item.monthlySavings >= 0 ? "Net monthly savings: " : "Net monthly cost increase: "}{formatUsd(Math.abs(item.monthlySavings))}</strong>
               </div>)}
               <p className="disclaimer">Cached-input and batch savings use the selected model’s listed OpenAI rates. Batch-eligible requests are excluded from the cache estimate to prevent double-counting. The {OPTIMIZATION_ASSUMPTIONS.committedCapacityDiscountPercent}% Meterline committed-capacity discount is a hypothetical assignment scenario, not an OpenAI discount.</p>
             </div>}
-            <p className="disclaimer">*OpenAI standard, cached-input, and Batch API rates are sourced from official pricing and prompt-caching documentation. GPT-4o and GPT-4o mini are marked deprecated by OpenAI. Cache-hit share is an estimate you provide; real cache hits depend on eligible repeated prefixes and provider behavior. Meterline capacity savings are hypothetical.</p>
+            <p className="disclaimer">*OpenAI standard, cached-input, and Batch API rates are sourced from official pricing documentation. Deprecated models remain selectable only to calculate your existing baseline; they are excluded from recommendations. Model quality tiers are planning heuristics, not benchmark guarantees. Cache-hit share is an estimate you provide; real cache hits depend on eligible repeated prefixes and provider behavior. Meterline capacity savings are hypothetical.</p>
           </aside>
         </div>
       </section>
