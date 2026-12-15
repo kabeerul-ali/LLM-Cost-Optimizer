@@ -46,6 +46,13 @@ export default function HomePage() {
   const [aiMessage, setAiMessage] = useState("");
   const [aiMessageIsError, setAiMessageIsError] = useState(false);
   const [aiReviewNotes, setAiReviewNotes] = useState<Record<string, string[]>>({});
+  const [leadName, setLeadName] = useState("");
+  const [leadEmail, setLeadEmail] = useState("");
+  const [leadCompany, setLeadCompany] = useState("");
+  const [leadSubmitting, setLeadSubmitting] = useState(false);
+  const [leadMessage, setLeadMessage] = useState("");
+  const [leadMessageIsError, setLeadMessageIsError] = useState(false);
+  const [leadSaved, setLeadSaved] = useState(false);
 
   const isValid = workloadListSchema.safeParse(workloads).success;
   const hasProviderCatalog = workloads.every((workload) =>
@@ -145,6 +152,43 @@ export default function HomePage() {
       setAiMessage(error instanceof Error ? error.message : "AI intake failed. Please use manual entry.");
     } finally {
       setIsExtracting(false);
+    }
+  }
+
+  async function submitLead(event: React.FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    if (!optimization || !hasCalculated) return;
+    setLeadSubmitting(true);
+    setLeadMessage("");
+    setLeadMessageIsError(false);
+    try {
+      const response = await fetch("/api/leads", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          name: leadName,
+          email: leadEmail,
+          company: leadCompany,
+          website: "",
+          report: {
+            currentMonthlySpend: optimization.currentMonthlySpend,
+            optimizedMonthlySpend: optimization.optimizedMonthlySpend,
+            monthlySavings: optimization.monthlySavings,
+            annualSavings: optimization.annualSavings,
+            workloads,
+            optimizationWorkloads: optimization.workloads,
+          },
+        }),
+      });
+      const payload = await response.json() as { error?: string; success?: boolean };
+      if (!response.ok || !payload.success) throw new Error(payload.error ?? "Could not save your details.");
+      setLeadSaved(true);
+      setLeadMessage("Your details and report summary have been saved securely.");
+    } catch (error) {
+      setLeadMessageIsError(true);
+      setLeadMessage(error instanceof Error ? error.message : "Lead capture failed. Please try again.");
+    } finally {
+      setLeadSubmitting(false);
     }
   }
 
@@ -302,6 +346,15 @@ export default function HomePage() {
               </div>)}
               <p className="disclaimer">Cached-input and batch savings use the selected model’s listed OpenAI rates. Batch-eligible requests are excluded from the cache estimate to prevent double-counting. The {OPTIMIZATION_ASSUMPTIONS.committedCapacityDiscountPercent}% Meterline committed-capacity discount is a hypothetical assignment scenario, not an OpenAI discount.</p>
             </div>}
+            {hasCalculated && optimization && <form className="lead-capture" onSubmit={submitLead}>
+              <div className="lead-capture-heading"><strong>Get your optimization report</strong><span>Save your results and receive a follow-up when report delivery is enabled.</span></div>
+              <label>Your name<input required minLength={2} maxLength={100} value={leadName} onChange={(event) => setLeadName(event.target.value)} autoComplete="name" /></label>
+              <label>Work email<input required type="email" maxLength={254} value={leadEmail} onChange={(event) => setLeadEmail(event.target.value)} autoComplete="email" /></label>
+              <label>Company <span className="optional-label">(optional)</span><input maxLength={120} value={leadCompany} onChange={(event) => setLeadCompany(event.target.value)} autoComplete="organization" /></label>
+              <button className="calculate-button" type="submit" disabled={leadSubmitting || leadSaved}>{leadSubmitting ? "Saving..." : leadSaved ? "Report details saved" : "Save my report"} <ArrowRight size={16} /></button>
+              {leadMessage && <p className={leadMessageIsError ? "lead-status lead-status-error" : "lead-status"} role={leadMessageIsError ? "alert" : "status"}>{leadMessage}</p>}
+              <small>Your contact details and workload report are stored for follow-up. Email delivery is not enabled yet.</small>
+            </form>}
             <p className="disclaimer">*OpenAI standard, cached-input, and Batch API rates are sourced from official pricing documentation. Deprecated models remain selectable only to calculate your existing baseline; they are excluded from recommendations. Model quality tiers are planning heuristics, not benchmark guarantees. Cache-hit share is an estimate you provide; real cache hits depend on eligible repeated prefixes and provider behavior. Meterline capacity savings are hypothetical.</p>
           </aside>
         </div>
