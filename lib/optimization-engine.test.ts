@@ -16,16 +16,36 @@ const workload: Workload = {
 };
 
 const models: ModelOption[] = [
-  { provider: "OpenAI", id: "frontier-model", label: "Frontier", qualityTier: "frontier", pricing: { inputPerMillion: 2, outputPerMillion: 8 } },
-  { provider: "OpenAI", id: "balanced-model", label: "Balanced", qualityTier: "balanced", pricing: { inputPerMillion: 0.5, outputPerMillion: 2 } },
-  { provider: "OpenAI", id: "economy-model", label: "Economy", qualityTier: "economy", pricing: { inputPerMillion: 0.1, outputPerMillion: 0.4 } },
+  {
+    provider: "OpenAI",
+    id: "frontier-model",
+    label: "Frontier",
+    qualityTier: "frontier",
+    pricing: { inputPerMillion: 2, outputPerMillion: 8 },
+  },
+  {
+    provider: "OpenAI",
+    id: "balanced-model",
+    label: "Balanced",
+    qualityTier: "balanced",
+    pricing: {
+      inputPerMillion: 0.5,
+      outputPerMillion: 2,
+      cachedInputPerMillion: 0.25,
+      batchInputPerMillion: 0.25,
+      batchOutputPerMillion: 1,
+    },
+  },
+  {
+    provider: "OpenAI",
+    id: "economy-model",
+    label: "Economy",
+    qualityTier: "economy",
+    pricing: { inputPerMillion: 0.1, outputPerMillion: 0.4 },
+  },
 ];
 
-const assumptions = {
-  cachedInputDiscountPercent: 50,
-  batchDiscountPercent: 50,
-  committedCapacityDiscountPercent: 20,
-};
+const assumptions = { committedCapacityDiscountPercent: 20 };
 
 describe("optimizeWorkloads", () => {
   it("chooses the cheapest model that satisfies the quality requirement", () => {
@@ -44,30 +64,44 @@ describe("optimizeWorkloads", () => {
     expect(result.workloads[0].recommendedModel).toBe("Frontier");
   });
 
-  it("applies discounts sequentially without double-counting", () => {
+  it("uses model-specific cache and batch rates without overlapping eligible requests", () => {
     const result = optimizeWorkloads([workload], models, assumptions);
     const item = result.workloads[0];
-    expect(item.cacheSavings).toBe(5);
-    expect(item.batchSavings).toBe(3.75);
-    expect(item.committedCapacitySavings).toBe(14.25);
-    expect(item.optimizedMonthlyCost).toBe(57);
-    expect(item.monthlySavings).toBe(263);
-    expect(result.annualSavings).toBe(3156);
+    expect(item.cacheSavings).toBe(4.5);
+    expect(item.batchSavings).toBe(4);
+    expect(item.committedCapacitySavings).toBe(14.3);
+    expect(item.optimizedMonthlyCost).toBeCloseTo(57.2);
+    expect(item.monthlySavings).toBeCloseTo(262.8);
+    expect(result.annualSavings).toBeCloseTo(3153.6);
+  });
+
+  it("does not invent cache or batch savings when the selected model has no such rates", () => {
+    const result = optimizeWorkloads(
+      [{ ...workload, qualityRequirement: "frontier" }],
+      models,
+      { committedCapacityDiscountPercent: 0 },
+    );
+    expect(result.workloads[0].cacheSavings).toBe(0);
+    expect(result.workloads[0].batchSavings).toBe(0);
+    expect(result.workloads[0].optimizedMonthlyCost).toBe(320);
   });
 
   it("does not invent savings when every optimization lever is zero", () => {
     const result = optimizeWorkloads([workload], models, {
-      cachedInputDiscountPercent: 0,
-      batchDiscountPercent: 0,
       committedCapacityDiscountPercent: 0,
     });
-    expect(result.workloads[0].optimizedMonthlyCost).toBe(80);
+    const noLevers = optimizeWorkloads(
+      [{ ...workload, repeatedPrefixPercent: 0, batchEligiblePercent: 0 }],
+      models,
+      { committedCapacityDiscountPercent: 0 },
+    );
+    expect(noLevers.workloads[0].optimizedMonthlyCost).toBe(80);
+    expect(result.workloads[0].optimizedMonthlyCost).toBeLessThan(80);
   });
 
-  it("rejects discount assumptions outside the 0–100 range", () => {
+  it("rejects committed-capacity assumptions outside the 0–100 range", () => {
     expect(() => optimizeWorkloads([workload], models, {
-      ...assumptions,
-      batchDiscountPercent: 101,
+      committedCapacityDiscountPercent: 101,
     })).toThrow(/between 0 and 100/);
   });
 
@@ -97,5 +131,24 @@ describe("optimizeWorkloads", () => {
       models,
       assumptions,
     )).toThrow("Pricing is not available for Anthropic model: frontier-model");
+  });
+
+  it("rejects cached or batch prices above standard rates", () => {
+    expect(() => optimizeWorkloads([workload], [
+      {
+        ...models[0],
+        pricing: { inputPerMillion: 1, outputPerMillion: 1, cachedInputPerMillion: 2 },
+      },
+    ], { committedCapacityDiscountPercent: 0 })).toThrow(/Cached input price cannot exceed/);
+  });
+
+  it("does not apply caching to the batch-eligible request share", () => {
+    const result = optimizeWorkloads(
+      [{ ...workload, batchEligiblePercent: 100 }],
+      models,
+      { committedCapacityDiscountPercent: 0 },
+    );
+    expect(result.workloads[0].cacheSavings).toBe(0);
+    expect(result.workloads[0].batchSavings).toBe(20);
   });
 });
