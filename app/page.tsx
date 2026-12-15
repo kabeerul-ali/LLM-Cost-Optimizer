@@ -284,6 +284,16 @@ export default function HomePage() {
               {optimization.workloads.map((item) => <div className="breakdown-item" key={item.workloadId}>
                 <strong>{item.workloadName}</strong>
                 <span>{item.currentModel} → {item.recommendedModel}</span>
+                <div className="model-options">
+                  <strong>Top eligible model options</strong>
+                  {item.topModelOptions.map((option, optionIndex) => (
+                    <div className="model-option-row" key={option.id}>
+                      <span>{optionIndex + 1}. {option.label} · {option.qualityTier}</span>
+                      <strong>{formatUsd(option.standardMonthlyCost)} / month</strong>
+                    </div>
+                  ))}
+                  <small>Standard token cost before cache, Batch, and Meterline assumptions. Options are limited to active models meeting your quality requirement.</small>
+                </div>
                 <span>Model-adjusted cost: {formatUsd(item.modelAdjustedMonthlyCost)}</span>
                 <span>Cached input: −{formatUsd(item.cacheSavings)} · Batch: −{formatUsd(item.batchSavings)}</span>
                 <span>Committed capacity: −{formatUsd(item.committedCapacitySavings)}</span>
