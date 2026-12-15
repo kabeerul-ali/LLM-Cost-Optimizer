@@ -1,10 +1,5 @@
 import { MongoClient, type Db } from "mongodb";
 
-const uri = process.env.MONGODB_URI;
-if (!uri && process.env.NODE_ENV === "production") {
-  // Do not throw at module import: routes should return a controlled configuration error.
-}
-
 type MongoCache = { client: MongoClient | null; promise: Promise<MongoClient> | null };
 const globalForMongo = globalThis as typeof globalThis & { mongoCache?: MongoCache };
 const cache = globalForMongo.mongoCache ?? { client: null, promise: null };
