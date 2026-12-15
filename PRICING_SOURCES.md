@@ -6,16 +6,16 @@ Last checked: 15 December 2026. Currency: USD. Unit: price per 1 million tokens 
 
 Official source: https://developers.openai.com/api/docs/pricing?latest-pricing-expanded=true
 
-| API model ID | Standard input | Standard output | Cached input | Status |
-|---|---:|---:|---:|---|
-| `gpt-4o` | $2.50 | $10.00 | $1.25 | Deprecated |
-| `gpt-4o-mini` | $0.15 | $0.60 | $0.075 | Deprecated |
+| API model ID | Standard input | Standard output | Cached input | Batch input | Batch output | Status |
+|---|---:|---:|---:|---:|---:|---|
+| `gpt-4o` | $2.50 | $10.00 | $1.25 | $1.25 | $5.00 | Deprecated |
+| `gpt-4o-mini` | $0.15 | $0.60 | $0.075 | $0.075 | $0.30 | Deprecated |
 
 Model-specific references:
 - GPT-4o: https://developers.openai.com/api/docs/models/gpt-4o
 - GPT-4o mini: https://developers.openai.com/api/docs/models/gpt-4o-mini
 
-The standard input/output rates above are used by the baseline cost engine. The official pricing page also lists separate Batch rates; they are not substituted into the baseline catalogue. GPT-4o and GPT-4o mini are explicitly marked deprecated in their model documentation. Keep them visible only for compatibility with the assignment's existing sample workload; select a currently supported model before production use.
+The standard input/output rates above are used for baseline spend. The model catalogue also stores each model's cached-input rate and Batch API input/output rates. Batch prices are applied only to the batch-eligible request share. The estimated cache-hit share is applied only to non-batch requests, so a request is never counted in both savings buckets. GPT-4o and GPT-4o mini are explicitly marked deprecated in their model documentation. Keep them visible only for compatibility with the assignment's existing sample workload; select a currently supported model before production use.
 
 ## Other providers — research references, not yet enabled
 
@@ -30,14 +30,19 @@ These sources are recorded for the next catalogue expansion. They are intentiona
 
 Do not mix Gemini Developer API prices with Vertex AI prices. Do not treat cache-hit pricing as a flat percentage discount when the provider has cache writes, storage, TTL, or model-specific cache eligibility. Do not assume a universal committed-capacity discount.
 
-## Assumptions not included in official model prices
+## Implemented optimization pricing
 
-The current UI's caching, batch, and committed-capacity percentages are scenario inputs for demonstrating sequential savings attribution. They are not verified across all providers and are not included in the official standard token prices above. Replace them with provider/model-specific rules before presenting estimates as production-grade.
+- Cached input: the engine uses the official model-specific cached-input rate. The user-entered cache-hit share is an estimate, not a guarantee that the provider will report that many cached tokens. Actual eligibility depends on stable repeated prefixes, minimum prefix length, cache lifetime, and request behavior.
+- Batch: the engine uses the official model-specific Batch API input and output rates when both are present. Batch eligibility is an estimate and assumes the workload can tolerate asynchronous completion within the Batch API window.
+- Double-counting protection: batch-eligible requests are priced in the batch bucket; cache savings apply only to the non-batch request share. The same request share cannot receive both savings estimates.
+- Meterline committed capacity: the 20% figure is retained only as the assignment's hypothetical Meterline contract scenario. It is not an OpenAI discount or provider-published rate, and is applied separately after provider-specific savings.
+
+These are still planning estimates. The application does not observe real usage-level cached token counts, cache writes, batch submissions, or service-level eligibility.
 
 ## Maintenance procedure
 
 1. Open the official provider pricing page and model lifecycle page.
 2. Record exact API model ID, modality, standard input/output, cached input, cache-write/storage terms, batch rate, context thresholds, region, and status.
 3. Record the checked date and source URL for every model.
-4. Add a test for each price and provider/model pairing.
+4. Add a test for each price and provider/model pairing, including cache/batch overlap and missing rate dimensions.
 5. Recheck pricing and deprecations before each release; provider prices can change.
