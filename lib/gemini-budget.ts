@@ -3,7 +3,6 @@ import { createHash } from "node:crypto";
 const DAILY_BUDGET_CENTS = 500;
 const RESERVATION_CENTS_PER_REQUEST = 10;
 const DAILY_REQUEST_LIMIT_PER_IP = 10;
-const REDIS_TTL_SECONDS = 172_800;
 
 type BudgetEnvironment = {
   NODE_ENV?: string;
