@@ -42,21 +42,23 @@ export default function HomePage() {
   const [hasCalculated, setHasCalculated] = useState(false);
   const [validationMessage, setValidationMessage] = useState("");
 
+  const isValid = workloadListSchema.safeParse(workloads).success;
   const results = useMemo(() => {
+    if (!isValid) return [];
     return workloads.map((workload) => {
       const selected = MODEL_OPTIONS.find((item) => item.id === workload.model);
       if (!selected) return null;
       return calculateWorkloadCost(workload, selected.pricing);
     });
-  }, [workloads]);
+  }, [workloads, isValid]);
 
   const monthlySpend = results.reduce((sum, item) => sum + (item?.monthlyTotal ?? 0), 0);
   const optimization = useMemo(
-    () => optimizeWorkloads(workloads, MODEL_OPTIONS, OPTIMIZATION_ASSUMPTIONS),
-    [workloads],
+    () => isValid ? optimizeWorkloads(workloads, MODEL_OPTIONS, OPTIMIZATION_ASSUMPTIONS) : null,
+    [workloads, isValid],
   );
-  const suggestedSpend = optimization.optimizedMonthlySpend;
-  const estimatedSavings = optimization.monthlySavings;
+  const suggestedSpend = optimization?.optimizedMonthlySpend ?? 0;
+  const estimatedSavings = optimization?.monthlySavings ?? 0;
 
   function updateWorkload(id: string, patch: Partial<Workload>) {
     setWorkloads((current) =>
@@ -168,7 +170,7 @@ export default function HomePage() {
             <div className="metric-card muted-metric"><span>Potential monthly savings*</span><strong>{formatUsd(estimatedSavings)}</strong><small>Scenario estimate across selected optimization levers</small></div>
             <div className="metric-row"><div><span>Current annual spend</span><strong>{formatUsd(monthlySpend * 12)}</strong></div><div><span>Optimized annual spend*</span><strong>{formatUsd(suggestedSpend * 12)}</strong></div></div>
             <button className="calculate-button" onClick={() => { const parsed = workloadListSchema.safeParse(workloads); if (!parsed.success) { setValidationMessage(parsed.error.issues[0]?.message ?? "Please check workload values."); setHasCalculated(false); return; } setValidationMessage(""); setHasCalculated(true); }}>Review cost breakdown <ArrowRight size={16} /></button>{validationMessage && <div role="alert" className="inline-result">{validationMessage}</div>}
-            {hasCalculated && <div className="optimization-breakdown">
+            {hasCalculated && optimization && <div className="optimization-breakdown">
               <div className="inline-result"><Check size={15} /> Scenario calculated. Review each workload&apos;s model and savings breakdown.</div>
               {optimization.workloads.map((item) => <div className="breakdown-item" key={item.workloadId}>
                 <strong>{item.workloadName}</strong>
