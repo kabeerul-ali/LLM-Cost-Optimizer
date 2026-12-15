@@ -14,6 +14,10 @@ export type Workload = {
   requestsPerMonth: number;
   inputTokensPerRequest: number;
   outputTokensPerRequest: number;
+  taskType: TaskType;
+  qualityRequirement: QualityRequirement;
+  repeatedPrefixPercent: number;
+  batchEligiblePercent: number;
 };
 
 export type WorkloadCost = Workload & {
