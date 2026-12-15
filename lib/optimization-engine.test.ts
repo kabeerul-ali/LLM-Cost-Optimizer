@@ -16,9 +16,9 @@ const workload: Workload = {
 };
 
 const models: ModelOption[] = [
-  { id: "frontier-model", label: "Frontier", qualityTier: "frontier", pricing: { inputPerMillion: 2, outputPerMillion: 8 } },
-  { id: "balanced-model", label: "Balanced", qualityTier: "balanced", pricing: { inputPerMillion: 0.5, outputPerMillion: 2 } },
-  { id: "economy-model", label: "Economy", qualityTier: "economy", pricing: { inputPerMillion: 0.1, outputPerMillion: 0.4 } },
+  { provider: "OpenAI", id: "frontier-model", label: "Frontier", qualityTier: "frontier", pricing: { inputPerMillion: 2, outputPerMillion: 8 } },
+  { provider: "OpenAI", id: "balanced-model", label: "Balanced", qualityTier: "balanced", pricing: { inputPerMillion: 0.5, outputPerMillion: 2 } },
+  { provider: "OpenAI", id: "economy-model", label: "Economy", qualityTier: "economy", pricing: { inputPerMillion: 0.1, outputPerMillion: 0.4 } },
 ];
 
 const assumptions = {
@@ -71,8 +71,31 @@ describe("optimizeWorkloads", () => {
     })).toThrow(/between 0 and 100/);
   });
 
-  it("fails clearly when the current model is missing from the catalogue", () => {
+  it("fails clearly when the current model is missing from the provider catalogue", () => {
     expect(() => optimizeWorkloads([{ ...workload, model: "missing" }], models, assumptions))
-      .toThrow("Pricing is not available for model: missing");
+      .toThrow("Pricing is not available for OpenAI model: missing");
+  });
+
+  it("never selects a cheaper model from a different provider", () => {
+    const crossProviderModels: ModelOption[] = [
+      ...models,
+      {
+        provider: "Anthropic",
+        id: "anthropic-cheap",
+        label: "Anthropic Cheap",
+        qualityTier: "balanced",
+        pricing: { inputPerMillion: 0.001, outputPerMillion: 0.001 },
+      },
+    ];
+    const result = optimizeWorkloads([workload], crossProviderModels, assumptions);
+    expect(result.workloads[0].recommendedModel).toBe("Balanced");
+  });
+
+  it("rejects a workload whose selected model belongs to another provider", () => {
+    expect(() => optimizeWorkloads(
+      [{ ...workload, provider: "Anthropic" }],
+      models,
+      assumptions,
+    )).toThrow("Pricing is not available for Anthropic model: frontier-model");
   });
 });
