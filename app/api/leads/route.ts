@@ -48,10 +48,14 @@ export async function POST(request: NextRequest) {
     const email = parsed.data.email.toLowerCase();
     const emailHash = createHash("sha256").update(email).digest("hex");
     const now = new Date();
-    const result = await database.collection("leads").insertOne({
+    const reportFingerprint = createHash("sha256").update(JSON.stringify(parsed.data.report)).digest("hex");
+    const collection = database.collection("leads");
+    await collection.createIndex({ emailHash: 1, reportFingerprint: 1 }, { unique: true });
+    const result = await collection.insertOne({
       name: parsed.data.name,
       email,
       emailHash,
+      reportFingerprint,
       company: parsed.data.company,
       report: parsed.data.report,
       status: "captured",
@@ -61,7 +65,10 @@ export async function POST(request: NextRequest) {
     });
 
     return NextResponse.json({ success: true, leadId: result.insertedId.toString() }, { status: 201 });
-  } catch {
+  } catch (error) {
+    if (error && typeof error === "object" && "code" in error && error.code === 11000) {
+      return NextResponse.json({ success: true, duplicate: true });
+    }
     return NextResponse.json(
       { error: "Lead capture is temporarily unavailable. Your results are still available; please try again later." },
       { status: 503 },
