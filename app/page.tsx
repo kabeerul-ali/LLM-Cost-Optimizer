@@ -183,7 +183,7 @@ export default function HomePage() {
 
       <section className="faq-section" id="faq"><div><div className="eyebrow">GOOD TO KNOW</div><h2>Questions, answered.</h2></div><div className="faq-list"><details><summary>Is this a live connection to my LLM provider?<ChevronDown size={16} /></summary><p>No. The first version uses workload details you enter manually. It does not request provider credentials or access your provider account.</p></details><details><summary>Are the savings guaranteed?<ChevronDown size={16} /></summary><p>No. They are estimates based on the inputs, model pricing, and assumptions shown. You should validate quality and real usage before switching production traffic.</p></details><details><summary>Do I need an account?<ChevronDown size={16} /></summary><p>No account is required to enter workloads and calculate a baseline.</p></details></div></section>
 
-      <footer><a className="brand" href="/"><span className="brand-mark"><BarChart3 size={17} /></span><span>meterwise<span className="brand-dot">.</span></span></a><span>Clear numbers. Smarter AI spend.</span><span>Built for the Meterline assignment.</span></footer>
+      <footer><Link className="brand" href="/"><span className="brand-mark"><BarChart3 size={17} /></span><span>meterwise<span className="brand-dot">.</span></span></Link><span>Clear numbers. Smarter AI spend.</span><span>Built for the Meterline assignment.</span></footer>
     </main>
   );
 }
