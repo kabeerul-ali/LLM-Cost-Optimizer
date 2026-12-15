@@ -41,6 +41,52 @@ function extractJsonText(value: unknown): string | null {
     .trim() || null;
 }
 
+/**
+ * Accept raw JSON and common Markdown-fenced JSON responses. If the model adds
+ * surrounding prose, isolate the first complete JSON object without logging it.
+ */
+function normalizeJsonText(raw: string): string {
+  const withoutFence = raw
+    .trim()
+    .replace(/^\uFEFF/, "")
+    .replace(/^\x60{3}(?:json)?\s*/i, "")
+    .replace(/\s*\x60{3}\s*$/i, "")
+    .trim();
+
+  const start = withoutFence.indexOf("{");
+  if (start < 0) return withoutFence;
+
+  let depth = 0;
+  let inString = false;
+  let escaped = false;
+
+  for (let index = start; index < withoutFence.length; index += 1) {
+    const character = withoutFence[index];
+
+    if (inString) {
+      if (escaped) {
+        escaped = false;
+      } else if (character === "\\\\") {
+        escaped = true;
+      } else if (character === '"') {
+        inString = false;
+      }
+      continue;
+    }
+
+    if (character === '"') {
+      inString = true;
+    } else if (character === "{") {
+      depth += 1;
+    } else if (character === "}") {
+      depth -= 1;
+      if (depth === 0) return withoutFence.slice(start, index + 1);
+    }
+  }
+
+  return withoutFence.slice(start);
+}
+
 function validateProviderJson(raw: string | null): ProviderResult {
   if (!raw) {
     return { ok: false, status: 502, error: "The AI provider returned an empty or incomplete extraction." };
@@ -48,14 +94,21 @@ function validateProviderJson(raw: string | null): ProviderResult {
 
   let parsed: unknown;
   try {
-    parsed = JSON.parse(raw);
+    parsed = JSON.parse(normalizeJsonText(raw));
   } catch {
-    return { ok: false, status: 502, error: "The AI provider returned invalid JSON." };
+    return { ok: false, status: 502, error: "The AI provider response was not valid JSON (syntax/format error)." };
   }
 
   const validated = geminiIntakeResponseSchema.safeParse(parsed);
   if (!validated.success) {
-    return { ok: false, status: 502, error: "The AI extraction did not pass server-side validation." };
+    const fields = [...new Set(validated.error.issues.map((issue) => issue.path.join(".") || "response"))]
+      .slice(0, 5)
+      .join(", ");
+    return {
+      ok: false,
+      status: 502,
+      error: `The AI response was JSON but did not match the required schema. Check fields: ${fields}.`,
+    };
   }
 
   return { ok: true, data: validated.data };
@@ -141,7 +194,8 @@ async function callClaudeBedrock(userText: string): Promise<ProviderResult> {
             "If provider is not stated, use OpenAI and add a review note. If model ID is not stated, return an empty string and add a review note.",
             "If task type is unclear use chat; if quality is unclear use balanced; add review notes.",
             "If cache-hit share or batch eligibility is not stated, use 0 and add a review note.",
-            "Return only JSON with this exact shape: { workloads: [{ name, provider, model, requestsPerMonth, inputTokensPerRequest, outputTokensPerRequest, taskType, qualityRequirement, repeatedPrefixPercent, batchEligiblePercent, reviewNotes }], summary }.",
+            "Return exactly one raw JSON object and nothing else: no Markdown fences, no explanation, no leading or trailing text.",
+            "The JSON must use this exact shape: { workloads: [{ name, provider, model, requestsPerMonth, inputTokensPerRequest, outputTokensPerRequest, taskType, qualityRequirement, repeatedPrefixPercent, batchEligiblePercent, reviewNotes }], summary }.",
             "provider must be one of OpenAI, Anthropic, Google, Mistral, DeepSeek, Groq, Together.",
             "taskType must be chat, classification, summarization, code, rag, or agent.",
             "qualityRequirement must be frontier, balanced, or lowest-cost.",
