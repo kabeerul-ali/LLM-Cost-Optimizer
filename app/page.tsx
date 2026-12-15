@@ -234,7 +234,7 @@ export default function HomePage() {
                 <button className="ai-extract-button" type="button" disabled={isExtracting || aiDescription.trim().length < 20} onClick={extractWithGemini}>
                   <Sparkles size={15} /> {isExtracting ? "Extracting..." : "Extract workload details"}
                 </button>
-                <span>Max 10 requests per network per day · shared $5/day app budget</span>
+                <span>Max 10 requests per network/day · shared $5/day budget. Sent to Google Gemini; do not include secrets or customer-identifiable data.</span>
               </div>
               {aiMessage && <p className={aiMessageIsError ? "ai-status ai-status-error" : "ai-status"} role={aiMessageIsError ? "alert" : "status"}>{aiMessage}</p>}
             </div>
