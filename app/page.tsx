@@ -49,6 +49,7 @@ export default function HomePage() {
   const [leadName, setLeadName] = useState("");
   const [leadEmail, setLeadEmail] = useState("");
   const [leadCompany, setLeadCompany] = useState("");
+  const [leadWebsite, setLeadWebsite] = useState("");
   const [leadSubmitting, setLeadSubmitting] = useState(false);
   const [leadMessage, setLeadMessage] = useState("");
   const [leadMessageIsError, setLeadMessageIsError] = useState(false);
@@ -169,7 +170,7 @@ export default function HomePage() {
           name: leadName,
           email: leadEmail,
           company: leadCompany,
-          website: "",
+          website: leadWebsite,
           report: {
             currentMonthlySpend: optimization.currentMonthlySpend,
             optimizedMonthlySpend: optimization.optimizedMonthlySpend,
@@ -348,6 +349,7 @@ export default function HomePage() {
             </div>}
             {hasCalculated && optimization && <form className="lead-capture" onSubmit={submitLead}>
               <div className="lead-capture-heading"><strong>Get your optimization report</strong><span>Save your results and receive a follow-up when report delivery is enabled.</span></div>
+              <input className="lead-honeypot" type="text" name="website" value={leadWebsite} onChange={(event) => setLeadWebsite(event.target.value)} tabIndex={-1} autoComplete="off" aria-hidden="true" />
               <label>Your name<input required minLength={2} maxLength={100} value={leadName} onChange={(event) => setLeadName(event.target.value)} autoComplete="name" /></label>
               <label>Work email<input required type="email" maxLength={254} value={leadEmail} onChange={(event) => setLeadEmail(event.target.value)} autoComplete="email" /></label>
               <label>Company <span className="optional-label">(optional)</span><input maxLength={120} value={leadCompany} onChange={(event) => setLeadCompany(event.target.value)} autoComplete="organization" /></label>
