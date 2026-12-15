@@ -65,7 +65,7 @@ async function callGemini(apiKey: string, userText: string): Promise<ProviderRes
   let response: Response;
   try {
     response = await fetch(
-      \`https://generativelanguage.googleapis.com/v1beta/models/\${GEMINI_MODEL}:generateContent\`,
+      `https://generativelanguage.googleapis.com/v1beta/models/${GEMINI_MODEL}:generateContent`,
       {
         method: "POST",
         headers: { "Content-Type": "application/json", "x-goog-api-key": apiKey },
@@ -92,7 +92,7 @@ async function callGemini(apiKey: string, userText: string): Promise<ProviderRes
 
   if (!response.ok) {
     const status = response.status === 429 ? 429 : 502;
-    return { ok: false, status, error: \`Gemini returned HTTP \${response.status}.\` };
+    return { ok: false, status, error: `Gemini returned HTTP ${response.status}.` };
   }
 
   try {
@@ -121,12 +121,12 @@ async function callClaudeBedrock(userText: string): Promise<ProviderResult> {
   let response: Response;
   try {
     response = await fetch(
-      \`https://bedrock-runtime.\${config.region}.amazonaws.com/anthropic/v1/messages\`,
+      `https://bedrock-runtime.${config.region}.amazonaws.com/anthropic/v1/messages`,
       {
         method: "POST",
         headers: {
           "Content-Type": "application/json",
-          Authorization: \`Bearer \${config.token}\`,
+          Authorization: `Bearer ${config.token}`,
           "anthropic-version": "2023-06-01",
         },
         body: JSON.stringify({
@@ -163,7 +163,7 @@ async function callClaudeBedrock(userText: string): Promise<ProviderResult> {
   }
 
   if (!response.ok) {
-    return { ok: false, status: 502, error: \`Claude on Amazon Bedrock returned HTTP \${response.status}.\` };
+    return { ok: false, status: 502, error: `Claude on Amazon Bedrock returned HTTP ${response.status}.` };
   }
 
   try {
@@ -243,7 +243,7 @@ export async function POST(request: NextRequest) {
 
   if (!claudeConfigured) {
     return NextResponse.json(
-      { error: \`\${primaryFailure} Claude fallback is not configured; use manual entry or configure AWS Bedrock.\` },
+      { error: `${primaryFailure} Claude fallback is not configured; use manual entry or configure AWS Bedrock.` },
       { status: 502 },
     );
   }
@@ -253,7 +253,7 @@ export async function POST(request: NextRequest) {
     claudeBudget = await reserveAiBudget(ip, process.env, new Date(), fetch, CLAUDE_RESERVATION_CENTS);
   } catch {
     return NextResponse.json(
-      { error: \`\${primaryFailure} Claude fallback was not called because the shared budget guard is unavailable. Manual entry still works.\` },
+      { error: `${primaryFailure} Claude fallback was not called because the shared budget guard is unavailable. Manual entry still works.` },
       { status: 503 },
     );
   }
@@ -278,7 +278,7 @@ export async function POST(request: NextRequest) {
 
   return NextResponse.json(
     {
-      error: \`Gemini failed (\${primaryFailure}) and Claude fallback failed (\${claude.error}). Please use manual entry and check both provider configurations.\`,
+      error: `Gemini failed (${primaryFailure}) and Claude fallback failed (${claude.error}). Please use manual entry and check both provider configurations.`,
     },
     { status: 502 },
   );
