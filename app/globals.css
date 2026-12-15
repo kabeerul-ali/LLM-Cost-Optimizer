@@ -120,3 +120,5 @@ footer{min-height:85px;border-top:1px solid var(--line);display:flex;justify-con
 .lead-capture .calculate-button:disabled{opacity:.65;cursor:not-allowed}
 .lead-status{margin:0;color:#56853d;font-size:10px;line-height:1.6}
 .lead-status-error{color:#a34040}
+
+.lead-honeypot{position:absolute!important;left:-10000px!important;width:1px!important;height:1px!important;overflow:hidden!important}
