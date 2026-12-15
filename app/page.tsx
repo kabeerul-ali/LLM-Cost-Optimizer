@@ -160,6 +160,7 @@ export default function HomePage() {
       {
         ...initialWorkload,
         id: `workload-${Date.now()}`,
+        model: "gpt-5.4-mini",
         name: `Workload ${current.length + 1}`,
       },
     ]);
