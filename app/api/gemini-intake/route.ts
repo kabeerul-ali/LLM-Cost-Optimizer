@@ -66,7 +66,7 @@ function normalizeJsonText(raw: string): string {
     if (inString) {
       if (escaped) {
         escaped = false;
-      } else if (character === "\\\\") {
+      } else if (character === "\\") {
         escaped = true;
       } else if (character === '"') {
         inString = false;
