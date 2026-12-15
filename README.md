@@ -35,7 +35,7 @@ Open http://localhost:3000.
 
 ## Environment variables
 
-The current manual calculator does not require API keys. Future server-side integrations will be documented here and in `.env.example`. Never put secret keys in client-side variables such as `NEXT_PUBLIC_*`.
+The current manual calculator does not require API keys, and the planned Gemini/database/email integrations are not wired yet. Copy `.env.example` to `.env.local` when preparing your local setup. See [`ENV_SETUP.md`](./ENV_SETUP.md) for where to obtain each credential, setup steps, free-tier caveats, and security rules. Never put secret keys in client-side variables such as `NEXT_PUBLIC_*`.
 
 ## Important pricing note
 
