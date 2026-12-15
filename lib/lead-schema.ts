@@ -1,5 +1,5 @@
 import { z } from "zod";
-import { workloadListSchema } from "@/lib/workload-schema";
+import { workloadListSchema } from "./workload-schema";
 
 const optimizationWorkloadSchema = z.object({
   workloadId: z.string().min(1).max(100),
