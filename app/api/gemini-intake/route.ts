@@ -22,7 +22,8 @@ export async function POST(request: NextRequest) {
     );
   }
 
-  if ((request.headers.get("content-length") && Number(request.headers.get("content-length")) > 12_000)) {
+  const contentLength = Number(request.headers.get("content-length") ?? 0);
+  if (contentLength > 12_000) {
     return NextResponse.json({ error: "Request body is too large." }, { status: 413 });
   }
 
@@ -55,7 +56,7 @@ export async function POST(request: NextRequest) {
   const forwardedFor = request.headers.get("x-forwarded-for");
   const ip = forwardedFor?.split(",")[0]?.trim() || "unknown";
 
-  let budget;
+  let budget: Awaited<ReturnType<typeof reserveGeminiBudget>>;
   try {
     budget = await reserveGeminiBudget(ip);
   } catch {
