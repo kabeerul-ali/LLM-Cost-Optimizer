@@ -86,6 +86,8 @@ export default function HomePage() {
       const payload = await response.json() as {
         error?: string;
         summary?: string;
+        providerUsed?: "gemini" | "claude-bedrock";
+        fallbackUsed?: boolean;
         workloads?: Array<{
           name: string;
           provider: Workload["provider"];
@@ -133,10 +135,11 @@ export default function HomePage() {
       setAiReviewNotes(notesById);
       setHasCalculated(false);
       setValidationMessage("");
-      setAiMessage(`${payload.summary ?? "Workload extraction complete."} Review every field and the notes on each workload before calculating. Daily budget remaining: ${(payload.budget?.remainingUsd ?? 0).toFixed(2)}.`);
+      const providerLabel = payload.providerUsed === "claude-bedrock" ? "Claude on Amazon Bedrock (fallback)" : "Gemini";
+      setAiMessage(`${payload.summary ?? "Workload extraction complete."} Extracted with ${providerLabel}. Review every field and the notes on each workload before calculating. Daily budget remaining: ${(payload.budget?.remainingUsd ?? 0).toFixed(2)}.`);
     } catch (error) {
       setAiMessageIsError(true);
-      setAiMessage(error instanceof Error ? error.message : "Gemini intake failed. Please use manual entry.");
+      setAiMessage(error instanceof Error ? error.message : "AI intake failed. Please use manual entry.");
     } finally {
       setIsExtracting(false);
     }
@@ -297,7 +300,7 @@ export default function HomePage() {
         </div>
       </section>
 
-      <section className="faq-section" id="faq"><div><div className="eyebrow">GOOD TO KNOW</div><h2>Questions, answered.</h2></div><div className="faq-list"><details><summary>Is this a live connection to my LLM provider?<ChevronDown size={16} /></summary><p>No. The app does not connect to your OpenAI, Anthropic, or other LLM provider account. If you choose AI intake, your written workload description is sent to Google Gemini for extraction; the app does not request your provider credentials.</p></details><details><summary>Are the savings guaranteed?<ChevronDown size={16} /></summary><p>No. They are estimates based on the inputs, model pricing, and assumptions shown. You should validate quality and real usage before switching production traffic.</p></details><details><summary>Do I need an account?<ChevronDown size={16} /></summary><p>No account is required to enter workloads and calculate a baseline.</p></details></div></section>
+      <section className="faq-section" id="faq"><div><div className="eyebrow">GOOD TO KNOW</div><h2>Questions, answered.</h2></div><div className="faq-list"><details><summary>Is this a live connection to my LLM provider?<ChevronDown size={16} /></summary><p>No. The app does not connect to your OpenAI, Anthropic, or other LLM provider account. If you choose AI intake, your written workload description is sent to Google Gemini first. If Gemini is unavailable, it may be sent to Claude through Amazon Bedrock as a fallback. Do not include secrets or customer-identifiable information. The app does not request your LLM provider credentials.</p></details><details><summary>Are the savings guaranteed?<ChevronDown size={16} /></summary><p>No. They are estimates based on the inputs, model pricing, and assumptions shown. You should validate quality and real usage before switching production traffic.</p></details><details><summary>Do I need an account?<ChevronDown size={16} /></summary><p>No account is required to enter workloads and calculate a baseline.</p></details></div></section>
 
       <footer><Link className="brand" href="/"><span className="brand-mark"><BarChart3 size={17} /></span><span>meterwise<span className="brand-dot">.</span></span></Link><span>Clear numbers. Smarter AI spend.</span><span>Built for the Meterline assignment.</span></footer>
     </main>
