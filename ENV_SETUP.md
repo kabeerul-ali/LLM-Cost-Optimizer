@@ -1,6 +1,6 @@
 # Environment Variables Setup Guide
 
-This guide explains where to get each environment variable and how to add it locally. **The current app is still in its manual-calculator phase:** it does not consume Gemini, database, or email credentials yet. Add the keys now if you want to prepare your local environment, but they will not activate those integrations until the corresponding code is implemented.
+This guide explains where to get each environment variable and how to add it locally. Manual workload entry works without credentials. Gemini plain-English workload intake is implemented; database and email integrations remain future milestones.
 
 ## 1. Create your local environment file
 
@@ -27,7 +27,7 @@ npm run dev
 
 ## 2. Gemini API key — `GEMINI_API_KEY`
 
-Gemini will be used later for plain-English workload intake. The key must only be read by server-side code.
+Gemini powers plain-English workload intake through a server-side API route. The key is never sent to browser code.
 
 1. Open [Google AI Studio](https://aistudio.google.com/).
 2. Sign in with your Google account.
@@ -123,4 +123,4 @@ When deployed, set this to the exact public base URL, for example `https://your-
 | `RESEND_FROM_EMAIL` | Verified sender identity | No — planned |
 | `APP_URL` | Public report links / metadata | Not yet |
 
-Do not interpret adding these values as proof that the integrations are active. We will wire and test each integration in a later implementation step.
+Gemini intake is active when its key is configured. Database and email integrations are not active yet.
