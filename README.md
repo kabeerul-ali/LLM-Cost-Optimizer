@@ -17,7 +17,7 @@ A workload-based LLM spend analysis tool. Users enter their current API workload
 - [x] Claude on Amazon Bedrock fallback when Gemini is unavailable or returns invalid extraction
 - [x] Server-side provider credentials, bounded timeouts/output, shared $5/day Redis budget reservations, and per-network limits
 - [x] AI extraction review notes and manual fallback when both providers are unavailable
-- [ ] Persistent reports, lead capture, and transactional email
+- [x] MongoDB Atlas lead capture with validated report snapshots and rate limiting\n- [ ] Transactional email
 - [ ] Shareable public report pages and dynamic Open Graph images
 - [ ] CI, full test coverage, and production deployment
 
@@ -40,7 +40,7 @@ Open http://localhost:3000.
 
 ## Environment variables
 
-Manual workload entry does not require API keys. AI intake uses Gemini when `GEMINI_API_KEY` is configured, and can fall back to Claude when `AWS_BEARER_TOKEN_BEDROCK`, `AWS_REGION`, and `AWS_MODEL_ID` are configured. Production requires `UPSTASH_REDIS_REST_URL` and `UPSTASH_REDIS_REST_TOKEN` for the shared atomic budget guard. Copy `.env.example` to `.env.local` and follow [`ENV_SETUP.md`](./ENV_SETUP.md). See [`AI_INTAKE.md`](./AI_INTAKE.md) for extraction flow, limits, and privacy caveats. Never put secret keys in client-side variables such as `NEXT_PUBLIC_*`.
+Manual workload entry does not require API keys. AI intake uses Gemini when `GEMINI_API_KEY` is configured, and can fall back to Claude when `AWS_BEARER_TOKEN_BEDROCK`, `AWS_REGION`, and `AWS_MODEL_ID` are configured. Production requires `UPSTASH_REDIS_REST_URL` and `UPSTASH_REDIS_REST_TOKEN` for shared AI-budget and lead-rate-limit guards. Lead capture also requires `MONGODB_URI` (and optionally `MONGODB_DATABASE`). Copy `.env.example` to `.env.local` and follow [`ENV_SETUP.md`](./ENV_SETUP.md). See [`AI_INTAKE.md`](./AI_INTAKE.md) for extraction flow, limits, and privacy caveats. Never put secret keys in client-side variables such as `NEXT_PUBLIC_*`.
 
 ## Important pricing note
 
@@ -55,3 +55,8 @@ The optimization engine now matches models by both provider and model ID. A mode
 ## Pricing data status (15 December 2026)
 
 The current executable catalogue contains only OpenAI GPT-4o and GPT-4o mini. Both are marked deprecated in the official OpenAI model documentation. Standard input/output, cached-input, and Batch API rates are recorded per model. Other provider choices remain disabled until their pricing dimensions and model-specific optimization terms are represented accurately. See [PRICING_SOURCES.md](./PRICING_SOURCES.md) and [MODEL_TIERS.md](./MODEL_TIERS.md).
+
+
+## Lead capture
+
+After calculating a workload scenario, users can submit their name, work email, and optional company. The server validates the contact details and report snapshot, rate-limits submissions (five per IP per hour), applies a honeypot check, and stores the record in the MongoDB Atlas `leads` collection. Raw IP addresses are not persisted. Configure `MONGODB_URI`, `MONGODB_DATABASE`, and the shared Upstash Redis variables before production use. Report email delivery is not implemented yet; the form explicitly tells users that no email is sent.
