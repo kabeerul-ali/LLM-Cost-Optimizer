@@ -35,6 +35,20 @@ describe("Gemini daily budget guard", () => {
     expect(nextDay.remainingUsd).toBe(4.9);
   });
 
+
+  it("uses the higher reservation amount for Claude fallback attempts", async () => {
+    const env = { NODE_ENV: "development" };
+    const now = new Date("2026-12-15T12:00:00.000Z");
+    const results = await Promise.all(
+      Array.from({ length: 11 }, (_, index) =>
+        reserveGeminiBudget(`claude-network-${index}`, env, now, fetch, 50),
+      ),
+    );
+    expect(results.filter((item) => item.allowed)).toHaveLength(10);
+    expect(results.filter((item) => !item.allowed)).toHaveLength(1);
+    expect(results.find((item) => !item.allowed)?.remainingUsd).toBe(0);
+  });
+
   it("fails closed in production when shared Redis is not configured", async () => {
     await expect(
       reserveGeminiBudget("visitor", { NODE_ENV: "production" }),
