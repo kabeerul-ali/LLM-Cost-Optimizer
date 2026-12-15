@@ -7,19 +7,22 @@ import { ArrowRight, BarChart3, Check, ChevronDown, CircleHelp, Cpu, Plus, Spark
 import {
   calculateWorkloadCost,
   formatUsd,
+  optimizeWorkloads,
+  type ModelOption,
   type TokenPricing,
   type Workload,
 } from "@/lib/cost-engine";
 
-const MODEL_OPTIONS: Array<{
-  provider: string;
-  model: string;
-  label: string;
-  pricing: TokenPricing;
-}> = [
-  { provider: "OpenAI", model: "gpt-4o-mini", label: "GPT-4o mini", pricing: { inputPerMillion: 0.15, outputPerMillion: 0.6 } },
-  { provider: "OpenAI", model: "gpt-4o", label: "GPT-4o", pricing: { inputPerMillion: 2.5, outputPerMillion: 10 } },
+const MODEL_OPTIONS: Array<ModelOption & { provider: string }> = [
+  { provider: "OpenAI", id: "gpt-4o-mini", label: "GPT-4o mini", qualityTier: "balanced", pricing: { inputPerMillion: 0.15, outputPerMillion: 0.6 } },
+  { provider: "OpenAI", id: "gpt-4o", label: "GPT-4o", qualityTier: "frontier", pricing: { inputPerMillion: 2.5, outputPerMillion: 10 } },
 ];
+
+const OPTIMIZATION_ASSUMPTIONS = {
+  cachedInputDiscountPercent: 50,
+  batchDiscountPercent: 50,
+  committedCapacityDiscountPercent: 20,
+};
 
 const initialWorkload: Workload = {
   id: "workload-1",
@@ -42,19 +45,19 @@ export default function HomePage() {
 
   const results = useMemo(() => {
     return workloads.map((workload) => {
-      const selected = MODEL_OPTIONS.find((item) => item.model === workload.model);
+      const selected = MODEL_OPTIONS.find((item) => item.id === workload.model);
       if (!selected) return null;
       return calculateWorkloadCost(workload, selected.pricing);
     });
   }, [workloads]);
 
   const monthlySpend = results.reduce((sum, item) => sum + (item?.monthlyTotal ?? 0), 0);
-  const suggestedSpend = workloads.reduce((sum, workload) => {
-    const cheaper = MODEL_OPTIONS.find((item) => item.model === "gpt-4o-mini");
-    if (!cheaper) return sum;
-    return sum + calculateWorkloadCost({ ...workload, model: cheaper.model }, cheaper.pricing).monthlyTotal;
-  }, 0);
-  const estimatedSavings = Math.max(0, monthlySpend - suggestedSpend);
+  const optimization = useMemo(
+    () => optimizeWorkloads(workloads, MODEL_OPTIONS, OPTIMIZATION_ASSUMPTIONS),
+    [workloads],
+  );
+  const suggestedSpend = optimization.optimizedMonthlySpend;
+  const estimatedSavings = optimization.monthlySavings;
 
   function updateWorkload(id: string, patch: Partial<Workload>) {
     setWorkloads((current) =>
@@ -146,9 +149,9 @@ export default function HomePage() {
                   <label>Provider<select value={workload.provider} onChange={(event) => {
                     const provider = event.target.value;
                     const first = MODEL_OPTIONS.find((item) => item.provider === provider) ?? MODEL_OPTIONS[0];
-                    updateWorkload(workload.id, { provider, model: first.model });
+                    updateWorkload(workload.id, { provider, model: first.id });
                   }}><option>OpenAI</option><option disabled>Anthropic — pricing catalogue pending</option><option disabled>Google — pricing catalogue pending</option><option disabled>Mistral — pricing catalogue pending</option><option disabled>DeepSeek — pricing catalogue pending</option></select></label>
-                  <label>Current model<select value={workload.model} onChange={(event) => updateWorkload(workload.id, { model: event.target.value })}>{MODEL_OPTIONS.map((item) => <option key={item.model} value={item.model}>{item.label}</option>)}</select></label>
+                  <label>Current model<select value={workload.model} onChange={(event) => updateWorkload(workload.id, { model: event.target.value })}>{MODEL_OPTIONS.map((item) => <option key={item.id} value={item.id}>{item.label}</option>)}</select></label>
                   <label>Requests / month<input type="number" min="0" value={workload.requestsPerMonth} onChange={(event) => updateWorkload(workload.id, { requestsPerMonth: Number(event.target.value) })} /></label>
                   <label>Input tokens / request<input type="number" min="0" value={workload.inputTokensPerRequest} onChange={(event) => updateWorkload(workload.id, { inputTokensPerRequest: Number(event.target.value) })} /></label>
                   <label>Output tokens / request<input type="number" min="0" value={workload.outputTokensPerRequest} onChange={(event) => updateWorkload(workload.id, { outputTokensPerRequest: Number(event.target.value) })} /></label>
@@ -163,11 +166,22 @@ export default function HomePage() {
           <aside className="results-column">
             <div className="results-heading"><div className="eyebrow">YOUR BASELINE</div><h3>Cost snapshot</h3><p>Based on the workload details you&apos;ve entered.</p></div>
             <div className="metric-card"><span>Estimated monthly spend</span><strong>{formatUsd(monthlySpend)}</strong><small>Across {workloads.length} workload{workloads.length === 1 ? "" : "s"}</small></div>
-            <div className="metric-card muted-metric"><span>Potential monthly savings*</span><strong>{formatUsd(estimatedSavings)}</strong><small>Illustrative model downgrade only</small></div>
+            <div className="metric-card muted-metric"><span>Potential monthly savings*</span><strong>{formatUsd(estimatedSavings)}</strong><small>Scenario estimate across selected optimization levers</small></div>
             <div className="metric-row"><div><span>Current annual spend</span><strong>{formatUsd(monthlySpend * 12)}</strong></div><div><span>Optimized annual spend*</span><strong>{formatUsd(suggestedSpend * 12)}</strong></div></div>
             <button className="calculate-button" onClick={() => { const parsed = workloadListSchema.safeParse(workloads); if (!parsed.success) { setValidationMessage(parsed.error.issues[0]?.message ?? "Please check workload values."); setHasCalculated(false); return; } setValidationMessage(""); setHasCalculated(true); }}>Review cost breakdown <ArrowRight size={16} /></button>{validationMessage && <div role="alert" className="inline-result">{validationMessage}</div>}
-            {hasCalculated && <div className="inline-result"><Check size={15} /> Your baseline has been calculated. Detailed optimization levers are being built next.</div>}
-            <p className="disclaimer">*Early estimate using the sample OpenAI model prices currently in this prototype. Provider pricing and quality eligibility will be verified before recommendations are enabled.</p>
+            {hasCalculated && <div className="optimization-breakdown">
+              <div className="inline-result"><Check size={15} /> Scenario calculated. Review each workload&apos;s model and savings breakdown.</div>
+              {optimization.workloads.map((item) => <div className="breakdown-item" key={item.workloadId}>
+                <strong>{item.workloadName}</strong>
+                <span>{item.currentModel} → {item.recommendedModel}</span>
+                <span>Model-adjusted cost: {formatUsd(item.modelAdjustedMonthlyCost)}</span>
+                <span>Cache: −{formatUsd(item.cacheSavings)} · Batch: −{formatUsd(item.batchSavings)}</span>
+                <span>Committed capacity: −{formatUsd(item.committedCapacitySavings)}</span>
+                <strong>Estimated monthly savings: {formatUsd(item.monthlySavings)}</strong>
+              </div>)}
+              <p className="disclaimer">Scenario assumptions: cached input discount {OPTIMIZATION_ASSUMPTIONS.cachedInputDiscountPercent}%, batch discount {OPTIMIZATION_ASSUMPTIONS.batchDiscountPercent}%, committed-capacity discount {OPTIMIZATION_ASSUMPTIONS.committedCapacityDiscountPercent}%. These are editable demonstration assumptions, not verified provider terms.</p>
+            </div>}
+            <p className="disclaimer">*Demonstration estimate using sample OpenAI prices and configurable scenario assumptions. Validate provider pricing, caching eligibility, batch terms, and model quality before production use.</p>
           </aside>
         </div>
       </section>
