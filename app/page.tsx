@@ -13,13 +13,11 @@ import {
 } from "@/lib/cost-engine";
 
 const MODEL_OPTIONS: ModelOption[] = [
-  { provider: "OpenAI", id: "gpt-4o-mini", label: "GPT-4o mini (deprecated)", qualityTier: "balanced", pricing: { inputPerMillion: 0.15, outputPerMillion: 0.6 } },
-  { provider: "OpenAI", id: "gpt-4o", label: "GPT-4o (deprecated)", qualityTier: "frontier", pricing: { inputPerMillion: 2.5, outputPerMillion: 10 } },
+  { provider: "OpenAI", id: "gpt-4o-mini", label: "GPT-4o mini (deprecated)", qualityTier: "balanced", pricing: { inputPerMillion: 0.15, outputPerMillion: 0.6, cachedInputPerMillion: 0.075, batchInputPerMillion: 0.075, batchOutputPerMillion: 0.3 } },
+  { provider: "OpenAI", id: "gpt-4o", label: "GPT-4o (deprecated)", qualityTier: "frontier", pricing: { inputPerMillion: 2.5, outputPerMillion: 10, cachedInputPerMillion: 1.25, batchInputPerMillion: 1.25, batchOutputPerMillion: 5 } },
 ];
 
 const OPTIMIZATION_ASSUMPTIONS = {
-  cachedInputDiscountPercent: 50,
-  batchDiscountPercent: 50,
   committedCapacityDiscountPercent: 20,
 };
 
@@ -161,7 +159,7 @@ export default function HomePage() {
                   <label>Requests / month<input type="number" min="0" value={workload.requestsPerMonth} onChange={(event) => updateWorkload(workload.id, { requestsPerMonth: Number(event.target.value) })} /></label>
                   <label>Input tokens / request<input type="number" min="0" value={workload.inputTokensPerRequest} onChange={(event) => updateWorkload(workload.id, { inputTokensPerRequest: Number(event.target.value) })} /></label>
                   <label>Output tokens / request<input type="number" min="0" value={workload.outputTokensPerRequest} onChange={(event) => updateWorkload(workload.id, { outputTokensPerRequest: Number(event.target.value) })} /></label>
-                  <label>Task type<select value={workload.taskType} onChange={(event) => updateWorkload(workload.id, { taskType: event.target.value as Workload["taskType"] })}><option value="chat">Chat / support</option><option value="classification">Classification / extraction</option><option value="summarization">Summarization</option><option value="code">Code generation</option><option value="rag">RAG / Q&amp;A</option><option value="agent">Agentic / multi-step</option></select></label><label>Quality requirement<select value={workload.qualityRequirement} onChange={(event) => updateWorkload(workload.id, { qualityRequirement: event.target.value as Workload["qualityRequirement"] })}><option value="frontier">Must stay frontier</option><option value="balanced">Balanced quality/cost</option><option value="lowest-cost">Cheapest that works</option></select></label><label>Repeated prefix (%)<input type="number" min="0" max="100" value={workload.repeatedPrefixPercent} onChange={(event) => updateWorkload(workload.id, { repeatedPrefixPercent: Number(event.target.value) })} /></label><label>Batch eligible (%)<input type="number" min="0" max="100" value={workload.batchEligiblePercent} onChange={(event) => updateWorkload(workload.id, { batchEligiblePercent: Number(event.target.value) })} /></label>
+                  <label>Task type<select value={workload.taskType} onChange={(event) => updateWorkload(workload.id, { taskType: event.target.value as Workload["taskType"] })}><option value="chat">Chat / support</option><option value="classification">Classification / extraction</option><option value="summarization">Summarization</option><option value="code">Code generation</option><option value="rag">RAG / Q&amp;A</option><option value="agent">Agentic / multi-step</option></select></label><label>Quality requirement<select value={workload.qualityRequirement} onChange={(event) => updateWorkload(workload.id, { qualityRequirement: event.target.value as Workload["qualityRequirement"] })}><option value="frontier">Must stay frontier</option><option value="balanced">Balanced quality/cost</option><option value="lowest-cost">Cheapest that works</option></select></label><label>Estimated cache-hit share of input (%)<input type="number" min="0" max="100" value={workload.repeatedPrefixPercent} onChange={(event) => updateWorkload(workload.id, { repeatedPrefixPercent: Number(event.target.value) })} /></label><label>Batch eligible (%)<input type="number" min="0" max="100" value={workload.batchEligiblePercent} onChange={(event) => updateWorkload(workload.id, { batchEligiblePercent: Number(event.target.value) })} /></label>
                 </div>
               </article>
             ))}
@@ -182,13 +180,13 @@ export default function HomePage() {
                 <strong>{item.workloadName}</strong>
                 <span>{item.currentModel} → {item.recommendedModel}</span>
                 <span>Model-adjusted cost: {formatUsd(item.modelAdjustedMonthlyCost)}</span>
-                <span>Cache: −{formatUsd(item.cacheSavings)} · Batch: −{formatUsd(item.batchSavings)}</span>
+                <span>Cached input: −{formatUsd(item.cacheSavings)} · Batch: −{formatUsd(item.batchSavings)}</span>
                 <span>Committed capacity: −{formatUsd(item.committedCapacitySavings)}</span>
                 <strong>Estimated monthly savings: {formatUsd(item.monthlySavings)}</strong>
               </div>)}
-              <p className="disclaimer">Scenario assumptions (not provider guarantees): cached input discount {OPTIMIZATION_ASSUMPTIONS.cachedInputDiscountPercent}%, batch discount {OPTIMIZATION_ASSUMPTIONS.batchDiscountPercent}%, committed-capacity discount {OPTIMIZATION_ASSUMPTIONS.committedCapacityDiscountPercent}%. These are editable demonstration assumptions, not verified provider terms.</p>
+              <p className="disclaimer">Cached-input and batch savings use the selected model’s listed OpenAI rates. Batch-eligible requests are excluded from the cache estimate to prevent double-counting. The {OPTIMIZATION_ASSUMPTIONS.committedCapacityDiscountPercent}% Meterline committed-capacity discount is a hypothetical assignment scenario, not an OpenAI discount.</p>
             </div>}
-            <p className="disclaimer">*OpenAI standard list prices are sourced from the official pricing page (checked 15 Dec 2026). GPT-4o and GPT-4o mini are marked deprecated by OpenAI. Cache, batch, and committed-capacity discounts remain illustrative scenario assumptions; they are not automatically guaranteed by provider terms.</p>
+            <p className="disclaimer">*OpenAI standard, cached-input, and Batch API rates are sourced from official pricing and prompt-caching documentation. GPT-4o and GPT-4o mini are marked deprecated by OpenAI. Cache-hit share is an estimate you provide; real cache hits depend on eligible repeated prefixes and provider behavior. Meterline capacity savings are hypothetical.</p>
           </aside>
         </div>
       </section>
