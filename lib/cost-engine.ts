@@ -22,6 +22,7 @@ export type Workload = {
 };
 
 export type ModelOption = {
+  provider: string;
   id: string;
   label: string;
   qualityTier: QualityTier;
@@ -123,21 +124,23 @@ export function optimizeWorkloads(
   assertPercent(assumptions.batchDiscountPercent, "Batch discount");
   assertPercent(assumptions.committedCapacityDiscountPercent, "Committed-capacity discount");
 
-  const modelById = new Map(models.map((model) => [model.id, model]));
   const optimized = workloads.map((workload): WorkloadOptimization => {
     assertPercent(workload.repeatedPrefixPercent, "Repeated prefix share");
     assertPercent(workload.batchEligiblePercent, "Batch eligible share");
 
-    const currentModel = modelById.get(workload.model);
+    const providerModels = models.filter((model) => model.provider === workload.provider);
+    const currentModel = providerModels.find((model) => model.id === workload.model);
     if (!currentModel) {
-      throw new Error(`Pricing is not available for model: ${workload.model}`);
+      throw new Error(
+        `Pricing is not available for ${workload.provider} model: ${workload.model}`,
+      );
     }
 
     const requiredRank =
       workload.qualityRequirement === "frontier" ? QUALITY_RANK.frontier :
       workload.qualityRequirement === "balanced" ? QUALITY_RANK.balanced : QUALITY_RANK.economy;
 
-    const eligibleModels = models.filter(
+    const eligibleModels = providerModels.filter(
       (model) => QUALITY_RANK[model.qualityTier] >= requiredRank,
     );
     if (eligibleModels.length === 0) {
