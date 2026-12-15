@@ -14,8 +14,8 @@
 - [ ] Confirm the product's target user: engineers, founders, and engineering leads paying for LLM API usage.
 - [ ] Define the main user journey: landing page → workload input / AI intake → review extracted values → calculate → results → save by email → share public report.
 - [ ] Choose and document the application name and product positioning.
-- [ ] Choose the frontend framework and justify it in `ARCHITECTURE.md`.
-- [ ] Use TypeScript for application code.
+- [x] Choose the frontend framework and justify it in `ARCHITECTURE.md`. (Next.js + TypeScript selected; rationale documentation still needs to be completed.)
+- [x] Use TypeScript for application code.
 - [ ] Choose the backend and database architecture.
 - [ ] Recommended implementation: React/Next.js + TypeScript, server-side API routes or serverless functions, and PostgreSQL through a supported managed database.
 - [ ] Choose a deployment provider from the assignment's permitted options and verify its current free-tier limits before relying on it.
@@ -25,18 +25,18 @@
 - [ ] Record architecture and product trade-offs in `ARCHITECTURE.md` and the README Decisions section.
 - [ ] Create the public GitHub repository and verify that the repository is accessible to reviewers.
 - [ ] Add a useful `.gitignore` and environment-variable example file such as `.env.example`.
-- [ ] Establish consistent formatting, linting, type-checking, and test commands.
+- [x] Establish consistent formatting, linting, type-checking, and test commands.
 - [ ] Use Conventional Commit messages for meaningful changes.
 
 ## 2. Product design and user experience
 
-- [ ] Design a clear landing page explaining the problem and value proposition.
+- [x] Design a clear landing page explaining the problem and value proposition. (Initial responsive landing page scaffold added; final copy/design review remains.)
 - [ ] Write a hero headline of 10 words or fewer.
 - [ ] Write a subheadline of 25 words or fewer.
 - [ ] Add a clear primary call to action that starts workload analysis.
 - [ ] Add a social-proof block only if it is clearly labelled as mocked; do not present invented customers or testimonials as real.
 - [ ] Write five FAQ entries, including “Is my data stored?” and “How accurate is this?”
-- [ ] Design a guided workload form that supports multiple workload lines.
+- [x] Design a guided workload form that supports multiple workload lines. (Initial manual form scaffold added; remaining required fields and validation are still pending.)
 - [ ] Design the plain-English intake area and explain what kind of workload description users can enter.
 - [ ] Design the AI extraction review state, including inferred-value indicators and editable fields.
 - [ ] Design loading, validation, empty, error, timeout, and manual-fallback states.
@@ -134,7 +134,7 @@
 
 ### Core cost calculations
 
-- [ ] Implement cost calculations in ordinary application code, not with Gemini.
+- [x] Implement cost calculations in ordinary application code, not with Gemini. (Initial input/output token baseline calculator added; optimization formulas remain pending.)
 - [ ] Calculate current monthly input-token cost for every workload line.
 - [ ] Calculate current monthly output-token cost for every workload line.
 - [ ] Calculate current monthly total per workload line.
@@ -245,7 +245,7 @@
 
 ## 10. Testing and quality assurance
 
-- [ ] Configure the test runner and test scripts.
+- [x] Configure the test runner and test scripts.
 - [ ] Write at least five cost-engine tests.
 - [ ] Include a cost-engine test that proves optimization levers are not double-counted.
 - [ ] Write at least two tests for LLM output validation.
@@ -268,14 +268,14 @@
 
 ## 11. CI and engineering practices
 
-- [ ] Add `.github/workflows/ci.yml` at the exact required path.
+- [x] Add `.github/workflows/ci.yml` at the exact required path.
 - [ ] Configure CI to run lint on every push to `main`.
 - [ ] Configure CI to run type-check on every push to `main`.
 - [ ] Configure CI to run tests on every push to `main`.
 - [ ] Ensure the workflow uses supported actions and a reproducible runtime setup.
 - [ ] Confirm the latest commit has green GitHub Actions checks.
 - [ ] Keep secrets out of source code, commits, logs, screenshots, and client bundles.
-- [ ] Add environment-variable documentation to `README.md`.
+- [x] Add environment-variable documentation to `README.md`.
 - [ ] Keep code modular, typed, readable, and testable.
 - [ ] Use meaningful Conventional Commit messages such as `feat:`, `fix:`, `docs:`, `refactor:`, `test:`, and `chore:`.
 - [ ] Make meaningful commits across at least five distinct calendar days within the assignment's submission window.
