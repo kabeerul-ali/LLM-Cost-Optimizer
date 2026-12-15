@@ -30,6 +30,8 @@ export type ModelOption = {
   id: string;
   label: string;
   qualityTier: QualityTier;
+  /** Deprecated models remain available for baseline cost calculations, never as new recommendations. */
+  lifecycle?: "active" | "deprecated";
   pricing: TokenPricing;
 };
 
@@ -172,7 +174,9 @@ export function optimizeWorkloads(
       workload.qualityRequirement === "balanced" ? QUALITY_RANK.balanced : QUALITY_RANK.economy;
 
     const eligibleModels = providerModels.filter(
-      (model) => QUALITY_RANK[model.qualityTier] >= requiredRank,
+      (model) =>
+        model.lifecycle !== "deprecated" &&
+        QUALITY_RANK[model.qualityTier] >= requiredRank,
     );
     if (eligibleModels.length === 0) {
       throw new Error(`No model meets the quality requirement for workload: ${workload.name}`);
@@ -218,10 +222,16 @@ export function optimizeWorkloads(
     const monthlySavings = currentCost.monthlyTotal - optimizedMonthlyCost;
     const notes: string[] = [];
 
+    if (currentModel.lifecycle === "deprecated") {
+      notes.push("The current model is deprecated. The recommendation is selected only from active catalogue models.");
+    }
     if (selected.model.id !== currentModel.id) {
       notes.push(`Model option changed from ${currentModel.label} to ${selected.model.label}.`);
     } else {
-      notes.push("Current model is the lowest-cost eligible option in the supplied catalogue.");
+      notes.push("Current model is the lowest-cost active option in the supplied catalogue.");
+    }
+    if (modelAdjustedCost > currentCost.monthlyTotal) {
+      notes.push("The active model recommendation increases standard model cost before cache, batch, and committed-capacity adjustments. Validate quality and total cost before migrating.");
     }
     if (cacheSavings > 0) {
       notes.push("Cached-input savings use this model's listed cached-input rate on the estimated cache-hit share of non-batch input tokens.");
