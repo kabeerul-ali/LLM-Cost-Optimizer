@@ -27,7 +27,7 @@ export const leadCaptureSchema = z.object({
   name: z.string().trim().min(2).max(100),
   email: z.string().trim().email().max(254),
   company: z.string().trim().max(120).optional().default(""),
-  website: z.string().max(200).optional().default(""),
+  fax_number: z.string().max(200).optional().default(""),
   report: z.object({
     currentMonthlySpend: z.number().finite().min(0).max(1_000_000_000),
     optimizedMonthlySpend: z.number().finite().min(0).max(1_000_000_000),
