@@ -31,7 +31,7 @@ export async function POST(request: NextRequest) {
   }
 
   // Quietly accept honeypot submissions without storing them or revealing the check.
-  if (parsed.data.website) return NextResponse.json({ success: true });
+  if (parsed.data.fax_number) return NextResponse.json({ success: true, discarded: true });
 
   const forwardedFor = request.headers.get("x-forwarded-for");
   const ip = forwardedFor?.split(",")[0]?.trim() || "unknown";
