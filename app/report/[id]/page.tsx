@@ -24,11 +24,13 @@ export async function generateMetadata({ params }: PageProps): Promise<Metadata>
         description: `Estimated monthly savings: ${savings}. View the workload-level breakdown.`,
         type: "website",
         url: `/report/${id}`,
+        images: [{ url: `/report/${id}/opengraph-image`, width: 1200, height: 630, alt: "Meterwise LLM cost optimization report" }],
       },
       twitter: {
         card: "summary_large_image",
         title: "Your LLM cost optimization report",
         description: `Estimated monthly savings: ${savings}.`,
+        images: [`/report/${id}/opengraph-image`],
       },
     };
   } catch {
