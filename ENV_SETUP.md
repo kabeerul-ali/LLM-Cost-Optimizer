@@ -1,6 +1,6 @@
 # Environment Variables Setup Guide
 
-This guide explains where to get each environment variable and how to add it locally. Manual workload entry works without credentials. Gemini-first plain-English workload intake with Claude on Amazon Bedrock fallback is implemented; database and email integrations remain future milestones.
+This guide explains where to get each environment variable and how to add it locally. Manual workload entry works without credentials. Gemini-first plain-English workload intake with Claude on Amazon Bedrock fallback is implemented; MongoDB lead capture is active, and Resend transactional summary emails are implemented.
 
 ## 1. Create your local environment file
 
@@ -95,9 +95,9 @@ MONGODB_DATABASE=meterwise
 
 The API validates submissions, applies a five-submission-per-hour per-IP rate limit, uses a honeypot field, and does not store raw IP addresses. Local development can use an in-memory rate limiter; production requires the shared Upstash Redis REST variables. The MongoDB client is reused across warm server instances. Never commit the connection string.
 
-## 6. Transactional email — Resend (future integration)
+## 6. Transactional email — Resend
 
-The future report-email workflow is planned around Resend. No email is sent by the current app yet.
+After a lead is saved successfully in MongoDB, the server sends a confirmation email containing the current spend, optimized spend, and estimated savings. If Resend is not configured or the provider fails, the lead remains saved and the API reports the email status separately. The public shareable report link is a later milestone; the email currently contains the cost summary, not a report URL.
 
 1. Create/sign in to an account at [Resend](https://resend.com/).
 2. Open the API Keys page in the Resend dashboard and create a key.
@@ -107,13 +107,13 @@ The future report-email workflow is planned around Resend. No email is sent by t
 RESEND_API_KEY=re_your_actual_key_here
 ```
 
-4. Verify a sending domain in Resend and use an approved sender address:
+4. Verify a sending domain in Resend and use an approved sender address. For initial testing, use Resend's permitted onboarding sender if your account supports it; production sending should use your verified domain:
 
 ```env
 RESEND_FROM_EMAIL=LLM Cost Optimizer <reports@your-verified-domain.com>
 ```
 
-Do not use an example domain as a real sender. Sending limits and domain requirements can change; verify the current Resend dashboard/docs before relying on the free tier.
+Do not use the placeholder domain as a real sender. Keep the API key server-side. Resend accepts the email through `POST https://api.resend.com/emails`; the app uses a bearer API key, a lead-specific idempotency key, and a 10-second timeout. Sending limits and domain requirements can change; verify the current Resend dashboard/docs before relying on a plan.
 
 ## 7. App URL — `APP_URL`
 
@@ -149,8 +149,8 @@ When deployed, set this to the exact public base URL, for example `https://your-
 | `UPSTASH_REDIS_REST_TOKEN` | Shared atomic daily AI budget | Required in production |
 | `MONGODB_URI` | MongoDB Atlas lead persistence | Yes — server-side API |
 | `MONGODB_DATABASE` | MongoDB database name | Yes — defaults to meterwise |
-| `RESEND_API_KEY` | Send report emails | No — planned |
-| `RESEND_FROM_EMAIL` | Verified sender identity | No — planned |
+| `RESEND_API_KEY` | Send lead confirmation summary emails | Yes — server-side, optional until configured |
+| `RESEND_FROM_EMAIL` | Verified sender identity | Yes — server-side, optional until configured |
 | `APP_URL` | Public report links / metadata | Not yet |
 
-AI intake uses Gemini first when configured and Claude Bedrock as fallback when its three AWS variables are configured. It can also use Claude directly when Gemini is not configured. MongoDB lead capture is active when `MONGODB_URI` is configured. Transactional email is not active yet.
+AI intake uses Gemini first when configured and Claude Bedrock as fallback when its three AWS variables are configured. It can also use Claude directly when Gemini is not configured. MongoDB lead capture is active when `MONGODB_URI` is configured. Transactional email is active when both `RESEND_API_KEY` and `RESEND_FROM_EMAIL` are configured. If either is missing, lead capture still works and the API reports `emailStatus: not_configured`.
