@@ -475,3 +475,116 @@
 - [ ] CI passes on the latest commit.
 - [ ] Lighthouse mobile thresholds are met.
 - [ ] Git history, build log, screenshots, demo video, repository URL, and live URL are ready for submission.
+
+## 16. Code-audit follow-ups — remaining work (deployment excluded)
+
+> This section records the additional gaps found during the repository/source review on 2026-12-16. It supplements the requirement checklist above. Existing features are not marked complete merely because a route or UI exists: each item below must be verified against the acceptance condition. Deployment and production-host configuration remain in Section 15.
+
+### A. Provider catalogue and pricing completeness
+
+- [ ] Complete and verify the OpenAI catalogue against current official pricing; confirm every active model used by the app has correct input/output prices and identifiers.
+- [ ] Add verified Anthropic model entries and official input/output pricing.
+- [ ] Add verified Google Gemini model entries and official input/output pricing.
+- [ ] Add verified Mistral model entries and official input/output pricing.
+- [ ] Add verified DeepSeek model entries and official input/output pricing.
+- [ ] Add at least one hosted open-weight model (for example, through Groq or Together) with verified pricing.
+- [ ] Add provider-specific cache read/write and batch prices only where officially supported; encode eligibility rules accurately.
+- [ ] Ensure every selectable provider has at least the required flagship, mid-tier, and small/low-cost options, or is clearly disabled with an explanation until its catalogue is complete.
+- [ ] Synchronize the UI provider selector, pricing data, model identifiers, `PRICING_SOURCES.md`, and `MODEL_TIERS.md`.
+- [ ] Add automated checks that every selectable model has a source, checked date, valid price units, and a supported provider.
+- [ ] Add task-specific quality-tier evidence for recommendations; do not rely only on generic/heuristic tier labels.
+- [ ] Recheck all source URLs and dates and document any unavailable or uncertain pricing rather than guessing.
+
+### B. Workload form and input reliability
+
+- [ ] Re-test the latest 0–100% input clamping and schema validation locally after pulling the latest commits.
+- [ ] Verify percentage fields reject invalid API/server payloads as well as invalid browser input.
+- [ ] Add a duplicate-workload action if it is not already available in the final UI.
+- [ ] Verify workload form values survive a page reload and restore correctly; implement persistence if missing.
+- [ ] Verify add, edit, duplicate, remove, and multi-workload calculations together.
+- [ ] Add clear examples/tooltips for token counts, repeated-prefix/cache share, and batch-eligible request share.
+- [ ] Verify task type and quality requirement influence the recommendation rather than being merely collected.
+
+### C. AI intake and spend controls
+
+- [ ] Add `PROMPTS.md` with the exact deployed Gemini prompt, Claude fallback prompt (if distinct), schema, rationale, and real prompt failure/fix examples.
+- [ ] Add tests for Gemini success, timeout, provider error, malformed JSON, incomplete output, schema-invalid output, and unsupported model/provider values.
+- [ ] Add tests proving Claude Bedrock fallback is invoked under the intended Gemini failure conditions.
+- [ ] Add tests for both AI providers unavailable and confirm manual entry remains usable.
+- [ ] Add tests for daily budget exhaustion, maximum attempt count, and production fail-closed behavior when shared budget storage is unavailable.
+- [ ] Verify budget reservation/error behavior and document that the configured budget is a conservative application guard, not a guarantee of actual provider billing.
+- [ ] Make AI-intake UI copy provider-neutral when a fallback provider may have processed the request.
+- [ ] Ensure missing/uncertain model values are visibly flagged and must be reviewed before calculation.
+
+### D. Cost engine and optimization behavior
+
+- [ ] Implement genuine request-level model routing for the eligible easy-request share; the current audit did not find routing logic in the optimization engine.
+- [ ] Define and expose the assumed routing split, eligibility criteria, and reason for the split.
+- [ ] Ensure routing is calculated from the remaining eligible traffic after model downgrade/cache/batch steps, with no overlap or double-counting.
+- [ ] Make model recommendations task-specific and quality-constrained using documented evidence.
+- [ ] Add tests for routing calculations, routing plus other levers, provider-specific cache/batch availability, and multi-workload aggregation.
+- [ ] Document the exact calculation order and intermediate values for downgrade, caching, batch, routing, and the hypothetical 20% committed-capacity discount.
+- [ ] Verify that the 20% Meterline discount is always labelled as an assignment assumption, not a guaranteed offer.
+- [ ] Verify no-savings, zero-traffic, unsupported-feature, and already-efficient cases never show fabricated savings.
+
+### E. Results and conversion experience
+
+- [ ] Add a savings-attribution chart for model downgrade, caching, batch, and routing using the exact deterministic engine outputs.
+- [ ] Ensure top model options show meaningful price, quality, and task-fit trade-offs, not price alone.
+- [ ] Add/verify the honest low-savings or already-efficient state and the price-drop notification signup.
+- [ ] Add/verify the Meterline CTA when estimated savings exceed $1,000/month.
+- [ ] Replace the hard-coded hero/demo savings metric with a live calculation or label it unmistakably as illustrative demo data.
+- [ ] Verify all result totals, percentages, annualized values, and chart segments match the cost engine for one and multiple workloads.
+- [ ] Ensure every recommendation explains why it is eligible and identifies material assumptions.
+
+### F. Lead capture, database, and email verification
+
+- [ ] Test successful lead creation and report snapshot persistence in MongoDB.
+- [ ] Test duplicate submissions and verify they do not cause unintended duplicate emails or records.
+- [ ] Test the configured lead rate limit (including the five-submissions-per-hour behavior, if that remains the implementation rule).
+- [ ] Test honeypot handling and verify spam submissions are safely rejected/ignored.
+- [ ] Test Resend success and failure paths; never show a success message when email delivery could not be initiated.
+- [ ] Verify saved report links are generated from the configured application base URL, not localhost.
+- [ ] Document what personal data is stored, why it is stored, retention duration, and how a user can request deletion.
+- [ ] Confirm the chosen MongoDB implementation satisfies the assignment's permitted database requirement; if the assignment strictly requires a different database, document the deviation or migrate before submission.
+
+### G. Public report and social metadata verification
+
+- [ ] Verify the public report response and rendered page exclude email, company name, and all other private lead fields.
+- [ ] Verify invalid or unknown report IDs return a proper not-found response.
+- [ ] Verify public report access works in a logged-out/incognito session.
+- [ ] Verify the report's Open Graph image actually renders the correct report-specific savings figure; reconcile the generic report image route with any separate report-OG API route.
+- [ ] Verify Open Graph and Twitter/X metadata and image using an external preview/debugger or equivalent crawler test.
+- [ ] Confirm public report URLs are treated as bearer links and clearly explain that anyone with the URL can view the report; `noindex` is not access control.
+
+### H. Documentation and submission evidence still to create/complete
+
+- [ ] Create `ARCHITECTURE.md` with the real system diagram, data flow, security/budget boundaries, deterministic engine, and scaling trade-offs.
+- [ ] Create `BUILD_LOG.md` using only actual work dates, hours, shipped work, lessons, blockers, and next steps; reconcile every entry with Git history.
+- [ ] Create `RETRO.md` with truthful project-specific answers and actual examples.
+- [ ] Create `TESTS.md` mapping every automated test to its file and purpose, including the actual commands and latest results.
+- [ ] Complete `PROMPTS.md` as specified above.
+- [ ] Create `GTM.md` with a specific target user, channels, first-100-user plan, and clearly labelled assumptions.
+- [ ] Create `UNIT_ECONOMICS.md` with transparent assumptions and checked arithmetic.
+- [ ] Create `CUSTOMER_CONVERSATIONS.md` only after conducting three real interviews; never fabricate names, quotes, spend, or outcomes.
+- [ ] Create `LANDING_COPY.md` and ensure its copy matches the actual product.
+- [ ] Create `METRICS.md` with the North Star metric, three input metrics, initial events, and a decision threshold.
+- [ ] Complete `README.md` with at least three genuine screenshots, actual demo video, setup/run instructions, environment-variable names, five real technical decisions, and the real demo URL when available.
+- [ ] Complete `PRICING_SOURCES.md` and `MODEL_TIERS.md` after catalogue and evidence work; keep them synchronized with the app.
+- [ ] Confirm every required document exists at the exact expected path and filename.
+
+### I. Quality checks to run before calling the non-deployment work complete
+
+- [ ] Pull the latest `main` changes and run `npm run typecheck`.
+- [ ] Run `npm test` and record the actual passing test count and any warnings.
+- [ ] Run `npm run lint`.
+- [ ] Run `npm run build`.
+- [ ] Verify the latest GitHub Actions workflow is green; a workflow file existing is not proof that CI passed.
+- [ ] Test manual mode without AI credentials.
+- [ ] Test the complete local journey: workload entry → calculation → lead save → email → public report.
+- [ ] Test single-workload, multi-workload, high-savings, low-savings, and no-savings scenarios.
+- [ ] Test keyboard navigation, labels, focus visibility, contrast, mobile layout, and browser console/network errors.
+- [ ] Run Lighthouse mobile checks and record evidence for Performance >=85, Accessibility >=90, and Best Practices >=90.
+- [ ] Confirm the repository visibility and reviewer access match the assignment's submission requirement.
+- [ ] Verify the required meaningful-commit history using actual Git history; do not create artificial commits to satisfy a calendar-day requirement.
+
