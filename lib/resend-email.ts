@@ -3,6 +3,7 @@ import type { LeadCaptureInput } from "./lead-schema";
 export type EmailDeliveryStatus = "sent" | "not_configured" | "failed";
 
 type ResendResponse = { id?: string; message?: string; name?: string };
+type ResendEnvironment = { RESEND_API_KEY?: string; RESEND_FROM_EMAIL?: string };
 
 function escapeHtml(value: string): string {
   return value.replace(/[&<>"']/g, (character) => ({
@@ -24,7 +25,7 @@ function money(value: number): string {
 
 export async function sendLeadConfirmationEmail(
   lead: Pick<LeadCaptureInput, "name" | "email" | "report">,
-  env: NodeJS.ProcessEnv = process.env,
+  env: ResendEnvironment = process.env,
   fetcher: typeof fetch = fetch,
   idempotencyKey?: string,
 ): Promise<{ status: EmailDeliveryStatus; providerMessageId?: string }> {
