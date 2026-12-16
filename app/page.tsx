@@ -181,15 +181,21 @@ export default function HomePage() {
           },
         }),
       });
-      const payload = await response.json() as { error?: string; success?: boolean; leadId?: string; duplicate?: boolean };
+      const payload = await response.json() as { error?: string; success?: boolean; leadId?: string; duplicate?: boolean; emailStatus?: "sent" | "not_configured" | "failed" | "unknown" | "duplicate" };
       if (!response.ok || !payload.success) throw new Error(payload.error ?? "Could not save your details.");
       if (!payload.leadId && !payload.duplicate) {
         throw new Error("Your submission was not stored. Please try again.");
       }
       setLeadSaved(true);
       setLeadMessage(payload.duplicate
-        ? "This report was already saved for this email address."
-        : "Your details and report summary have been saved securely.");
+        ? "This report was already saved. No duplicate email was sent."
+        : payload.emailStatus === "sent"
+          ? "Your report is saved, and a summary email has been sent."
+          : payload.emailStatus === "not_configured"
+            ? "Your report is saved. Email delivery is not configured yet."
+            : payload.emailStatus === "failed"
+              ? "Your report is saved, but the confirmation email could not be sent. Please check the email settings."
+              : "Your report is saved. Email delivery status could not be confirmed.");
     } catch (error) {
       setLeadMessageIsError(true);
       setLeadMessage(error instanceof Error ? error.message : "Lead capture failed. Please try again.");
@@ -366,7 +372,7 @@ export default function HomePage() {
               <label>Company <span className="optional-label">(optional)</span><input maxLength={120} value={leadCompany} onChange={(event) => { setLeadCompany(event.target.value); setLeadSaved(false); }} autoComplete="organization" /></label>
               <button className="calculate-button" type="submit" disabled={leadSubmitting || leadSaved}>{leadSubmitting ? "Saving..." : leadSaved ? "Report details saved" : "Save my report"} <ArrowRight size={16} /></button>
               {leadMessage && <p className={leadMessageIsError ? "lead-status lead-status-error" : "lead-status"} role={leadMessageIsError ? "alert" : "status"}>{leadMessage}</p>}
-              <small>Your contact details and workload report are stored for follow-up. Email delivery is not enabled yet.</small>
+              <small>Your contact details and workload report are stored securely. If email is configured, a cost summary is sent to your address. A shareable report link will be added in the next milestone.</small>
             </form>}
             <p className="disclaimer">*OpenAI standard, cached-input, and Batch API rates are sourced from official pricing documentation. Deprecated models remain selectable only to calculate your existing baseline; they are excluded from recommendations. Model quality tiers are planning heuristics, not benchmark guarantees. Cache-hit share is an estimate you provide; real cache hits depend on eligible repeated prefixes and provider behavior. Meterline capacity savings are hypothetical.</p>
           </aside>
