@@ -210,6 +210,7 @@ export default function HomePage() {
   function updateWorkload(id: string, patch: Partial<Workload>) {
     setLeadSaved(false);
     setLeadMessage("");
+    setLeadReportUrl("");
     setWorkloads((current) =>
       current.map((workload) => workload.id === id ? { ...workload, ...patch } : workload),
     );
@@ -218,6 +219,7 @@ export default function HomePage() {
   function addWorkload() {
     setLeadSaved(false);
     setLeadMessage("");
+    setLeadReportUrl("");
     setWorkloads((current) => [
       ...current,
       {
@@ -232,6 +234,7 @@ export default function HomePage() {
   function removeWorkload(id: string) {
     setLeadSaved(false);
     setLeadMessage("");
+    setLeadReportUrl("");
     setWorkloads((current) => current.filter((workload) => workload.id !== id));
   }
 
