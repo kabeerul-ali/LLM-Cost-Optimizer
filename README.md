@@ -19,7 +19,8 @@ A workload-based LLM spend analysis tool. Users enter their current API workload
 - [x] AI extraction review notes and manual fallback when both providers are unavailable
 - [x] MongoDB Atlas lead capture with validated report snapshots and rate limiting
 - [x] Resend transactional lead-summary email with delivery status and idempotency
-- [ ] Shareable public report pages and dynamic Open Graph images
+- [x] Opaque public report links with contact/company fields excluded from public pages
+- [x] Responsive shareable report pages with dynamic Open Graph/Twitter metadata and generated social preview images
 - [ ] CI, full test coverage, and production deployment
 
 ## Getting started
@@ -60,4 +61,4 @@ The current executable catalogue contains only OpenAI GPT-4o and GPT-4o mini. Bo
 
 ## Lead capture
 
-After calculating a workload scenario, users can submit their name, work email, and optional company. The server validates the contact details and report snapshot, rate-limits submissions (five per IP per hour), applies a honeypot check, and stores the record in the MongoDB Atlas `leads` collection. Raw IP addresses are not persisted. Configure `MONGODB_URI`, `MONGODB_DATABASE`, and the shared Upstash Redis variables before production use. When `RESEND_API_KEY` and `RESEND_FROM_EMAIL` are configured, the server sends a summary email after the lead is stored. Email failure does not discard the lead; the API returns a separate email status. The email currently contains a cost summary; a shareable report URL is planned for the next milestone.
+After calculating a workload scenario, users can submit their name, work email, and optional company. The server validates the contact details and report snapshot, rate-limits submissions (five per IP per hour), applies a honeypot check, and stores the record in the MongoDB Atlas `leads` collection. Raw IP addresses are not persisted. Configure `MONGODB_URI`, `MONGODB_DATABASE`, and the shared Upstash Redis variables before production use. When `RESEND_API_KEY` and `RESEND_FROM_EMAIL` are configured, the server sends a summary email after the lead is stored. Email failure does not discard the lead; the API returns a separate email status. Each saved report receives a cryptographically random URL-safe token. The public `/report/[id]` page retrieves only a validated report snapshot and intentionally excludes contact name, email, and company. Public links are bearer links: anyone who has the URL can view the workload names, model choices, cost breakdown, and recommendation notes. Links are not listed in search engines (`noindex`). Configure `APP_URL` to the deployed public base URL so the API returns canonical links and Resend emails contain the correct URL. Generated Open Graph images and report-specific social metadata provide a branded share preview.
