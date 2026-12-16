@@ -371,7 +371,7 @@ export default function HomePage() {
               <p className="disclaimer">Cached-input and batch savings use the selected model’s listed OpenAI rates. Batch-eligible requests are excluded from the cache estimate to prevent double-counting. The {OPTIMIZATION_ASSUMPTIONS.committedCapacityDiscountPercent}% Meterline committed-capacity discount is a hypothetical assignment scenario, not an OpenAI discount.</p>
             </div>}
             {hasCalculated && optimization && <form className="lead-capture" onSubmit={submitLead}>
-              <div className="lead-capture-heading"><strong>Get your optimization report</strong><span>Save your results and get a public link you can share.</span></div>
+              <div className="lead-capture-heading"><strong>Get your shareable optimization report</strong><span>Save your results and get a public link you can share.</span></div>
               <input className="lead-honeypot" type="text" name="fax_number" value={leadFaxNumber} onChange={(event) => setLeadFaxNumber(event.target.value)} tabIndex={-1} autoComplete="new-password" aria-hidden="true" />
               <label>Your name<input required minLength={2} maxLength={100} value={leadName} onChange={(event) => { setLeadName(event.target.value); setLeadSaved(false); setLeadReportUrl(""); }} autoComplete="name" /></label>
               <label>Work email<input required type="email" maxLength={254} value={leadEmail} onChange={(event) => { setLeadEmail(event.target.value); setLeadSaved(false); setLeadReportUrl(""); }} autoComplete="email" /></label>
