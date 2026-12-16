@@ -4,9 +4,22 @@ import { leadCaptureSchema } from "@/lib/lead-schema";
 import { getDatabase } from "@/lib/mongodb";
 import { checkLeadRateLimit } from "@/lib/lead-rate-limit";
 import { sendLeadConfirmationEmail } from "@/lib/resend-email";
+import { createPublicReportId } from "@/lib/public-report-id";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
+
+function makeReportUrl(request: NextRequest, publicReportId: string): string {
+  const configuredBase = process.env.APP_URL?.trim();
+  const base = configuredBase || request.nextUrl.origin;
+  try {
+    const url = new URL(`/report/${publicReportId}`, base);
+    if (url.protocol !== "https:" && url.protocol !== "http:") throw new Error("Unsupported report URL protocol");
+    return url.toString();
+  } catch {
+    return new URL(`/report/${publicReportId}`, request.nextUrl.origin).toString();
+  }
+}
 
 export async function POST(request: NextRequest) {
   const contentLength = Number(request.headers.get("content-length") ?? 0);
@@ -52,6 +65,9 @@ export async function POST(request: NextRequest) {
     const reportFingerprint = createHash("sha256").update(JSON.stringify(parsed.data.report)).digest("hex");
     const collection = database.collection("leads");
     await collection.createIndex({ emailHash: 1, reportFingerprint: 1 }, { unique: true });
+    await collection.createIndex({ publicReportId: 1 }, { unique: true, sparse: true });
+
+    const publicReportId = createPublicReportId();
     const result = await collection.insertOne({
       name: parsed.data.name,
       email,
@@ -59,6 +75,7 @@ export async function POST(request: NextRequest) {
       reportFingerprint,
       company: parsed.data.company,
       report: parsed.data.report,
+      publicReportId,
       status: "captured",
       emailStatus: "pending",
       createdAt: now,
@@ -66,6 +83,7 @@ export async function POST(request: NextRequest) {
       source: "cost-optimizer",
     });
 
+    const reportUrl = makeReportUrl(request, publicReportId);
     let emailStatus: "sent" | "not_configured" | "failed" | "unknown" = "unknown";
     try {
       const delivery = await sendLeadConfirmationEmail(
@@ -73,6 +91,7 @@ export async function POST(request: NextRequest) {
         process.env,
         fetch,
         `lead-confirmation/${result.insertedId.toString()}`,
+        reportUrl,
       );
       emailStatus = delivery.status;
       await collection.updateOne(
@@ -91,11 +110,40 @@ export async function POST(request: NextRequest) {
     }
 
     return NextResponse.json(
-      { success: true, leadId: result.insertedId.toString(), emailStatus },
+      { success: true, leadId: result.insertedId.toString(), emailStatus, reportUrl },
       { status: 201 },
     );
   } catch (error) {
     if (error && typeof error === "object" && "code" in error && error.code === 11000) {
+      try {
+        const email = parsed.data.email.toLowerCase();
+        const emailHash = createHash("sha256").update(email).digest("hex");
+        const reportFingerprint = createHash("sha256").update(JSON.stringify(parsed.data.report)).digest("hex");
+        const collection = (await getDatabase()).collection("leads");
+        const existing = await collection.findOne({ emailHash, reportFingerprint });
+        if (existing) {
+          let publicReportId = typeof existing.publicReportId === "string" ? existing.publicReportId : "";
+          if (!publicReportId) {
+            const candidate = createPublicReportId();
+            await collection.updateOne(
+              { _id: existing._id, publicReportId: { $exists: false } },
+              { $set: { publicReportId: candidate, updatedAt: new Date() } },
+            );
+            const refreshed = await collection.findOne({ _id: existing._id });
+            publicReportId = typeof refreshed?.publicReportId === "string" ? refreshed.publicReportId : "";
+          }
+          if (publicReportId) {
+            return NextResponse.json({
+              success: true,
+              duplicate: true,
+              emailStatus: "duplicate",
+              reportUrl: makeReportUrl(request, publicReportId),
+            });
+          }
+        }
+      } catch {
+        // Fall through to the duplicate response without exposing database details.
+      }
       return NextResponse.json({ success: true, duplicate: true, emailStatus: "duplicate" });
     }
     return NextResponse.json(
