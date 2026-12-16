@@ -18,6 +18,7 @@ export async function generateMetadata({ params }: PageProps): Promise<Metadata>
     let siteUrl: URL;
     try {
       siteUrl = new URL(process.env.APP_URL || "http://localhost:3000");
+      if (siteUrl.protocol !== "http:" && siteUrl.protocol !== "https:") throw new Error("APP_URL must use HTTP or HTTPS.");
     } catch {
       siteUrl = new URL("http://localhost:3000");
     }
