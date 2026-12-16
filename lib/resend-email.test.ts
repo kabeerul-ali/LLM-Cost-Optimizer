@@ -27,11 +27,13 @@ describe("sendLeadConfirmationEmail", () => {
       lead,
       { RESEND_API_KEY: "re_test", RESEND_FROM_EMAIL: "Meterwise <reports@example.com>" },
       fetcher,
+      "lead-confirmation/test-1",
     );
     expect(result).toEqual({ status: "sent", providerMessageId: "email_123" });
     const [, request] = fetcher.mock.calls[0];
     const body = JSON.parse(String(request?.body));
     expect(body.to).toEqual(["alex@example.com"]);
+    expect(request?.headers).toMatchObject({ "Idempotency-Key": "lead-confirmation/test-1" });
     expect(body.html).toContain("&lt;Alex &amp; Co&gt;");
     expect(body.text).toContain("Estimated monthly savings: $295.72");
   });
