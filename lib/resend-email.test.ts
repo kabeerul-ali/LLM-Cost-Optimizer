@@ -28,6 +28,7 @@ describe("sendLeadConfirmationEmail", () => {
       { RESEND_API_KEY: "re_test", RESEND_FROM_EMAIL: "Meterwise <reports@example.com>" },
       fetcher,
       "lead-confirmation/test-1",
+      "https://meterwise.example/report/Abcdefghijklmnopqrstuvwxyz123456",
     );
     expect(result).toEqual({ status: "sent", providerMessageId: "email_123" });
     const [, request] = fetcher.mock.calls[0];
@@ -36,6 +37,8 @@ describe("sendLeadConfirmationEmail", () => {
     expect(request?.headers).toMatchObject({ "Idempotency-Key": "lead-confirmation/test-1" });
     expect(body.html).toContain("&lt;Alex &amp; Co&gt;");
     expect(body.text).toContain("Estimated monthly savings: $295.72");
+    expect(body.text).toContain("https://meterwise.example/report/Abcdefghijklmnopqrstuvwxyz123456");
+    expect(body.html).toContain('href="https://meterwise.example/report/Abcdefghijklmnopqrstuvwxyz123456"');
   });
 
   it("reports provider failures without throwing", async () => {
