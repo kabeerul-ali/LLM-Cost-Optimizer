@@ -36,7 +36,7 @@ const validLead = {
   name: "Alex Example",
   email: "alex@example.com",
   company: "Example Co",
-  website: "",
+  fax_number: "",
   report: {
     currentMonthlySpend: 12,
     optimizedMonthlySpend: 5.2,
@@ -63,7 +63,7 @@ describe("leadCaptureSchema", () => {
   });
 
   it("accepts the honeypot value so the API can silently discard bot submissions", () => {
-    expect(leadCaptureSchema.safeParse({ ...validLead, website: "spam-link" }).success).toBe(true);
+    expect(leadCaptureSchema.safeParse({ ...validLead, fax_number: "spam-link" }).success).toBe(true);
   });
 
   it("rejects oversized or invalid report data", () => {
