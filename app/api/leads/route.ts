@@ -68,7 +68,12 @@ export async function POST(request: NextRequest) {
 
     let emailStatus: "sent" | "not_configured" | "failed" | "unknown" = "unknown";
     try {
-      const delivery = await sendLeadConfirmationEmail(parsed.data);
+      const delivery = await sendLeadConfirmationEmail(
+        parsed.data,
+        process.env,
+        fetch,
+        `lead-confirmation/${result.insertedId.toString()}`,
+      );
       emailStatus = delivery.status;
       await collection.updateOne(
         { _id: result.insertedId },
