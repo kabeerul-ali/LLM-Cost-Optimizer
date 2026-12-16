@@ -2,6 +2,7 @@ import { createElement } from "react";
 import { ImageResponse } from "next/og";
 
 export const runtime = "edge";
+export const dynamic = "force-dynamic";
 
 function money(value: string | null): string {
   const amount = Number(value);
