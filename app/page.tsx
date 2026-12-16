@@ -49,7 +49,7 @@ export default function HomePage() {
   const [leadName, setLeadName] = useState("");
   const [leadEmail, setLeadEmail] = useState("");
   const [leadCompany, setLeadCompany] = useState("");
-  const [leadWebsite, setLeadWebsite] = useState("");
+  const [leadFaxNumber, setLeadFaxNumber] = useState("");
   const [leadSubmitting, setLeadSubmitting] = useState(false);
   const [leadMessage, setLeadMessage] = useState("");
   const [leadMessageIsError, setLeadMessageIsError] = useState(false);
@@ -170,7 +170,7 @@ export default function HomePage() {
           name: leadName,
           email: leadEmail,
           company: leadCompany,
-          website: leadWebsite,
+          fax_number: leadFaxNumber,
           report: {
             currentMonthlySpend: optimization.currentMonthlySpend,
             optimizedMonthlySpend: optimization.optimizedMonthlySpend,
@@ -181,10 +181,15 @@ export default function HomePage() {
           },
         }),
       });
-      const payload = await response.json() as { error?: string; success?: boolean };
+      const payload = await response.json() as { error?: string; success?: boolean; leadId?: string; duplicate?: boolean };
       if (!response.ok || !payload.success) throw new Error(payload.error ?? "Could not save your details.");
+      if (!payload.leadId && !payload.duplicate) {
+        throw new Error("Your submission was not stored. Please try again.");
+      }
       setLeadSaved(true);
-      setLeadMessage("Your details and report summary have been saved securely.");
+      setLeadMessage(payload.duplicate
+        ? "This report was already saved for this email address."
+        : "Your details and report summary have been saved securely.");
     } catch (error) {
       setLeadMessageIsError(true);
       setLeadMessage(error instanceof Error ? error.message : "Lead capture failed. Please try again.");
@@ -355,7 +360,7 @@ export default function HomePage() {
             </div>}
             {hasCalculated && optimization && <form className="lead-capture" onSubmit={submitLead}>
               <div className="lead-capture-heading"><strong>Get your optimization report</strong><span>Save your results and receive a follow-up when report delivery is enabled.</span></div>
-              <input className="lead-honeypot" type="text" name="website" value={leadWebsite} onChange={(event) => setLeadWebsite(event.target.value)} tabIndex={-1} autoComplete="off" aria-hidden="true" />
+              <input className="lead-honeypot" type="text" name="fax_number" value={leadFaxNumber} onChange={(event) => setLeadFaxNumber(event.target.value)} tabIndex={-1} autoComplete="new-password" aria-hidden="true" />
               <label>Your name<input required minLength={2} maxLength={100} value={leadName} onChange={(event) => { setLeadName(event.target.value); setLeadSaved(false); }} autoComplete="name" /></label>
               <label>Work email<input required type="email" maxLength={254} value={leadEmail} onChange={(event) => { setLeadEmail(event.target.value); setLeadSaved(false); }} autoComplete="email" /></label>
               <label>Company <span className="optional-label">(optional)</span><input maxLength={120} value={leadCompany} onChange={(event) => { setLeadCompany(event.target.value); setLeadSaved(false); }} autoComplete="organization" /></label>
