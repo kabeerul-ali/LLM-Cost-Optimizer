@@ -54,6 +54,7 @@ export default function HomePage() {
   const [leadMessage, setLeadMessage] = useState("");
   const [leadMessageIsError, setLeadMessageIsError] = useState(false);
   const [leadSaved, setLeadSaved] = useState(false);
+  const [leadReportUrl, setLeadReportUrl] = useState("");
 
   const isValid = workloadListSchema.safeParse(workloads).success;
   const hasProviderCatalog = workloads.every((workload) =>
@@ -162,6 +163,7 @@ export default function HomePage() {
     setLeadSubmitting(true);
     setLeadMessage("");
     setLeadMessageIsError(false);
+    setLeadReportUrl("");
     try {
       const response = await fetch("/api/leads", {
         method: "POST",
@@ -181,12 +183,13 @@ export default function HomePage() {
           },
         }),
       });
-      const payload = await response.json() as { error?: string; success?: boolean; leadId?: string; duplicate?: boolean; emailStatus?: "sent" | "not_configured" | "failed" | "unknown" | "duplicate" };
+      const payload = await response.json() as { error?: string; success?: boolean; leadId?: string; duplicate?: boolean; reportUrl?: string; emailStatus?: "sent" | "not_configured" | "failed" | "unknown" | "duplicate" };
       if (!response.ok || !payload.success) throw new Error(payload.error ?? "Could not save your details.");
       if (!payload.leadId && !payload.duplicate) {
         throw new Error("Your submission was not stored. Please try again.");
       }
       setLeadSaved(true);
+      setLeadReportUrl(payload.reportUrl ?? "");
       setLeadMessage(payload.duplicate
         ? "This report was already saved. No duplicate email was sent."
         : payload.emailStatus === "sent"
@@ -365,14 +368,15 @@ export default function HomePage() {
               <p className="disclaimer">Cached-input and batch savings use the selected model’s listed OpenAI rates. Batch-eligible requests are excluded from the cache estimate to prevent double-counting. The {OPTIMIZATION_ASSUMPTIONS.committedCapacityDiscountPercent}% Meterline committed-capacity discount is a hypothetical assignment scenario, not an OpenAI discount.</p>
             </div>}
             {hasCalculated && optimization && <form className="lead-capture" onSubmit={submitLead}>
-              <div className="lead-capture-heading"><strong>Get your optimization report</strong><span>Save your results and receive a follow-up when report delivery is enabled.</span></div>
+              <div className="lead-capture-heading"><strong>Get your optimization report</strong><span>Save your results and get a public link you can share.</span></div>
               <input className="lead-honeypot" type="text" name="fax_number" value={leadFaxNumber} onChange={(event) => setLeadFaxNumber(event.target.value)} tabIndex={-1} autoComplete="new-password" aria-hidden="true" />
               <label>Your name<input required minLength={2} maxLength={100} value={leadName} onChange={(event) => { setLeadName(event.target.value); setLeadSaved(false); }} autoComplete="name" /></label>
               <label>Work email<input required type="email" maxLength={254} value={leadEmail} onChange={(event) => { setLeadEmail(event.target.value); setLeadSaved(false); }} autoComplete="email" /></label>
               <label>Company <span className="optional-label">(optional)</span><input maxLength={120} value={leadCompany} onChange={(event) => { setLeadCompany(event.target.value); setLeadSaved(false); }} autoComplete="organization" /></label>
               <button className="calculate-button" type="submit" disabled={leadSubmitting || leadSaved}>{leadSubmitting ? "Saving..." : leadSaved ? "Report details saved" : "Save my report"} <ArrowRight size={16} /></button>
               {leadMessage && <p className={leadMessageIsError ? "lead-status lead-status-error" : "lead-status"} role={leadMessageIsError ? "alert" : "status"}>{leadMessage}</p>}
-              <small>Your contact details and workload report are stored securely. If email is configured, a cost summary is sent to your address. A shareable report link will be added in the next milestone.</small>
+              {leadReportUrl && <a className="lead-report-link" href={leadReportUrl} target="_blank" rel="noreferrer">Open public report <ArrowRight size={14} /></a>}
+              <small>The public link shows workload and cost details, but excludes your name, email, and company. Anyone with the link can view it. If email is configured, the same link is included in your confirmation email.</small>
             </form>}
             <p className="disclaimer">*OpenAI standard, cached-input, and Batch API rates are sourced from official pricing documentation. Deprecated models remain selectable only to calculate your existing baseline; they are excluded from recommendations. Model quality tiers are planning heuristics, not benchmark guarantees. Cache-hit share is an estimate you provide; real cache hits depend on eligible repeated prefixes and provider behavior. Meterline capacity savings are hypothetical.</p>
           </aside>
