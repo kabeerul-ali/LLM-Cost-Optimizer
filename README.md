@@ -18,7 +18,7 @@ A workload-based LLM spend analysis tool. Users enter their current API workload
 - [x] Server-side provider credentials, bounded timeouts/output, shared $5/day Redis budget reservations, and per-network limits
 - [x] AI extraction review notes and manual fallback when both providers are unavailable
 - [x] MongoDB Atlas lead capture with validated report snapshots and rate limiting
-- [ ] Transactional email
+- [x] Resend transactional lead-summary email with delivery status and idempotency
 - [ ] Shareable public report pages and dynamic Open Graph images
 - [ ] CI, full test coverage, and production deployment
 
@@ -60,4 +60,4 @@ The current executable catalogue contains only OpenAI GPT-4o and GPT-4o mini. Bo
 
 ## Lead capture
 
-After calculating a workload scenario, users can submit their name, work email, and optional company. The server validates the contact details and report snapshot, rate-limits submissions (five per IP per hour), applies a honeypot check, and stores the record in the MongoDB Atlas `leads` collection. Raw IP addresses are not persisted. Configure `MONGODB_URI`, `MONGODB_DATABASE`, and the shared Upstash Redis variables before production use. Report email delivery is not implemented yet; the form explicitly tells users that no email is sent.
+After calculating a workload scenario, users can submit their name, work email, and optional company. The server validates the contact details and report snapshot, rate-limits submissions (five per IP per hour), applies a honeypot check, and stores the record in the MongoDB Atlas `leads` collection. Raw IP addresses are not persisted. Configure `MONGODB_URI`, `MONGODB_DATABASE`, and the shared Upstash Redis variables before production use. When `RESEND_API_KEY` and `RESEND_FROM_EMAIL` are configured, the server sends a summary email after the lead is stored. Email failure does not discard the lead; the API returns a separate email status. The email currently contains a cost summary; a shareable report URL is planned for the next milestone.
