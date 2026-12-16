@@ -26,6 +26,7 @@ export async function sendLeadConfirmationEmail(
   lead: Pick<LeadCaptureInput, "name" | "email" | "report">,
   env: NodeJS.ProcessEnv = process.env,
   fetcher: typeof fetch = fetch,
+  idempotencyKey?: string,
 ): Promise<{ status: EmailDeliveryStatus; providerMessageId?: string }> {
   const apiKey = env.RESEND_API_KEY;
   const from = env.RESEND_FROM_EMAIL;
@@ -78,6 +79,8 @@ export async function sendLeadConfirmationEmail(
       headers: {
         Authorization: `Bearer ${apiKey}`,
         "Content-Type": "application/json",
+        "User-Agent": "meterwise/1.0",
+        ...(idempotencyKey ? { "Idempotency-Key": idempotencyKey } : {}),
       },
       body: JSON.stringify({ from, to: [lead.email], subject, html, text }),
       cache: "no-store",
