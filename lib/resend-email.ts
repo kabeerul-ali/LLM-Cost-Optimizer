@@ -31,6 +31,7 @@ export async function sendLeadConfirmationEmail(
   env: ResendEnvironment = process.env,
   fetcher: typeof fetch = fetch,
   idempotencyKey?: string,
+  reportUrl?: string,
 ): Promise<{ status: EmailDeliveryStatus; providerMessageId?: string }> {
   const apiKey = env.RESEND_API_KEY;
   const from = env.RESEND_FROM_EMAIL;
@@ -53,7 +54,7 @@ export async function sendLeadConfirmationEmail(
     `Estimated annual savings: ${annual}`,
     "",
     "These figures are estimates based on the workload details and assumptions you provided.",
-    "A shareable report link will be available in a follow-up update.",
+    ...(reportUrl ? [`View your shareable report: ${reportUrl}`] : []),
     "",
     "— Meterwise",
   ].join("\n");
@@ -71,7 +72,8 @@ export async function sendLeadConfirmationEmail(
         <tr><td style="padding:10px 0;color:#68766d;border-bottom:1px solid #e6ebe7">Estimated monthly savings</td><td style="padding:10px 0;text-align:right;font-weight:700;color:#56853d;border-bottom:1px solid #e6ebe7">${monthly}</td></tr>
         <tr><td style="padding:10px 0;color:#68766d">Estimated annual savings</td><td style="padding:10px 0;text-align:right;font-weight:700;color:#56853d">${annual}</td></tr>
       </table>
-      <p style="color:#7b877e;font-size:12px;line-height:1.6">These are estimates based on the workload details and assumptions you provided, not guaranteed savings. A shareable report link will be available in a follow-up update.</p>
+      <p style="color:#7b877e;font-size:12px;line-height:1.6">These are estimates based on the workload details and assumptions you provided, not guaranteed savings.</p>
+      ${reportUrl ? `<p style="margin:22px 0"><a href="${escapeHtml(reportUrl)}" style="display:inline-block;padding:12px 18px;border-radius:6px;background:#173d2c;color:#fff;text-decoration:none;font-weight:700">View your shareable report</a></p>` : ""}
       <p style="margin:24px 0 0;color:#7b877e;font-size:12px">— The Meterwise team</p>
     </main>
   </body>
