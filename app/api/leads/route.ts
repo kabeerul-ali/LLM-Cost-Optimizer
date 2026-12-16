@@ -3,6 +3,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { leadCaptureSchema } from "@/lib/lead-schema";
 import { getDatabase } from "@/lib/mongodb";
 import { checkLeadRateLimit } from "@/lib/lead-rate-limit";
+import { sendLeadConfirmationEmail } from "@/lib/resend-email";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -59,15 +60,38 @@ export async function POST(request: NextRequest) {
       company: parsed.data.company,
       report: parsed.data.report,
       status: "captured",
+      emailStatus: "pending",
       createdAt: now,
       updatedAt: now,
       source: "cost-optimizer",
     });
 
-    return NextResponse.json({ success: true, leadId: result.insertedId.toString() }, { status: 201 });
+    let emailStatus: "sent" | "not_configured" | "failed" | "unknown" = "unknown";
+    try {
+      const delivery = await sendLeadConfirmationEmail(parsed.data);
+      emailStatus = delivery.status;
+      await collection.updateOne(
+        { _id: result.insertedId },
+        {
+          $set: {
+            emailStatus,
+            ...(delivery.providerMessageId ? { emailMessageId: delivery.providerMessageId } : {}),
+            updatedAt: new Date(),
+          },
+        },
+      );
+    } catch {
+      // The lead is already safely stored. Email bookkeeping must not turn a saved lead into an API failure.
+      console.error("Lead email status could not be persisted.");
+    }
+
+    return NextResponse.json(
+      { success: true, leadId: result.insertedId.toString(), emailStatus },
+      { status: 201 },
+    );
   } catch (error) {
     if (error && typeof error === "object" && "code" in error && error.code === 11000) {
-      return NextResponse.json({ success: true, duplicate: true });
+      return NextResponse.json({ success: true, duplicate: true, emailStatus: "duplicate" });
     }
     return NextResponse.json(
       { error: "Lead capture is temporarily unavailable. Your results are still available; please try again later." },
