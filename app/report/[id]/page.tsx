@@ -3,7 +3,7 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { ArrowLeft, BarChart3, CheckCircle2, ExternalLink } from "lucide-react";
 import { formatUsd } from "@/lib/cost-engine";
-import { findPublicReport } from "@/lib/public-reports";
+import { findPublicReport, type PublicReport } from "@/lib/public-reports";
 
 export const dynamic = "force-dynamic";
 
@@ -51,7 +51,7 @@ export async function generateMetadata({ params }: PageProps): Promise<Metadata>
 
 export default async function PublicReportPage({ params }: PageProps) {
   const { id } = await params;
-  let saved;
+  let saved: PublicReport | null;
   try {
     saved = await findPublicReport(id);
   } catch {
