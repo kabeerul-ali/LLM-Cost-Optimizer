@@ -77,7 +77,7 @@ The application reserves $0.10 for a Gemini attempt and $0.50 for a Claude fallb
 
 ## 5. Database — MongoDB Atlas
 
-Lead capture stores a contact name, normalized email, optional company, and the submitted optimization report in the `leads` collection.
+Lead capture stores a contact name, normalized email, optional company, and the submitted optimization report in the `leads` collection. Every saved report receives an unguessable public token. The `/report/[id]` page exposes only the validated report snapshot; contact name, email, and company are never selected or rendered. Anyone with the share URL can view workload names, model choices, cost figures, and recommendation notes. Public pages use `noindex` metadata, but this is not access control: do not include confidential workload details in a report you plan to share.
 
 1. Create a cluster in [MongoDB Atlas](https://www.mongodb.com/atlas).
 2. Create a database user with read/write access only to the application database.
@@ -97,7 +97,7 @@ The API validates submissions, applies a five-submission-per-hour per-IP rate li
 
 ## 6. Transactional email — Resend
 
-After a lead is saved successfully in MongoDB, the server sends a confirmation email containing the current spend, optimized spend, and estimated savings. If Resend is not configured or the provider fails, the lead remains saved and the API reports the email status separately. The public shareable report link is a later milestone; the email currently contains the cost summary, not a report URL.
+After a lead is saved successfully in MongoDB, the server sends a confirmation email containing the current spend, optimized spend, estimated savings, and the public report URL. The API also returns the URL to the browser. If Resend is not configured or the provider fails, the lead and public report remain saved; the API reports the email status separately.
 
 1. Create/sign in to an account at [Resend](https://resend.com/).
 2. Open the API Keys page in the Resend dashboard and create a key.
@@ -123,7 +123,7 @@ For local development, keep:
 APP_URL=http://localhost:3000
 ```
 
-When deployed, set this to the exact public base URL, for example `https://your-deployment-domain.example`. The final deployment URL will be configured after a hosting provider is chosen.
+When deployed, set this to the exact public base URL, for example `https://your-deployment-domain.example`. Set this to the exact public deployment origin, without a path, for example `https://meterwise.example`. The app uses it to create share links returned by the lead API and included in Resend emails. If it is not set locally, the request origin is used. Set the real production URL before deploying; do not leave `localhost` in production.
 
 ## 8. Security checklist
 
@@ -151,6 +151,6 @@ When deployed, set this to the exact public base URL, for example `https://your-
 | `MONGODB_DATABASE` | MongoDB database name | Yes — defaults to meterwise |
 | `RESEND_API_KEY` | Send lead confirmation summary emails | Yes — server-side, optional until configured |
 | `RESEND_FROM_EMAIL` | Verified sender identity | Yes — server-side, optional until configured |
-| `APP_URL` | Public report links / metadata | Not yet |
+| `APP_URL` | Canonical public report links and social metadata | Yes — recommended for production |
 
-AI intake uses Gemini first when configured and Claude Bedrock as fallback when its three AWS variables are configured. It can also use Claude directly when Gemini is not configured. MongoDB lead capture is active when `MONGODB_URI` is configured. Transactional email is active when both `RESEND_API_KEY` and `RESEND_FROM_EMAIL` are configured. If either is missing, lead capture still works and the API reports `emailStatus: not_configured`.
+AI intake uses Gemini first when configured and Claude Bedrock as fallback when its three AWS variables are configured. It can also use Claude directly when Gemini is not configured. MongoDB lead capture is active when `MONGODB_URI` is configured. Transactional email is active when both `RESEND_API_KEY` and `RESEND_FROM_EMAIL` are configured. If either is missing, lead capture and public report creation still work and the API reports `emailStatus: not_configured`. Set `APP_URL` to your public deployment origin so emailed links point to the live site.
