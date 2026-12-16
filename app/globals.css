@@ -174,3 +174,6 @@ footer{min-height:85px;border-top:1px solid var(--line);display:flex;justify-con
 .public-report-missing p{color:#738078;font-size:13px}
 .public-report-missing .primary-button{margin-top:8px}
 @media(max-width:700px){.public-report-shell{padding:0 4%}.public-report-header{height:70px}.public-report-hero{padding:55px 0 32px}.public-report-hero h1{letter-spacing:-2.5px}.public-report-metrics{grid-template-columns:1fr}.public-report-metric{min-height:110px}.public-report-section{padding:58px 0 45px}.public-report-section-heading{align-items:flex-start;gap:12px;flex-direction:column}.public-report-section-heading h2{font-size:24px}.public-report-models{grid-template-columns:1fr}.public-report-workload{padding:16px}.public-report-footer{gap:15px;align-items:flex-start;flex-direction:column;padding:22px 0}.report-back-link{font-size:10px}}
+
+.lead-report-link{display:flex;align-items:center;justify-content:center;gap:8px;padding:11px;border:1px solid #dce9d5;border-radius:6px;background:#f5f9f2;color:#547c3d;font-size:11px;font-weight:700}
+.lead-report-link:hover{background:#edf5e8}
