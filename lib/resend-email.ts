@@ -3,7 +3,10 @@ import type { LeadCaptureInput } from "./lead-schema";
 export type EmailDeliveryStatus = "sent" | "not_configured" | "failed";
 
 type ResendResponse = { id?: string; message?: string; name?: string };
-type ResendEnvironment = { RESEND_API_KEY?: string; RESEND_FROM_EMAIL?: string };
+type ResendEnvironment = Record<string, string | undefined> & {
+  RESEND_API_KEY?: string;
+  RESEND_FROM_EMAIL?: string;
+};
 
 function escapeHtml(value: string): string {
   return value.replace(/[&<>"']/g, (character) => ({
