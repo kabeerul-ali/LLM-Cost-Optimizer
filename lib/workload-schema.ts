@@ -11,8 +11,8 @@ export const workloadSchema = z.object({
   outputTokensPerRequest: z.number().finite().min(0).max(10_000_000),
   taskType: z.enum(["chat", "classification", "summarization", "code", "rag", "agent"]),
   qualityRequirement: z.enum(["frontier", "balanced", "lowest-cost"]),
-  repeatedPrefixPercent: z.number().finite().min(0).max(100),
-  batchEligiblePercent: z.number().finite().min(0).max(100),
+  repeatedPrefixPercent: z.number().finite().min(0, "Cache-hit share must be between 0 and 100%.").max(100, "Cache-hit share must be between 0 and 100%."),
+  batchEligiblePercent: z.number().finite().min(0, "Batch eligible share must be between 0 and 100%.").max(100, "Batch eligible share must be between 0 and 100%."),
 });
 
 export const workloadListSchema = z.array(workloadSchema).min(1).max(50);
