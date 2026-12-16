@@ -22,7 +22,10 @@ export async function generateMetadata({ params }: PageProps): Promise<Metadata>
       siteUrl = new URL("http://localhost:3000");
     }
     const reportPageUrl = new URL(`/report/${id}`, siteUrl).toString();
-    const imageUrl = new URL(`/report/${id}/opengraph-image`, siteUrl).toString();
+    const image = new URL("/api/report-og", siteUrl);
+    image.searchParams.set("monthly", String(saved.report.monthlySavings));
+    image.searchParams.set("annual", String(saved.report.annualSavings));
+    const imageUrl = image.toString();
     return {
       title: "LLM Cost Optimization Report | Meterwise",
       description: `A shared LLM cost analysis with estimated monthly savings of ${savings}. Estimates are based on the submitted workload and pricing assumptions.`,
