@@ -15,6 +15,14 @@ export async function generateMetadata({ params }: PageProps): Promise<Metadata>
     const saved = await findPublicReport(id);
     if (!saved) return { title: "Report not found | Meterwise", robots: { index: false, follow: false } };
     const savings = formatUsd(saved.report.monthlySavings);
+    let siteUrl: URL;
+    try {
+      siteUrl = new URL(process.env.APP_URL || "http://localhost:3000");
+    } catch {
+      siteUrl = new URL("http://localhost:3000");
+    }
+    const reportPageUrl = new URL(`/report/${id}`, siteUrl).toString();
+    const imageUrl = new URL(`/report/${id}/opengraph-image`, siteUrl).toString();
     return {
       title: "LLM Cost Optimization Report | Meterwise",
       description: `A shared LLM cost analysis with estimated monthly savings of ${savings}. Estimates are based on the submitted workload and pricing assumptions.`,
@@ -23,14 +31,14 @@ export async function generateMetadata({ params }: PageProps): Promise<Metadata>
         title: "Your LLM cost optimization report",
         description: `Estimated monthly savings: ${savings}. View the workload-level breakdown.`,
         type: "website",
-        url: `/report/${id}`,
-        images: [{ url: `/report/${id}/opengraph-image`, width: 1200, height: 630, alt: "Meterwise LLM cost optimization report" }],
+        url: reportPageUrl,
+        images: [{ url: imageUrl, width: 1200, height: 630, alt: "Meterwise LLM cost optimization report" }],
       },
       twitter: {
         card: "summary_large_image",
         title: "Your LLM cost optimization report",
         description: `Estimated monthly savings: ${savings}.`,
-        images: [`/report/${id}/opengraph-image`],
+        images: [imageUrl],
       },
     };
   } catch {
