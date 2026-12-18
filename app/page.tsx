@@ -396,7 +396,7 @@ export default function HomePage() {
                   <small>Standard token cost before cache, Batch, and Meterline assumptions. Options are limited to active models meeting your quality requirement.</small>
                 </div>
                 <span>Model-adjusted cost: {formatUsd(item.modelAdjustedMonthlyCost)}</span>
-                <span>Prompt-cache net savings/cost: {item.cacheSavings >= 0 ? "−" : "+"}{formatUsd(Math.abs(item.cacheSavings))} · Batch: −{formatUsd(item.batchSavings)}</span>
+                <span>Prompt-cache net savings/cost: {item.cacheSavings >= 0 ? "−" : "+"}{formatUsd(Math.abs(item.cacheSavings))} · Batch: −{formatUsd(item.batchSavings)}</span>\n                <span>Task-aware routing estimate: −{formatUsd(item.routingSavings)}</span>
                 <span>Committed capacity: −{formatUsd(item.committedCapacitySavings)}</span>
                 <strong>{item.monthlySavings >= 0 ? "Net monthly savings: " : "Net monthly cost increase: "}{formatUsd(Math.abs(item.monthlySavings))}</strong>
                 {item.notes.length > 0 && <ul>{item.notes.map((note, noteIndex) => <li key={noteIndex}>{note}</li>)}</ul>}
