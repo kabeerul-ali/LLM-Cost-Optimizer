@@ -73,6 +73,7 @@ export type WorkloadOptimization = {
   modelAdjustedMonthlyCost: number;
   cacheSavings: number;
   batchSavings: number;
+  routingSavings: number;
   committedCapacitySavings: number;
   optimizedMonthlyCost: number;
   monthlySavings: number;
@@ -264,6 +265,24 @@ function estimateCandidateScenarioCost(workload: Workload, pricing: TokenPricing
   return Math.max(0, standard - cacheSavings - batchSavings);
 }
 
+const TASK_ROUTING_SHARE: Record<TaskType, number> = {
+  chat: 0.2, classification: 0.5, summarization: 0.35, code: 0.1, rag: 0.15, agent: 0.05,
+};
+
+function estimateRoutingSavings(workload: Workload, selectedPricing: TokenPricing, providerModels: ModelOption[]): number {
+  const smallModel = providerModels.find((model) => model.lifecycle !== "deprecated" && model.qualityTier === "economy");
+  if (!smallModel || smallModel.id === workload.model) return 0;
+  const routeShare = TASK_ROUTING_SHARE[workload.taskType] ?? 0;
+  const batchShare = selectedPricing.batchInputPerMillion !== undefined && selectedPricing.batchOutputPerMillion !== undefined ? workload.batchEligiblePercent / 100 : 0;
+  const excludedCacheShare = Math.min(1, workload.repeatedPrefixPercent / 100 + (workload.cacheWritePercent ?? 0) / 100);
+  const eligibleShare = routeShare * (1 - batchShare) * (1 - excludedCacheShare);
+  const inputTokens = workload.requestsPerMonth * workload.inputTokensPerRequest / MILLION;
+  const outputTokens = workload.requestsPerMonth * workload.outputTokensPerRequest / MILLION;
+  const inputDifference = Math.max(0, selectedPricing.inputPerMillion - smallModel.pricing.inputPerMillion);
+  const outputDifference = Math.max(0, selectedPricing.outputPerMillion - smallModel.pricing.outputPerMillion);
+  return eligibleShare * (inputTokens * inputDifference + outputTokens * outputDifference);
+}
+
 /**
  * Applies provider-specific cache and Batch pricing. Legacy catalogues retain
  * their non-overlapping cache/Batch assumption; providers explicitly marked
@@ -328,6 +347,7 @@ export function optimizeWorkloads(
 
     let cacheSavings = 0;
     let batchSavings = 0;
+    const routingSavings = estimateRoutingSavings(workload, pricing, providerModels);
 
     if (
       pricing.cacheWrite5mPerMillion !== undefined ||
@@ -358,7 +378,7 @@ export function optimizeWorkloads(
           (monthlyOutputTokens / MILLION) * pricing.outputPerMillion * (1 - outputFactor)
         );
       }
-      const afterProviderPricing = Math.max(0, adjustedBeforeBatch - batchSavings);
+      const afterProviderPricing = Math.max(0, adjustedBeforeBatch - batchSavings - routingSavings);
       const committedCapacitySavings = afterProviderPricing * (assumptions.committedCapacityDiscountPercent / 100);
       const optimizedMonthlyCost = Math.max(0, afterProviderPricing - committedCapacitySavings);
       const monthlySavings = currentCost.monthlyTotal - optimizedMonthlyCost;
@@ -384,6 +404,7 @@ export function optimizeWorkloads(
         modelAdjustedMonthlyCost: modelAdjustedCost,
         cacheSavings,
         batchSavings,
+        routingSavings,
         committedCapacitySavings,
         optimizedMonthlyCost,
         monthlySavings,
@@ -405,7 +426,7 @@ export function optimizeWorkloads(
         (monthlyOutputTokens / MILLION) * batchShare *
           (pricing.outputPerMillion - pricing.batchOutputPerMillion!);
 
-    const afterProviderPricing = Math.max(0, modelAdjustedCost - cacheSavings - batchSavings);
+    const afterProviderPricing = Math.max(0, modelAdjustedCost - cacheSavings - batchSavings - routingSavings);
     const committedCapacitySavings =
       afterProviderPricing * (assumptions.committedCapacityDiscountPercent / 100);
     const optimizedMonthlyCost = Math.max(0, afterProviderPricing - committedCapacitySavings);
@@ -452,6 +473,7 @@ export function optimizeWorkloads(
       modelAdjustedMonthlyCost: modelAdjustedCost,
       cacheSavings,
       batchSavings,
+      routingSavings,
       committedCapacitySavings,
       optimizedMonthlyCost,
       monthlySavings,
