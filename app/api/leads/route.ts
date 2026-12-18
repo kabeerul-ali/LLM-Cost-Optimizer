@@ -74,6 +74,8 @@ export async function POST(request: NextRequest) {
       emailHash,
       reportFingerprint,
       company: parsed.data.company,
+      role: parsed.data.role,
+      monthlySpendBand: parsed.data.monthlySpendBand,
       report: parsed.data.report,
       publicReportId,
       status: "captured",
