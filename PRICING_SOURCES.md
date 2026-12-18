@@ -1,6 +1,6 @@
 # Pricing sources
 
-Last checked: 16 December 2026. Currency: USD. Unit: price per 1 million tokens (MTok), unless stated otherwise.
+Last checked: 18 December 2026. Currency: USD. Unit: price per 1 million tokens (MTok), unless stated otherwise.
 
 ## OpenAI API — implemented catalogue
 
@@ -23,6 +23,20 @@ Model and lifecycle references:
 The application retains GPT-4o and GPT-4o mini for existing-workload baseline calculations, but the optimizer excludes deprecated models from all new recommendation candidates. GPT-5.4 mini and GPT-5.4 are the active models currently enabled in the executable catalogue. The GPT-5.4 mini Batch rates are listed separately in OpenAI's pricing table. GPT-5.4 Batch rates are not modelled because a corresponding model-specific Batch price is not included in the implemented catalogue.
 
 The standard input/output rates above are used for baseline spend. The catalogue also stores each model's cached-input rate and supported Batch API input/output rates. Batch prices are applied only to the batch-eligible request share. The estimated cache-hit share is applied only to non-batch requests, so the same request share cannot receive both discounts.
+
+## Mistral API — implemented catalogue
+
+Official pricing and model references:
+- Pricing: https://docs.mistral.ai/inference/pricing
+- Mistral Small 4: https://docs.mistral.ai/models/mistral-small-4-0-26-03
+- Mistral Large 4: https://docs.mistral.ai/models/mistral-large-4-0
+
+| API model ID | Standard input | Standard output | Cached input | Batch | Status |
+|---|---:|---:|---:|---|---|
+| `mistral-small-2603` | $0.15 | $0.60 | Not listed | Not modelled | Active |
+| `mistral-large-4-0` | $0.70 | $2.10 | $0.07 | Not modelled | Active |
+
+Rates are USD per 1 million tokens. Mistral Small 4 has no cached-input rate listed in the current USD pricing table, so the application does not estimate cache savings for it. Mistral Large 4's listed cached-input rate is modelled. Batch capability is shown in model feature documentation, but no model-specific discounted Batch rate is included in this catalogue; therefore Batch savings remain zero for these models. Regional inference can add a surcharge and is not currently modelled. Quality tiers are provisional heuristics, not benchmark claims.
 
 ## Other providers — research references, not yet enabled
 
