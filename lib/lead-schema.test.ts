@@ -24,6 +24,7 @@ const optimizationWorkload = {
   currentMonthlyCost: 12,
   modelAdjustedMonthlyCost: 8,
   cacheSavings: 1,
+  routingSavings: 0,
   batchSavings: 0.5,
   committedCapacitySavings: 1.3,
   optimizedMonthlyCost: 5.2,
@@ -64,6 +65,20 @@ describe("leadCaptureSchema", () => {
 
   it("accepts the honeypot value so the API can silently discard bot submissions", () => {
     expect(leadCaptureSchema.safeParse({ ...validLead, fax_number: "spam-link" }).success).toBe(true);
+  });
+
+  it("accepts a negative net cache cost and defaults older reports to zero routing savings", () => {
+    const result = leadCaptureSchema.safeParse({
+      ...validLead,
+      report: {
+        ...validLead.report,
+        optimizationWorkloads: [{ ...optimizationWorkload, cacheSavings: -2, routingSavings: undefined }],
+      },
+    });
+    expect(result.success).toBe(true);
+    if (result.success) {
+      expect(result.data.report.optimizationWorkloads[0].routingSavings).toBe(0);
+    }
   });
 
   it("rejects oversized or invalid report data", () => {
