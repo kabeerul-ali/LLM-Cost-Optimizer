@@ -44,4 +44,21 @@ describe("verified model catalogue", () => {
     });
   });
 
+  it("includes Groq GPT-OSS models with documented IDs and token rates", () => {
+    const groq = MODEL_OPTIONS.filter((model) => model.provider === "Groq");
+    expect(groq.map((model) => model.id)).toEqual([
+      "openai/gpt-oss-20b",
+      "openai/gpt-oss-120b",
+    ]);
+    expect(groq[0].pricing).toEqual({
+      inputPerMillion: 0.17,
+      outputPerMillion: 0.36,
+      cachedInputPerMillion: 0.09,
+    });
+    expect(groq[1].pricing).toEqual({
+      inputPerMillion: 0.33,
+      outputPerMillion: 0.71,
+      cachedInputPerMillion: 0.17,
+    });
+  });
 });
