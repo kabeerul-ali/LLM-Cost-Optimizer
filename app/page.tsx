@@ -49,6 +49,8 @@ export default function HomePage() {
   const [leadCompany, setLeadCompany] = useState("");
   const [leadRole, setLeadRole] = useState("");
   const [leadSpendBand, setLeadSpendBand] = useState("");
+  const [requestMeterlineCall, setRequestMeterlineCall] = useState(false);
+  const [priceDropAlerts, setPriceDropAlerts] = useState(false);
   const [leadFaxNumber, setLeadFaxNumber] = useState("");
   const [leadSubmitting, setLeadSubmitting] = useState(false);
   const [leadMessage, setLeadMessage] = useState("");
@@ -216,6 +218,8 @@ export default function HomePage() {
           company: leadCompany,
           role: leadRole,
           monthlySpendBand: leadSpendBand,
+          requestMeterlineCall,
+          priceDropAlerts,
           fax_number: leadFaxNumber,
           report: {
             currentMonthlySpend: optimization.currentMonthlySpend,
@@ -426,6 +430,8 @@ export default function HomePage() {
               <p className="disclaimer">Provider-specific cache-read, cache-write, TTL, and Batch rates are used. Anthropic Claude API and Google Gemini Batch discounts are applied after cache pricing where their provider documentation says the discounts stack. Google estimates use cached-token rates and do not include explicit-cache storage fees. DeepSeek estimates use conservative peak-hour rates; off-peak rates may be 50% lower. No DeepSeek Batch discount is modelled because no Batch token rates are listed. Together AI cached-input rates are model-specific; no Batch discount is modelled for these selected chat models. These prices are not Amazon Bedrock rates. The {OPTIMIZATION_ASSUMPTIONS.committedCapacityDiscountPercent}% Meterline committed-capacity discount is a hypothetical assignment scenario, not an OpenAI discount.</p>
             </div>}
             {hasCalculated && optimization && <form className="lead-capture" onSubmit={submitLead}>
+              {optimization.monthlySavings > 1_000 && <div className="meterline-offer"><strong>Your estimated savings exceed $1,000/month.</strong><span>Ask Meterline to contact you about committed-capacity options. This is a request for follow-up, not a booked meeting.</span><label><input type="checkbox" checked={requestMeterlineCall} onChange={(event) => setRequestMeterlineCall(event.target.checked)} /> I would like a Meterline call about committed capacity.</label></div>}
+              {optimization.monthlySavings < 50 && <div className="price-alert-offer"><strong>Your stack may already be efficient.</strong><span>We will not invent savings. You can ask to hear when pricing changes for this stack.</span><label><input type="checkbox" checked={priceDropAlerts} onChange={(event) => setPriceDropAlerts(event.target.checked)} /> Notify me when prices change for this stack.</label></div>}
               <div className="lead-capture-heading"><strong>Get your shareable optimization report</strong><span>Save your results and get a public link you can share.</span></div>
               <input className="lead-honeypot" type="text" name="fax_number" value={leadFaxNumber} onChange={(event) => setLeadFaxNumber(event.target.value)} tabIndex={-1} autoComplete="new-password" aria-hidden="true" />
               <label>Your name<input required minLength={2} maxLength={100} value={leadName} onChange={(event) => { setLeadName(event.target.value); setLeadSaved(false); setLeadReportUrl(""); }} autoComplete="name" /></label>
