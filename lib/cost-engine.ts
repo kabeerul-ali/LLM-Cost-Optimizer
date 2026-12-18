@@ -168,6 +168,43 @@ export function calculateWorkloadCost(
 }
 
 /**
+ * Calculates the observed-provider baseline for models with explicit cache-write
+ * pricing. This keeps current spend and optimized spend on the same billing basis.
+ */
+export function calculateProviderWorkloadCost(workload: Workload, pricing: TokenPricing): WorkloadCost {
+  if (pricing.cacheWrite5mPerMillion === undefined && pricing.cacheWrite1hPerMillion === undefined) {
+    return calculateWorkloadCost(workload, pricing);
+  }
+  assertPricing(pricing);
+  assertPercent(workload.repeatedPrefixPercent, "Estimated cache-read share");
+  assertPercent(workload.cacheWritePercent ?? 0, "Estimated cache-write share");
+  assertPercent(workload.batchEligiblePercent, "Batch eligible share");
+  if (workload.repeatedPrefixPercent + (workload.cacheWritePercent ?? 0) > 100) {
+    throw new Error("Cache-read and cache-write shares cannot exceed 100% combined.");
+  }
+  const inputTokens = workload.requestsPerMonth * workload.inputTokensPerRequest;
+  const outputTokens = workload.requestsPerMonth * workload.outputTokensPerRequest;
+  const readShare = workload.repeatedPrefixPercent / 100;
+  const writeShare = (workload.cacheWritePercent ?? 0) / 100;
+  const uncachedShare = 1 - readShare - writeShare;
+  const writeRate = workload.cacheWriteTtl === "1h"
+    ? pricing.cacheWrite1hPerMillion ?? pricing.inputPerMillion
+    : pricing.cacheWrite5mPerMillion ?? pricing.inputPerMillion;
+  const readRate = pricing.cachedInputPerMillion ?? pricing.inputPerMillion;
+  const inputBeforeBatch = inputTokens / MILLION * (
+    uncachedShare * pricing.inputPerMillion + readShare * readRate + writeShare * writeRate
+  );
+  const batchShare = pricing.batchInputPerMillion !== undefined && pricing.batchOutputPerMillion !== undefined
+    ? workload.batchEligiblePercent / 100 : 0;
+  const inputBatchFactor = pricing.inputPerMillion > 0 ? (pricing.batchInputPerMillion ?? pricing.inputPerMillion) / pricing.inputPerMillion : 1;
+  const outputBatchFactor = pricing.outputPerMillion > 0 ? (pricing.batchOutputPerMillion ?? pricing.outputPerMillion) / pricing.outputPerMillion : 1;
+  const monthlyInputCost = inputBeforeBatch * (1 - batchShare + batchShare * inputBatchFactor);
+  const monthlyOutputCost = outputTokens / MILLION * pricing.outputPerMillion *
+    (1 - batchShare + batchShare * outputBatchFactor);
+  return { ...workload, monthlyInputCost, monthlyOutputCost, monthlyTotal: monthlyInputCost + monthlyOutputCost };
+}
+
+/**
  * Uses model-specific cached-input and batch rates. Batch-eligible requests are
  * costed separately from cache-eligible non-batch requests, so the same tokens
  * can never receive both discounts. Meterline capacity is a separate scenario.
@@ -208,7 +245,7 @@ export function optimizeWorkloads(
       throw new Error(`No model meets the quality requirement for workload: ${workload.name}`);
     }
 
-    const currentCost = calculateWorkloadCost(workload, currentModel.pricing);
+    const currentCost = calculateProviderWorkloadCost(workload, currentModel.pricing);
     const candidates = eligibleModels
       .map((model) => ({
         model,
