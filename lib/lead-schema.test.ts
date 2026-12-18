@@ -68,6 +68,15 @@ describe("leadCaptureSchema", () => {
     expect(result.success).toBe(true);
   });
 
+  it("accepts Meterline call and price-drop alert preferences", () => {
+    const result = leadCaptureSchema.safeParse({
+      ...validLead,
+      requestMeterlineCall: true,
+      priceDropAlerts: true,
+    });
+    expect(result.success).toBe(true);
+  });
+
   it("rejects an invalid email", () => {
     expect(leadCaptureSchema.safeParse({ ...validLead, email: "not-an-email" }).success).toBe(false);
   });
