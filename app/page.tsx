@@ -283,7 +283,7 @@ export default function HomePage() {
 
       <section className="trust-strip">
         <span>BUILT FOR TEAMS USING</span>
-        <strong>OpenAI</strong><strong>Anthropic</strong><strong>Google AI</strong><strong>Mistral</strong><strong>DeepSeek</strong>
+        <strong>OpenAI</strong><strong>Anthropic</strong><strong>Google AI</strong><strong>Mistral</strong><strong>DeepSeek</strong><strong>Together AI</strong>
       </section>
 
       <section className="optimizer-section" id="optimizer">
@@ -325,7 +325,7 @@ export default function HomePage() {
                     const first = MODEL_OPTIONS.find((item) => item.provider === provider && item.lifecycle !== "deprecated")
                       ?? MODEL_OPTIONS.find((item) => item.provider === provider);
                     updateWorkload(workload.id, { provider, model: first?.id ?? "", cacheWritePercent: provider === "Anthropic" ? workload.cacheWritePercent ?? 0 : 0 });
-                  }}><option value="OpenAI">OpenAI</option><option value="Anthropic">Anthropic Claude API</option><option value="Google">Google Gemini API</option><option value="Mistral">Mistral</option><option value="DeepSeek">DeepSeek API</option><option value="Groq">Groq</option><option value="Together">Together — catalogue pending</option></select></label>
+                  }}><option value="OpenAI">OpenAI</option><option value="Anthropic">Anthropic Claude API</option><option value="Google">Google Gemini API</option><option value="Mistral">Mistral</option><option value="DeepSeek">DeepSeek API</option><option value="Groq">Groq</option><option value="Together">Together AI</option></select></label>
                   <label>Current model<select value={workload.model} onChange={(event) => updateWorkload(workload.id, { model: event.target.value })}><option value="">Select a verified model</option>{MODEL_OPTIONS.filter((item) => item.provider === workload.provider).map((item) => <option key={item.id} value={item.id}>{item.label}</option>)}</select>{MODEL_OPTIONS.find((item) => item.provider === workload.provider && item.id === workload.model)?.pricingNote && <small>{MODEL_OPTIONS.find((item) => item.provider === workload.provider && item.id === workload.model)?.pricingNote}</small>}</label>
                   <label>Requests / month<input type="number" min="0" value={workload.requestsPerMonth} onChange={(event) => updateWorkload(workload.id, { requestsPerMonth: Number(event.target.value) })} /></label>
                   <label>Input tokens / request<input type="number" min="0" value={workload.inputTokensPerRequest} onChange={(event) => updateWorkload(workload.id, { inputTokensPerRequest: Number(event.target.value) })} /></label>
@@ -367,7 +367,7 @@ export default function HomePage() {
                 <strong>{item.monthlySavings >= 0 ? "Net monthly savings: " : "Net monthly cost increase: "}{formatUsd(Math.abs(item.monthlySavings))}</strong>
                 {item.notes.length > 0 && <ul>{item.notes.map((note, noteIndex) => <li key={noteIndex}>{note}</li>)}</ul>}
               </div>)}
-              <p className="disclaimer">Provider-specific cache-read, cache-write, TTL, and Batch rates are used. Anthropic Claude API and Google Gemini Batch discounts are applied after cache pricing where their provider documentation says the discounts stack. Google estimates use cached-token rates and do not include explicit-cache storage fees. DeepSeek estimates use conservative peak-hour rates; off-peak rates may be 50% lower. No DeepSeek Batch discount is modelled because no Batch token rates are listed. These prices are not Amazon Bedrock rates. The {OPTIMIZATION_ASSUMPTIONS.committedCapacityDiscountPercent}% Meterline committed-capacity discount is a hypothetical assignment scenario, not an OpenAI discount.</p>
+              <p className="disclaimer">Provider-specific cache-read, cache-write, TTL, and Batch rates are used. Anthropic Claude API and Google Gemini Batch discounts are applied after cache pricing where their provider documentation says the discounts stack. Google estimates use cached-token rates and do not include explicit-cache storage fees. DeepSeek estimates use conservative peak-hour rates; off-peak rates may be 50% lower. No DeepSeek Batch discount is modelled because no Batch token rates are listed. Together AI cached-input rates are model-specific; no Batch discount is modelled for these selected chat models. These prices are not Amazon Bedrock rates. The {OPTIMIZATION_ASSUMPTIONS.committedCapacityDiscountPercent}% Meterline committed-capacity discount is a hypothetical assignment scenario, not an OpenAI discount.</p>
             </div>}
             {hasCalculated && optimization && <form className="lead-capture" onSubmit={submitLead}>
               <div className="lead-capture-heading"><strong>Get your shareable optimization report</strong><span>Save your results and get a public link you can share.</span></div>
