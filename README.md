@@ -46,7 +46,7 @@ Manual workload entry does not require API keys. AI intake uses Gemini when `GEM
 
 ## Important pricing note
 
-The executable sample catalogue uses official OpenAI standard, cached-input, and Batch API rates for GPT-4o and GPT-4o mini. Both models are deprecated, so they remain only to preserve the assignment's sample workload. Cache-hit and batch-eligible shares are user estimates. The engine applies batch pricing to batch-eligible requests and cached-input pricing only to the remaining requests, preventing overlap. The 20% Meterline committed-capacity discount is a separate hypothetical assignment scenario, not an OpenAI price. See [PRICING_SOURCES.md](./PRICING_SOURCES.md) for sources, caveats, and checked dates.
+The executable catalogue includes OpenAI GPT-5.4 mini and GPT-5.4 as active recommendation candidates, plus GPT-4o and GPT-4o mini as deprecated baseline-only models. Standard input/output, cached-input, and supported Batch API rates are stored per model. Cache-hit and batch-eligible shares are user estimates; batch-eligible traffic is separated from cache-eligible traffic to prevent double-counting. The 20% Meterline committed-capacity discount is a separate hypothetical assignment scenario, not an OpenAI price. See [PRICING_SOURCES.md](./PRICING_SOURCES.md) for sources, caveats, and checked dates.
 
 
 ## Provider catalogue safety
@@ -54,9 +54,9 @@ The executable sample catalogue uses official OpenAI standard, cached-input, and
 The optimization engine now matches models by both provider and model ID. A model from another provider can never be selected as a cheaper candidate. Providers without a verified catalogue are kept unavailable in the UI; estimates pause rather than borrowing OpenAI prices. The current OpenAI entries have official source URLs and a checked date recorded in `PRICING_SOURCES.md`; estimates remain planning scenarios because actual cache hits and batch eligibility are not observed from provider usage.
 
 
-## Pricing data status (15 December 2026)
+## Pricing data status (18 December 2026)
 
-The current executable catalogue contains only OpenAI GPT-4o and GPT-4o mini. Both are marked deprecated in the official OpenAI model documentation. Standard input/output, cached-input, and Batch API rates are recorded per model. Other provider choices remain disabled until their pricing dimensions and model-specific optimization terms are represented accurately. See [PRICING_SOURCES.md](./PRICING_SOURCES.md) and [MODEL_TIERS.md](./MODEL_TIERS.md).
+The executable catalogue currently contains four OpenAI models: GPT-5.4 mini and GPT-5.4 are active recommendation candidates; GPT-4o and GPT-4o mini are deprecated and retained only for existing-workload baseline calculations. Anthropic, Gemini, Mistral, DeepSeek, and hosted open-weight providers remain disabled until their exact API identifiers, pricing dimensions, cache-write/storage terms, batch eligibility, and lifecycle status are represented and tested. See [PRICING_SOURCES.md](./PRICING_SOURCES.md) and [MODEL_TIERS.md](./MODEL_TIERS.md).
 
 
 ## Lead capture
