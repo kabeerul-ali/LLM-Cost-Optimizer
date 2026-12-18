@@ -9,12 +9,15 @@ A workload-based LLM spend analysis tool. Users enter their current API workload
 - [x] Deterministic input/output token cost calculator
 - [x] Initial unit tests for cost calculations
 - [x] Provider-aware model matching (prevents cross-provider pricing)
+- [x] Browser-local workload draft persistence across page reloads
+- [x] Task-aware economy routing scenario with explicit assumptions and non-overlapping traffic shares
+- [x] Savings contribution chart for model downgrade, caching, Batch, and routing
 - [x] Quality-tier model selection in a configurable optimization engine
 - [x] Model-specific cached-input and Batch API pricing for OpenAI, plus cache-read/write TTL and stacked Batch pricing for Anthropic
 - [x] Provider-aware cache and Batch pricing with separate hypothetical Meterline capacity scenario
 - [x] Multi-provider catalogue for OpenAI, Mistral, Groq, Anthropic, Google Gemini API, DeepSeek API, and Together AI
 - [x] Selected Together AI Serverless catalogue with model-specific cached-input pricing and Batch eligibility checks
-- [ ] Quality benchmarks and measured optimization eligibility
+- [ ] Quality benchmarks and measured optimization eligibility (tier heuristics are not benchmark guarantees)
 - [x] Gemini-first plain-English workload intake with Zod validation and editable review
 - [x] Claude on Amazon Bedrock fallback when Gemini is unavailable or returns invalid extraction
 - [x] Server-side provider credentials, bounded timeouts/output, shared $5/day Redis budget reservations, and per-network limits
@@ -56,11 +59,28 @@ The executable catalogue includes OpenAI, Anthropic Claude API, Google Gemini De
 The optimization engine matches models by both provider and model ID. A model from another provider can never be selected as a cheaper candidate. Providers without a verified catalogue are kept unavailable in the UI; estimates pause rather than borrowing another provider's prices. Enabled model rates and source URLs are recorded in `PRICING_SOURCES.md`; estimates remain planning scenarios because actual cache hits and batch eligibility are not observed from provider usage.
 
 
-## Pricing data status (18 December 2026)
+## Pricing data status (19 December 2026)
 
-The executable catalogue currently contains four OpenAI models, five Google Gemini Developer API models, two DeepSeek API models, two Mistral models, two Groq-hosted GPT-OSS models, and two Anthropic Claude API models, and three Together AI Serverless models. Gemini 3.5 Flash-Lite, Gemini 3.8 Flash, Gemini 4 Hydrogen, Gemini 4 Neon, and Gemini 4 Carbon are active recommendation candidates. GPT-5.4 mini and GPT-5.4, Mistral Small 4, Mistral Large 4, Groq GPT-OSS 20B, Groq GPT-OSS 120B, Claude Sonnet 5.5, and Claude Opus 5.5 are also active; GPT-4o and GPT-4o mini remain baseline-only. Gemini 3.1 Pro Preview remains disabled until its long-context pricing dimensions are represented and tested. Together AI includes selected serverless models; its catalogue is representative, not exhaustive. DeepSeek estimates use peak-hour rates conservatively; off-peak rates are 50% lower. See [PRICING_SOURCES.md](./PRICING_SOURCES.md) and [MODEL_TIERS.md](./MODEL_TIERS.md).
-
+The catalogue includes seven OpenAI entries (five active and two deprecated baseline-only), five Google Gemini API models, five Mistral models, three Anthropic Claude API models, two DeepSeek API models, two priced Groq-hosted GPT-OSS models, and three Together AI Serverless models. The catalogue now includes GPT-6.3 Astra, GPT-6.2 Sol, GPT-6 Luna, Claude Haiku 5.5, and Ministral 3 3B/8B/14B. Model IDs and rates are recorded in [PRICING_SOURCES.md](./PRICING_SOURCES.md). DeepSeek currently exposes only two priced direct API model IDs, and Groq's other small production Llama models are contact-sales; those providers therefore do not yet meet the assignment's strict three-priced-model requirement. Do not invent missing model prices. Quality tiers and routing splits remain planning assumptions until supported by workload-specific benchmark runs.
 
 ## Lead capture
 
 After calculating a workload scenario, users can submit their name, work email, and optional company. The server validates the contact details and report snapshot, rate-limits submissions (five per IP per hour), applies a honeypot check, and stores the record in the MongoDB Atlas `leads` collection. Raw IP addresses are not persisted. Configure `MONGODB_URI`, `MONGODB_DATABASE`, and the shared Upstash Redis variables before production use. When `RESEND_API_KEY` and `RESEND_FROM_EMAIL` are configured, the server sends a summary email after the lead is stored. Email failure does not discard the lead; the API returns a separate email status. Each saved report receives a cryptographically random URL-safe token. The public `/report/[id]` page retrieves only a validated report snapshot and intentionally excludes contact name, email, and company. Public links are bearer links: anyone who has the URL can view the workload names, model choices, cost breakdown, and recommendation notes. Links are not listed in search engines (`noindex`). Configure `APP_URL` to the deployed public base URL so the API returns canonical links and Resend emails contain the correct URL. Generated Open Graph images and report-specific social metadata provide a branded share preview.
+
+
+## Assignment deliverables
+
+- [ARCHITECTURE.md](./ARCHITECTURE.md)
+- [BUILD_LOG.md](./BUILD_LOG.md) — fill with the real six-day history; current file is a template
+- [RETRO.md](./RETRO.md) — answer from actual build experience
+- [TESTS.md](./TESTS.md)
+- [PRICING_SOURCES.md](./PRICING_SOURCES.md)
+- [MODEL_TIERS.md](./MODEL_TIERS.md)
+- [PROMPTS.md](./PROMPTS.md)
+- [GTM.md](./GTM.md)
+- [UNIT_ECONOMICS.md](./UNIT_ECONOMICS.md) — scenario assumptions, not actual company metrics
+- [CUSTOMER_CONVERSATIONS.md](./CUSTOMER_CONVERSATIONS.md) — must be completed with three real interviews
+- [LANDING_COPY.md](./LANDING_COPY.md)
+- [METRICS.md](./METRICS.md)
+
+The README still needs three genuine product screenshots, a real demo-video URL, and the deployed URL before submission.
