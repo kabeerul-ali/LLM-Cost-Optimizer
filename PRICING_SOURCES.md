@@ -86,9 +86,27 @@ Google documents that Gemini 3 and later supported models receive stacked cached
 
 Gemini 3.1 Pro Preview is not enabled: its input, output, and cache prices vary for prompts above 200K tokens, a threshold the current workload schema does not yet model. Quality tiers are provisional product heuristics, not provider benchmarks. Pricing checked 18 December 2026.
 
+## DeepSeek API — implemented catalogue
+
+Official references:
+- Models and pricing: https://api-docs.deepseek.com/quick_start/pricing/
+- Context caching: https://api-docs.deepseek.com/guides/kv_cache/
+- 14 December 2026 Flash update: https://api-docs.deepseek.com/updates/
+
+| API model ID | Current served model | Peak input (cache miss) | Peak cached input (cache hit) | Peak output | Off-peak rates |
+|---|---|---:|---:|---:|---|
+| `deepseek-flash` | DeepSeek-V4.1-Flash-1214 | $0.30 | $0.006 | $1.20 | 50% of peak |
+| `deepseek-v4-pro` | DeepSeek-V4-Pro-0813 | $1.32 | $0.044 | $3.96 | 50% of peak |
+
+Rates are USD per 1 million tokens. The catalogue deliberately uses peak-hour rates as a conservative estimate because the current cost engine does not allocate requests by time of day. DeepSeek peak hours are 01:00–04:00 and 06:00–10:00 UTC, Monday through Friday, excluding Chinese public holidays; all other hours, including weekends and Chinese public holidays, use rates that are 50% lower. Actual monthly bills may therefore be lower than this estimate.
+
+Use `deepseek-flash` for the currently served DeepSeek-V4.1-Flash-1214 model. The API docs state that legacy `deepseek-v4-flash` names are still accepted but retired model versions route to the current Flash service. The Pro model ID is `deepseek-v4-pro`, served by DeepSeek-V4-Pro-0813.
+
+DeepSeek context caching is enabled by default and is best-effort. The API reports `prompt_cache_hit_tokens` and `prompt_cache_miss_tokens`; the workload's cache-hit percentage is an estimate, not a guaranteed hit rate. No Batch token-price pair is listed in the current pricing table, so the catalogue does not model DeepSeek Batch savings. Search and Fetch API usage fees, if used, are separate and are not included. Pricing checked 18 December 2026.
+
 ## Other providers — research references, not yet enabled
 
-These sources are recorded for future catalogue expansion. DeepSeek and Together remain disabled until their provider-specific cache writes, cache storage/TTL, long-context, modality, regional pricing, and eligibility rules are represented and tested. The Google Gemini Developer API is implemented separately above; Google Cloud Vertex AI / Model Garden remains a distinct billing surface and is not used for these Gemini Developer API rates.
+These sources are recorded for future catalogue expansion. Together remains disabled until its model-specific pricing, caching, Batch, and lifecycle details are represented and tested. The Google Gemini Developer API is implemented separately above; Google Cloud Vertex AI / Model Garden remains a distinct billing surface and is not used for these Gemini Developer API rates.
 
 - Google Cloud Vertex / Model Garden pricing (not used by the Gemini Developer API catalogue): https://cloud.google.com/model-garden/pricing
 - Mistral API pricing: https://docs.mistral.ai/inference/pricing
