@@ -182,6 +182,10 @@ export function calculateProviderWorkloadCost(workload: Workload, pricing: Token
   if (workload.repeatedPrefixPercent + (workload.cacheWritePercent ?? 0) > 100) {
     throw new Error("Cache-read and cache-write shares cannot exceed 100% combined.");
   }
+  const values = [workload.requestsPerMonth, workload.inputTokensPerRequest, workload.outputTokensPerRequest];
+  if (values.some((value) => !Number.isFinite(value) || value < 0)) {
+    throw new Error("Workload and pricing values must be finite non-negative numbers.");
+  }
   const inputTokens = workload.requestsPerMonth * workload.inputTokensPerRequest;
   const outputTokens = workload.requestsPerMonth * workload.outputTokensPerRequest;
   const readShare = workload.repeatedPrefixPercent / 100;
@@ -205,9 +209,9 @@ export function calculateProviderWorkloadCost(workload: Workload, pricing: Token
 }
 
 /**
- * Uses model-specific cached-input and batch rates. Batch-eligible requests are
- * costed separately from cache-eligible non-batch requests, so the same tokens
- * can never receive both discounts. Meterline capacity is a separate scenario.
+ * Applies provider-specific cache and Batch pricing. Legacy catalogues retain
+ * their non-overlapping cache/Batch assumption; Anthropic cache modifiers stack
+ * with Batch pricing. Meterline capacity is a separate scenario.
  */
 export function optimizeWorkloads(
   workloads: Workload[],
