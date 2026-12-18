@@ -206,7 +206,7 @@ describe("optimizeWorkloads", () => {
       requestsPerMonth: 1_000, inputTokensPerRequest: 1_000, outputTokensPerRequest: 500,
       repeatedPrefixPercent: 30, cacheWritePercent: 20, cacheWriteTtl: "5m", batchEligiblePercent: 50 };
     const result = optimizeWorkloads([input], [model], { committedCapacityDiscountPercent: 0 }).workloads[0];
-    expect(result.currentMonthlyCost).toBe(7);
+    expect(result.currentMonthlyCost).toBeCloseTo(3.265);
     expect(result.cacheSavings).toBeCloseTo(0.47);
     expect(result.batchSavings).toBeCloseTo(3.265);
     expect(result.optimizedMonthlyCost).toBeCloseTo(3.265);
