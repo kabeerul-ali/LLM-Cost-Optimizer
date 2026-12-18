@@ -22,7 +22,11 @@ export const extractedWorkloadSchema = z.object({
   cacheWriteTtl: z.enum(["5m", "1h"]).optional(),
   batchEligiblePercent: z.number().finite().min(0).max(100),
   reviewNotes: z.array(z.string().max(240)).max(12),
-}).strict();
+}).strict().superRefine((workload, context) => {
+  if (workload.repeatedPrefixPercent + (workload.cacheWritePercent ?? 0) > 100) {
+    context.addIssue({ code: z.ZodIssueCode.custom, path: ["cacheWritePercent"], message: "Cache-read and cache-write shares cannot exceed 100% combined." });
+  }
+});
 
 export const geminiIntakeResponseSchema = z.object({
   workloads: z.array(extractedWorkloadSchema).min(1).max(10),
