@@ -64,12 +64,33 @@ Official pricing and prompt-caching references:
 
 Rates are USD per 1 million tokens for the direct Anthropic Claude API, not Amazon Bedrock. Do not apply these prices to Bedrock-hosted workloads; Bedrock has its own pricing surface. Sonnet 5.5 cache reads are $0.10/MTok (0.05× base input); Opus 5.5 cache reads are $0.20/MTok (0.05× base input). Anthropic documents 5-minute writes at 1.25× and 1-hour writes at 2× base input, and a 50% Batch API discount on input/output. The engine models cache-read, cache-write, and uncached input-token shares separately; cache-read and cache-write shares must sum to no more than 100%. Batch discount is applied after cache pricing because Anthropic documents that these modifiers stack. The estimate assumes the same cache-read/write mix across batch-eligible and non-batch traffic. Cache-write share and TTL are user estimates, not observed provider usage. Pricing checked 18 December 2026.
 
+## Google Gemini Developer API — implemented catalogue
+
+Official pricing and caching/Batch references:
+- Pricing: https://ai.google.dev/gemini-api/docs/pricing
+- Context caching: https://ai.google.dev/gemini-api/docs/caching
+- Batch API: https://ai.google.dev/gemini-api/docs/batch-api
+- Model catalogue: https://ai.google.dev/gemini-api/docs/models
+
+| API model ID | Standard input | Standard output | Cached input | Batch input | Batch output | Status |
+|---|---:|---:|---:|---:|---:|---|
+| `gemini-3.5-flash-lite` | $0.30 | $2.50 | $0.03 | $0.15 | $1.25 | Active |
+| `gemini-3.8-flash` | $0.75 through 2026-12-31; $1.50 from 2027-01-01 | $3.75 through 2026-12-31; $7.50 from 2027-01-01 | $0.075 through 2026-12-31; $0.15 from 2027-01-01 | $0.375 through 2026-12-31; $0.75 from 2027-01-01 | $1.875 through 2026-12-31; $3.75 from 2027-01-01 | Active; introductory rate expires 2026-12-31 |
+| `gemini-4-hydrogen` | $1.50 | $7.50 | $0.075 | $0.75 | $3.75 | Active |
+| `gemini-4-neon` | $3.00 | $15.00 | $0.15 | $1.50 | $7.50 | Active |
+| `gemini-4-carbon` | $4.00 | $20.00 | $0.20 | $2.00 | $10.00 | Active |
+
+Rates are USD per 1 million tokens for the paid Standard tier of the Gemini Developer API. Do not substitute Vertex AI / Model Garden prices. Gemini 3.8 Flash has a published introductory price through 31 December 2026; its standard prices double on 1 January 2027. Update the executable catalogue before using it on or after that date.
+
+Google documents that Gemini 3 and later supported models receive stacked cached-input and Batch discounts. The engine applies the cached-input rate to the estimated cache-hit share and then applies the Batch modifier to the batch-eligible share, so both modifiers affect eligible cached input. The workload form's cache-hit share is an estimate; this implementation does not add explicit context-cache storage charges, grounding/search request charges, modality-specific audio pricing, or long-context tier pricing. Prices above are text-token planning rates; audio and image workloads can have different billing dimensions.
+
+Gemini 3.1 Pro Preview is not enabled: its input, output, and cache prices vary for prompts above 200K tokens, a threshold the current workload schema does not yet model. Quality tiers are provisional product heuristics, not provider benchmarks. Pricing checked 18 December 2026.
+
 ## Other providers — research references, not yet enabled
 
-These sources are recorded for future catalogue expansion. They are intentionally not selectable in the app yet because provider-specific cache writes, cache storage/TTL, long-context, modality, regional pricing, and eligibility rules need additional explicit pricing dimensions and tests. The current engine supports standard input/output, cached-input, cache-write TTLs, and Batch input/output rates, but does not yet model every provider's full pricing structure.
+These sources are recorded for future catalogue expansion. DeepSeek and Together remain disabled until their provider-specific cache writes, cache storage/TTL, long-context, modality, regional pricing, and eligibility rules are represented and tested. The Google Gemini Developer API is implemented separately above; Google Cloud Vertex AI / Model Garden remains a distinct billing surface and is not used for these Gemini Developer API rates.
 
-- Google Gemini API pricing: https://ai.google.dev/gemini-api/docs/pricing
-- Google Cloud Vertex / Model Garden pricing (a different billing surface from the Gemini Developer API): https://cloud.google.com/model-garden/pricing
+- Google Cloud Vertex / Model Garden pricing (not used by the Gemini Developer API catalogue): https://cloud.google.com/model-garden/pricing
 - Mistral API pricing: https://docs.mistral.ai/inference/pricing
 - Mistral Batch processing: https://docs.mistral.ai/inference/batch-processing
 - DeepSeek API platform: https://www.deepseek.com/en/platform/
@@ -79,7 +100,7 @@ Do not mix Gemini Developer API prices with Vertex AI prices. Do not treat cache
 ## Implemented optimization pricing
 
 - Cached input: the engine uses the selected model's listed cached-input rate. The user-entered cache-hit share is an estimate, not a guarantee that the provider will report that many cached tokens. Actual eligibility depends on stable repeated prefixes, minimum prefix length, cache lifetime, and request behavior.
-- Batch: the engine uses the selected model's listed Batch API input/output rates only when both are present. Batch eligibility is an estimate and assumes the workload can tolerate asynchronous completion within the Batch API window.
+- Batch: the engine uses the selected model's listed Batch API input/output rates only when both are present. Batch eligibility is an estimate and assumes the workload can tolerate asynchronous completion within the Batch API window. For providers marked as stacking cache and Batch discounts (Anthropic and Google Gemini), Batch is applied after cache pricing.
 - Double-counting protection: batch-eligible requests are priced in the batch bucket; cache savings apply only to the non-batch request share. For Anthropic, Batch modifiers stack with prompt-cache pricing; read and write shares remain mutually exclusive input-token buckets.
 - Model lifecycle: deprecated models may be priced as the current baseline, but are excluded from recommendation candidates. If the active recommendation increases model cost, the UI reports the net cost increase rather than labelling it savings.
 - Meterline committed capacity: the 20% figure is retained only as the assignment's hypothetical Meterline contract scenario. It is not an OpenAI discount or provider-published rate, and is applied separately after provider-specific savings.
