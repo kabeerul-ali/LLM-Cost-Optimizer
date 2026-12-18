@@ -344,4 +344,30 @@ describe("optimizeWorkloads", () => {
     expect(result.optimizedMonthlyCost).toBeCloseTo(0.753);
     expect(result.notes.join(" ")).toContain("No complete batch input/output rate pair");
   });
+  it("applies Together AI cached-input pricing without inventing Batch discounts", () => {
+    const model: ModelOption = {
+      provider: "Together",
+      id: "MiniMaxAI/MiniMax-M3.1-Flash",
+      label: "MiniMax M3.1 Flash (Together)",
+      qualityTier: "economy",
+      pricing: { inputPerMillion: 0.15, outputPerMillion: 0.6, cachedInputPerMillion: 0.015 },
+    };
+    const input: Workload = {
+      ...workload,
+      provider: "Together",
+      model: "MiniMaxAI/MiniMax-M3.1-Flash",
+      qualityRequirement: "lowest-cost",
+      requestsPerMonth: 1_000,
+      inputTokensPerRequest: 1_000,
+      outputTokensPerRequest: 500,
+      repeatedPrefixPercent: 50,
+      batchEligiblePercent: 100,
+    };
+    const result = optimizeWorkloads([input], [model], { committedCapacityDiscountPercent: 0 }).workloads[0];
+    expect(result.currentMonthlyCost).toBeCloseTo(0.45);
+    expect(result.cacheSavings).toBeCloseTo(0.0675);
+    expect(result.batchSavings).toBe(0);
+    expect(result.optimizedMonthlyCost).toBeCloseTo(0.3825);
+    expect(result.notes.join(" ")).toContain("No complete batch input/output rate pair");
+  });
 });
