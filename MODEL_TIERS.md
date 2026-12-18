@@ -13,11 +13,15 @@ The optimizer uses three quality labels: `economy`, `balanced`, and `frontier`. 
 | OpenAI | GPT-4o mini | Balanced | Deprecated | No — baseline only |
 | OpenAI | GPT-4o | Frontier | Deprecated | No — baseline only |
 | Mistral | Mistral Small 4 | Balanced | Active | Yes |
-| Mistral | Mistral Large 4 | Frontier | Active | Yes |\n| Groq | GPT-OSS 20B | Balanced | Active | Yes |\n| Groq | GPT-OSS 120B | Frontier | Active | Yes |
+| Mistral | Mistral Large 4 | Frontier | Active | Yes |
+| Groq | GPT-OSS 20B | Balanced | Active | Yes |
+| Groq | GPT-OSS 120B | Frontier | Active | Yes |
+| Anthropic | Claude Sonnet 5.5 | Balanced | Active | Yes |
+| Anthropic | Claude Opus 5.5 | Frontier | Active | Yes |
 
 The engine retains deprecated models in the catalogue so users can calculate the cost of an existing deployment. It excludes every model marked `deprecated` from recommendation candidates. A deprecated current model therefore receives an active-model alternative when one satisfies the selected minimum quality tier; if no active model meets the requirement, the optimizer returns a clear no-eligible-model error rather than recommending a deprecated model.
 
-The current model recommendation is selected from the same provider only. The executable catalogue currently supports OpenAI, Mistral, and Groq; other provider entries remain disabled until their billing dimensions are represented and tested. The engine chooses the lowest estimated standard token cost among active models that meet the selected minimum tier. Cache and Batch savings are then calculated from the selected model's supported rates. The Meterline committed-capacity scenario is applied separately.
+The current model recommendation is selected from the same provider only. The executable catalogue currently supports OpenAI, Mistral, Groq, and Anthropic; other provider entries remain disabled until their billing dimensions are represented and tested. The engine chooses the lowest estimated standard token cost among active models that meet the selected minimum tier. Cache-read, cache-write TTL, and Batch costs are calculated from the selected model's supported rates. For Anthropic, Batch discounts stack with cache pricing. The Meterline committed-capacity scenario is applied separately.
 
 ## Quality and task-fit limitations
 
