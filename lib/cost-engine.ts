@@ -6,6 +6,8 @@ export type TokenPricing = {
   cacheWrite1hPerMillion?: number;
   batchInputPerMillion?: number;
   batchOutputPerMillion?: number;
+  /** Provider documents Batch discounts as an additional modifier on cached input. */
+  batchStacksWithCache?: boolean;
 };
 
 export type TaskType = "chat" | "classification" | "summarization" | "code" | "rag" | "agent";
@@ -172,7 +174,11 @@ export function calculateWorkloadCost(
  * pricing. This keeps current spend and optimized spend on the same billing basis.
  */
 export function calculateProviderWorkloadCost(workload: Workload, pricing: TokenPricing): WorkloadCost {
-  if (pricing.cacheWrite5mPerMillion === undefined && pricing.cacheWrite1hPerMillion === undefined) {
+  if (
+    !pricing.batchStacksWithCache &&
+    pricing.cacheWrite5mPerMillion === undefined &&
+    pricing.cacheWrite1hPerMillion === undefined
+  ) {
     return calculateWorkloadCost(workload, pricing);
   }
   assertPricing(pricing);
@@ -210,8 +216,9 @@ export function calculateProviderWorkloadCost(workload: Workload, pricing: Token
 
 /**
  * Applies provider-specific cache and Batch pricing. Legacy catalogues retain
- * their non-overlapping cache/Batch assumption; Anthropic cache modifiers stack
- * with Batch pricing. Meterline capacity is a separate scenario.
+ * their non-overlapping cache/Batch assumption; providers explicitly marked
+ * batchStacksWithCache apply Batch after cached-input pricing. Meterline capacity
+ * is a separate scenario.
  */
 export function optimizeWorkloads(
   workloads: Workload[],
@@ -271,9 +278,13 @@ export function optimizeWorkloads(
     let cacheSavings = 0;
     let batchSavings = 0;
 
-    if (pricing.cacheWrite5mPerMillion !== undefined || pricing.cacheWrite1hPerMillion !== undefined) {
-      // Cache reads and writes occupy distinct input-token shares. Anthropic's
-      // Batch modifier stacks with prompt-cache pricing, so apply it afterward.
+    if (
+      pricing.cacheWrite5mPerMillion !== undefined ||
+      pricing.cacheWrite1hPerMillion !== undefined ||
+      pricing.batchStacksWithCache === true
+    ) {
+      // Cache reads and writes occupy distinct input-token shares. For providers
+      // that document stacking, apply the Batch modifier after cache pricing.
       const readShare = workload.repeatedPrefixPercent / 100;
       const writeShare = (workload.cacheWritePercent ?? 0) / 100;
       const uncachedShare = Math.max(0, 1 - readShare - writeShare);
@@ -304,8 +315,9 @@ export function optimizeWorkloads(
       if (currentModel.lifecycle === "deprecated") notes.push("The current model is deprecated. The recommendation is selected only from active catalogue models.");
       if (selected.model.id !== currentModel.id) notes.push(`Model option changed from ${currentModel.label} to ${selected.model.label}.`);
       else notes.push("Current model is the lowest-cost active option in the supplied catalogue.");
-      if (cacheSavings > 0) notes.push("Prompt-cache read savings are offset by estimated cache-write charges using the selected TTL.");
-      else if (cacheSavings < 0) notes.push("Estimated cache-write charges exceed cache-read savings for the selected TTL; prompt caching increases this scenario's cost.");
+      if (writeShare > 0 && cacheSavings > 0) notes.push("Prompt-cache read savings are offset by estimated cache-write charges using the selected TTL.");
+      else if (writeShare > 0 && cacheSavings < 0) notes.push("Estimated cache-write charges exceed cache-read savings for the selected TTL; prompt caching increases this scenario's cost.");
+      else if (cacheSavings > 0) notes.push("Cached-input savings use this provider's documented cached-token rate.");
       if (batchSavings > 0) notes.push("Batch discount is applied after prompt-cache pricing, consistent with the provider's stacking rules.");
       if (committedCapacitySavings > 0) notes.push("Meterline committed-capacity discount is a separate hypothetical assignment scenario, not a provider discount.");
 
