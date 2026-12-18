@@ -109,4 +109,24 @@ describe("verified model catalogue", () => {
     });
   });
 
+
+  it("includes DeepSeek models with peak-hour pricing and cache-hit rates", () => {
+    const deepseek = MODEL_OPTIONS.filter((model) => model.provider === "DeepSeek");
+    expect(deepseek.map((model) => model.id)).toEqual([
+      "deepseek-flash",
+      "deepseek-v4-pro",
+    ]);
+    expect(deepseek[0].pricing).toEqual({
+      inputPerMillion: 0.3,
+      outputPerMillion: 1.2,
+      cachedInputPerMillion: 0.006,
+    });
+    expect(deepseek[1].pricing).toEqual({
+      inputPerMillion: 1.32,
+      outputPerMillion: 3.96,
+      cachedInputPerMillion: 0.044,
+    });
+    expect(deepseek.every((model) => model.pricingNote?.includes("peak-hour rates"))).toBe(true);
+    expect(deepseek.every((model) => model.pricing.batchInputPerMillion === undefined)).toBe(true);
+  });
 });
