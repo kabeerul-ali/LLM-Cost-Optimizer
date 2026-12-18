@@ -8,14 +8,21 @@ The optimizer uses three quality labels: `economy`, `balanced`, and `frontier`. 
 
 | Provider | Model | Tier | API lifecycle | Recommendation eligibility |
 |---|---|---|---|---|
+| OpenAI | GPT-6 Luna | Economy | Active | Yes |
+| OpenAI | GPT-6.2 Sol | Balanced | Active | Yes |
+| OpenAI | GPT-6.3 Astra | Frontier | Active | Yes |
 | OpenAI | GPT-5.4 mini | Balanced | Active | Yes |
 | OpenAI | GPT-5.4 | Frontier | Active | Yes |
 | OpenAI | GPT-4o mini | Balanced | Deprecated | No — baseline only |
 | OpenAI | GPT-4o | Frontier | Deprecated | No — baseline only |
+| Mistral | Ministral 3 3B | Economy | Active | Yes |
+| Mistral | Ministral 3 8B | Balanced | Active | Yes |
+| Mistral | Ministral 3 14B | Balanced | Active | Yes |
 | Mistral | Mistral Small 4 | Balanced | Active | Yes |
 | Mistral | Mistral Large 4 | Frontier | Active | Yes |
 | Groq | GPT-OSS 20B | Balanced | Active | Yes |
 | Groq | GPT-OSS 120B | Frontier | Active | Yes |
+| Anthropic | Claude Haiku 5.5 | Economy | Active | Yes |
 | Anthropic | Claude Sonnet 5.5 | Balanced | Active | Yes |
 | Anthropic | Claude Opus 5.5 | Frontier | Active | Yes |
 | Google Gemini API | Gemini 3.5 Flash-Lite | Economy | Active | Yes |
@@ -63,3 +70,22 @@ The selected catalogue includes MiniMax M3.1 Flash, GLM-5.3 Flash, and Kimi K3.1
 ## DeepSeek API
 
 The catalogue includes `deepseek-flash` (served by DeepSeek-V4.1-Flash-1214) and `deepseek-v4-pro` (DeepSeek-V4-Pro-0813). DeepSeek has peak/off-peak pricing, so the estimator uses peak rates conservatively; off-peak rates are 50% lower. The current workload model does not capture request-time distribution. Context caching is automatic and best-effort; users provide an estimated cache-hit share. No Batch discount is modelled because the current published token-price table does not list Batch rates for these models.
+
+
+## Additional current-model sources (checked 19 December 2026)
+
+| Provider | Model | Placement rationale | Official source |
+|---|---|---|---|
+| OpenAI | GPT-6.3 Astra | Provider-designated flagship; frontier planning tier | https://developers.openai.com/api/docs/models |
+| OpenAI | GPT-6.2 Sol | Provider-designated everyday balance model; balanced planning tier | https://developers.openai.com/api/docs/models |
+| OpenAI | GPT-6 Luna | Provider-designated cost-sensitive high-volume model; economy planning tier | https://developers.openai.com/api/docs/models |
+| Anthropic | Claude Haiku 5.5 | Provider describes classification, extraction, and routing use; economy planning tier | https://platform.claude.com/docs/en/models/haiku-5-5/overview |
+| Mistral | Ministral 3 3B | Smallest model in the family; economy planning tier | https://docs.mistral.ai/models/ministral-3-3b-25-12 |
+| Mistral | Ministral 3 8B | Mid-size model in the family; balanced planning tier | https://docs.mistral.ai/models/ministral-3-8b-25-12 |
+| Mistral | Ministral 3 14B | Largest Ministral variant; balanced planning tier, not a claim that it matches Mistral Large | https://docs.mistral.ai/models/ministral-3-14b-25-12 |
+
+## Assignment coverage gaps that must remain visible
+
+- DeepSeek's official API pricing page currently exposes two priced API model IDs: `deepseek-flash` and `deepseek-v4-pro`. Its 14 December 2026 changelog says earlier Flash variants were retired and routed to the current Flash model. The catalogue intentionally does not invent a third model or duplicate thinking modes as separate model IDs. Therefore the strict three-model-per-DeepSeek requirement is not yet met: https://api-docs.deepseek.com/quick_start/pricing/ and https://api-docs.deepseek.com/updates/
+- Groq's production catalogue publicly prices GPT-OSS 20B and 120B. Llama 3.1 8B and Llama 3.3 70B are listed as enterprise/contact-sales, so they cannot be included in a transparent per-token cost engine without a public rate. Together AI is the hosted open-weight provider with three selected priced models in this project: https://console.groq.com/docs/models
+- Tier labels remain heuristics. Official model pages establish identity, intended use, and pricing; they do not prove equivalent quality on this user's workload. Representative task benchmarks are still required before a production migration recommendation.
