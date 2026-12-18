@@ -1,6 +1,6 @@
 # Model tiers and selection policy
 
-Last reviewed: 18 December 2026.
+Last reviewed: 19 December 2026.
 
 The optimizer uses three quality labels: `economy`, `balanced`, and `frontier`. These are product heuristics, not provider-certified quality rankings or benchmark results.
 
@@ -47,6 +47,22 @@ The current model recommendation is selected from the same provider only. The ex
 - Task type now controls a conservative routing scenario, but the split is a transparent assumption rather than a measured benchmark result.
 - A model tier does not guarantee that the model meets a workload's quality, latency, tool-use, or reliability requirements. Run representative evaluations before switching production traffic.
 - If an active recommendation costs more than the current deprecated baseline, the UI reports a net monthly cost increase rather than presenting it as savings.
+
+
+## Task-type quality-tier matrix
+
+The assignment asks for tiers by task type. The matrix below is a starting hypothesis based on provider model documentation, model size/capability positioning, and intended use descriptions. It is not a claim of measured equivalence. The optimizer currently uses the user's minimum quality tier to select candidates, then uses the task-specific routing split documented below. Treat the model examples as candidates to benchmark, not automatic production replacements.
+
+| Task type | Economy candidates | Balanced candidates | Frontier candidates | Reasoning and evidence |
+|---|---|---|---|---|
+| Chat / support | GPT-6 Luna, Claude Haiku 5.5, Gemini 3.5 Flash-Lite, Ministral 3 3B | GPT-6.2 Sol, Claude Sonnet 5.5, Gemini 3.8 Flash, Mistral Small 4 | GPT-6.3 Astra, Claude Opus 5.5, Gemini 4 Neon | Smaller models are candidates for repetitive/simple turns; complex multi-turn context and tool use need evaluation. [OpenAI](https://developers.openai.com/api/docs/models) · [Anthropic](https://platform.claude.com/docs/en/models/haiku-5-5/overview) · [Gemini](https://ai.google.dev/gemini-api/docs/models) · [Mistral](https://docs.mistral.ai/models) |
+| Classification / extraction | GPT-6 Luna, Claude Haiku 5.5, Gemini 3.5 Flash-Lite, DeepSeek V4.1 Flash, Ministral 3 3B | GPT-6.2 Sol, Claude Sonnet 5.5, Gemini 3.8 Flash, GLM-5.3 Flash | GPT-6.3 Astra, Claude Opus 5.5, Gemini 4 Neon | Structured output and latency-sensitive positioning make small models good candidates; schema accuracy and recall must be measured on the user's labels. [Haiku](https://platform.claude.com/docs/en/models/haiku-5-5/overview) · [DeepSeek](https://api-docs.deepseek.com/quick_start/pricing/) |
+| Summarisation | GPT-6 Luna, Claude Haiku 5.5, Gemini 3.5 Flash-Lite, Ministral 3 3B | GPT-6.2 Sol, Claude Sonnet 5.5, Gemini 3.8 Flash, Mistral Small 4 | GPT-6.3 Astra, Claude Opus 5.5, Gemini 4 Carbon | Short/simple summaries may fit economy models; long documents, nuanced synthesis, and strict factuality require benchmarked balanced/frontier candidates. [Anthropic](https://platform.claude.com/docs/en/models/haiku-5-5/overview) · [Mistral](https://docs.mistral.ai/models) |
+| Code generation | GPT-6 Luna, DeepSeek V4.1 Flash, Ministral 3 3B | GPT-6.2 Sol, Claude Sonnet 5.5, GLM-5.3 Flash | GPT-6.3 Astra, Claude Opus 5.5, Kimi K3.1 Pro | Small models may handle snippets and boilerplate; run unit tests, repository-level tasks, and human review before accepting lower tiers. [DeepSeek changelog](https://api-docs.deepseek.com/updates/) · [Groq GPT-OSS 120B](https://console.groq.com/docs/model/openai/gpt-oss-120b) |
+| RAG / Q&A | GPT-6 Luna, DeepSeek V4.1 Flash, MiniMax M3.1 Flash | GPT-6.2 Sol, Claude Sonnet 5.5, Gemini 3.8 Flash, GLM-5.3 Flash | GPT-6.3 Astra, Claude Opus 5.5, Kimi K3.1 Pro | Retrieval quality depends on retrieval/chunking as well as generation; measure groundedness, citation accuracy, and abstention. [Together AI](https://www.together.ai/pricing) · [Gemini](https://ai.google.dev/gemini-api/docs/models) |
+| Agentic / multi-step | GPT-6 Luna, DeepSeek V4.1 Flash (simple substeps only) | GPT-6.2 Sol, Claude Sonnet 5.5, Kimi K3.1 Pro | GPT-6.3 Astra, Claude Opus 5.5, Gemini 4 Carbon | Tool selection, recovery, and long-horizon reliability are more important than single-turn scores; route only a small easy-task fraction. [DeepSeek changelog](https://api-docs.deepseek.com/updates/) · [Anthropic](https://platform.claude.com/docs/en/models/opus-5-5/overview) |
+
+The task matrix is intentionally conservative but still heuristic. Before promoting a placement, replay a representative set of the user's prompts on each candidate and measure task success, schema/grounding accuracy, latency, and total token cost. A model can be in a different tier for a different task; this table is a starting point, not a universal ranking.
 
 ## Maintenance
 
