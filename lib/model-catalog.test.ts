@@ -36,11 +36,11 @@ describe("verified model catalogue", () => {
       "ministral-14b-2512",
       "mistral-large-4-0",
     ]);
-    expect(mistral[0].pricing).toEqual({
+    expect(mistral.find((model) => model.id === "mistral-small-2603")?.pricing).toEqual({
       inputPerMillion: 0.15,
       outputPerMillion: 0.6,
     });
-    expect(mistral[1].pricing).toEqual({
+    expect(mistral.find((model) => model.id === "mistral-large-4-0")?.pricing).toEqual({
       inputPerMillion: 0.7,
       outputPerMillion: 2.1,
       cachedInputPerMillion: 0.07,
@@ -50,15 +50,20 @@ describe("verified model catalogue", () => {
   it("includes Anthropic models with cache read, write TTL, and Batch prices", () => {
     const claude = MODEL_OPTIONS.filter((model) => model.provider === "Anthropic");
     expect(claude.map((model) => model.id)).toEqual(["claude-sonnet-5-5", "claude-haiku-5-5", "claude-opus-5-5"]);
-    expect(claude[0].pricing).toEqual({
+    expect(claude.find((model) => model.id === "claude-sonnet-5-5")?.pricing).toEqual({
       inputPerMillion: 2, outputPerMillion: 10, cachedInputPerMillion: 0.1,
       cacheWrite5mPerMillion: 2.5, cacheWrite1hPerMillion: 4,
       batchInputPerMillion: 1, batchOutputPerMillion: 5,
     });
-    expect(claude[1].pricing).toEqual({
+    expect(claude.find((model) => model.id === "claude-opus-5-5")?.pricing).toEqual({
       inputPerMillion: 4, outputPerMillion: 20, cachedInputPerMillion: 0.2,
       cacheWrite5mPerMillion: 5, cacheWrite1hPerMillion: 8,
       batchInputPerMillion: 2, batchOutputPerMillion: 10,
+    });
+    expect(claude.find((model) => model.id === "claude-haiku-5-5")?.pricing).toMatchObject({
+      inputPerMillion: 0.5, outputPerMillion: 2.5, cachedInputPerMillion: 0.05,
+      cacheWrite5mPerMillion: 0.625, cacheWrite1hPerMillion: 1,
+      batchInputPerMillion: 0.25, batchOutputPerMillion: 1.25,
     });
   });
 
