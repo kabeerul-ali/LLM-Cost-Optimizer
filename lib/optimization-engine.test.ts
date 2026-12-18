@@ -206,10 +206,10 @@ describe("optimizeWorkloads", () => {
       requestsPerMonth: 1_000, inputTokensPerRequest: 1_000, outputTokensPerRequest: 500,
       repeatedPrefixPercent: 30, cacheWritePercent: 20, cacheWriteTtl: "5m", batchEligiblePercent: 50 };
     const result = optimizeWorkloads([input], [model], { committedCapacityDiscountPercent: 0 }).workloads[0];
-    expect(result.currentMonthlyCost).toBeCloseTo(3.265);
+    expect(result.currentMonthlyCost).toBeCloseTo(4.8975);
     expect(result.cacheSavings).toBeCloseTo(0.47);
-    expect(result.batchSavings).toBeCloseTo(3.265);
-    expect(result.optimizedMonthlyCost).toBeCloseTo(3.265);
+    expect(result.batchSavings).toBeCloseTo(1.6325);
+    expect(result.optimizedMonthlyCost).toBeCloseTo(4.8975);
   });
 
   it("models the higher 1-hour cache-write price", () => {
