@@ -23,10 +23,10 @@ The current Vitest suite is organized into these files:
 
 ## Assignment coverage checklist
 - [x] At least five cost-engine test cases exist in `lib/cost-engine.test.ts`.
-- [ ] Add a dedicated optimization-engine assertion proving model downgrade, caching, Batch, routing, and committed capacity are never double-counted.
-- [x] At least two AI extraction/schema validation cases exist in `lib/gemini-intake.test.ts`.
-- [ ] Add route-level tests for Gemini timeout, invalid provider JSON, Bedrock fallback, budget exhaustion, and manual fallback response.
-- [ ] Add lead API integration tests for duplicate submissions, database failure, email failure, and rate limiting.
+- [x] Dedicated cost-engine assertions cover cache/Batch non-overlap, routing exclusions, frontier quality gating, model ranking, and committed-capacity order.
+- [x] AI extraction tests validate the required `inferredFields` marker and malformed/defaulted output in `lib/gemini-intake.test.ts`.
+- [ ] Add route-level integration tests for Gemini timeout, invalid provider JSON, Bedrock fallback, budget exhaustion, and manual fallback response.
+- [ ] Add lead API integration tests for duplicate submissions, database failure, email failure, and rate limiting. Schema tests cover optional role/spend-band and call/price-alert preferences.
 - [ ] Add report-route tests for unknown/invalid IDs and public privacy fields.
 
 Do not treat a listed test as passing until `npm test` has been run against the current branch and the result recorded. This file describes the test suite and explicitly records remaining coverage work.
