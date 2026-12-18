@@ -149,3 +149,42 @@ These are planning estimates. The application does not observe real usage-level 
 3. Record the checked date and source URL for every model.
 4. Add a test for each price and provider/model pairing, including deprecated-model exclusion, cache/batch overlap, and missing rate dimensions.
 5. Recheck pricing and deprecations before each release; provider prices can change.
+
+
+## Current model catalogue additions — checked 19 December 2026
+
+### OpenAI GPT-6 family
+Official model and pricing pages:
+- Models: https://developers.openai.com/api/docs/models
+- Pricing: https://developers.openai.com/api/docs/pricing
+
+| API model ID | Input / MTok | Output / MTok | Cached input / MTok | Batch input / MTok | Batch output / MTok |
+|---|---:|---:|---:|---:|---:|
+| `gpt-6.3-astra` | $8.00 | $40.00 | $0.40 | $4.00 | $20.00 |
+| `gpt-6.2-sol` | $2.00 | $10.00 | $0.10 | $1.00 | $5.00 |
+| `gpt-6-luna` | $0.10 | $0.50 | $0.01 | $0.05 | $0.25 |
+
+The catalogue uses standard short-context rates from the official pricing table. Long-context tier rates, fast/ultrafast processing, and 30-minute/12-hour cache-write rates are not modeled. Do not apply these estimates to long-context requests above the published threshold without extending the workload schema.
+
+### Anthropic Claude Haiku 5.5
+Official references:
+- Model and price: https://platform.claude.com/docs/en/models/haiku-5-5/overview
+- Prompt caching: https://platform.claude.com/docs/en/build-with-claude/prompt-caching
+- Batch processing: https://platform.claude.com/docs/en/build-with-claude/batch-processing
+
+The catalogue uses the conservative over-100,000-token prompt tier so it does not understate cost for long prompts: input $0.50, output $2.50, 5-minute cache write $0.625, 1-hour cache write $1.00, cache read $0.05, Batch input $0.25, Batch output $1.25 per MTok. Shorter prompts cost less. The current form does not model the 100,000-token pricing boundary, so this conservative price is intentionally an upper estimate for shorter prompts.
+
+### Mistral Ministral 3 family
+Official references:
+- Pricing: https://docs.mistral.ai/inference/pricing
+- Ministral 3 3B: https://docs.mistral.ai/models/ministral-3-3b-25-12
+- Ministral 3 8B: https://docs.mistral.ai/models/ministral-3-8b-25-12
+- Ministral 3 14B: https://docs.mistral.ai/models/ministral-3-14b-25-12
+
+| API model ID | Input / MTok | Output / MTok | Cached input / MTok |
+|---|---:|---:|---:|
+| `ministral-3b-2512` | $0.10 | $0.10 | $0.01 |
+| `ministral-8b-2512` | $0.15 | $0.15 | $0.015 |
+| `ministral-14b-2512` | $0.20 | $0.20 | $0.02 |
+
+No Batch discount is included for these entries until an exact discounted token rate is represented in the catalogue.
