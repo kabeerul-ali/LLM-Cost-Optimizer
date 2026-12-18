@@ -269,10 +269,11 @@ const TASK_ROUTING_SHARE: Record<TaskType, number> = {
   chat: 0.2, classification: 0.5, summarization: 0.35, code: 0.1, rag: 0.15, agent: 0.05,
 };
 
-function estimateRoutingSavings(workload: Workload, selectedPricing: TokenPricing, providerModels: ModelOption[]): number {
+function estimateRoutingSavings(workload: Workload, selectedModel: ModelOption, providerModels: ModelOption[]): number {
   const smallModel = providerModels.find((model) => model.lifecycle !== "deprecated" && model.qualityTier === "economy");
-  if (!smallModel || smallModel.id === workload.model) return 0;
+  if (!smallModel || smallModel.id === selectedModel.id || workload.qualityRequirement === "frontier") return 0;
   const routeShare = TASK_ROUTING_SHARE[workload.taskType] ?? 0;
+  const selectedPricing = selectedModel.pricing;
   const batchShare = selectedPricing.batchInputPerMillion !== undefined && selectedPricing.batchOutputPerMillion !== undefined ? workload.batchEligiblePercent / 100 : 0;
   const excludedCacheShare = Math.min(1, workload.repeatedPrefixPercent / 100 + (workload.cacheWritePercent ?? 0) / 100);
   const eligibleShare = routeShare * (1 - batchShare) * (1 - excludedCacheShare);
@@ -330,7 +331,7 @@ export function optimizeWorkloads(
       .map((model) => ({
         model,
         cost: calculateWorkloadCost({ ...workload, model: model.id }, model.pricing),
-        scenarioCost: estimateCandidateScenarioCost({ ...workload, model: model.id }, model.pricing),
+        scenarioCost: estimateCandidateScenarioCost({ ...workload, model: model.id }, model.pricing) - estimateRoutingSavings(workload, model, providerModels),
       }))
       .sort((a, b) => a.scenarioCost - b.scenarioCost);
     const selected = candidates[0];
@@ -347,7 +348,7 @@ export function optimizeWorkloads(
 
     let cacheSavings = 0;
     let batchSavings = 0;
-    const routingSavings = estimateRoutingSavings(workload, pricing, providerModels);
+    const routingSavings = estimateRoutingSavings(workload, selected.model, providerModels);
 
     if (
       pricing.cacheWrite5mPerMillion !== undefined ||
@@ -390,7 +391,7 @@ export function optimizeWorkloads(
       else if (writeShare > 0 && cacheSavings < 0) notes.push("Estimated cache-write charges exceed cache-read savings for the selected TTL; prompt caching increases this scenario's cost.");
       else if (cacheSavings > 0) notes.push("Cached-input savings use this provider's documented cached-token rate.");
       if (batchSavings > 0) notes.push("Batch discount is applied after prompt-cache pricing, consistent with provider stacking rules.");
-      if (routingSavings > 0) notes.push("Task-aware routing assumes a fixed easy-request share is served by the same provider economy model. It excludes cache and Batch shares and requires workload-specific quality validation.");
+      if (routingSavings > 0) notes.push("Task-aware routing assumes " + (TASK_ROUTING_SHARE[workload.taskType] * 100).toFixed(0) + "% of easy " + workload.taskType + " requests use the same provider economy model. It excludes cache and Batch shares and requires workload-specific quality validation.");
       if (committedCapacitySavings > 0) notes.push("Meterline committed-capacity discount is a separate hypothetical assignment scenario, not a provider discount.");
 
       return {
@@ -456,7 +457,7 @@ export function optimizeWorkloads(
       notes.push("No complete batch input/output rate pair is listed for this model, so no batch savings are estimated.");
     }
     if (routingSavings > 0) {
-      notes.push("Task-aware routing assumes a fixed easy-request share is served by the same provider economy model. It excludes cache and Batch shares and requires workload-specific quality validation.");
+      notes.push("Task-aware routing assumes " + (TASK_ROUTING_SHARE[workload.taskType] * 100).toFixed(0) + "% of easy " + workload.taskType + " requests use the same provider economy model. It excludes cache and Batch shares and requires workload-specific quality validation.");
     }
     if (committedCapacitySavings > 0) {
       notes.push("Meterline committed-capacity discount is a separate hypothetical assignment scenario, not a provider discount.");
