@@ -47,7 +47,7 @@ Manual workload entry does not require API keys. AI intake uses Gemini when `GEM
 
 ## Important pricing note
 
-The executable catalogue includes OpenAI GPT-5.4 mini and GPT-5.4 as active recommendation candidates, plus GPT-4o and GPT-4o mini as deprecated baseline-only models. Standard input/output, cached-input, and supported Batch API rates are stored per model. Cache-read and cache-write shares are user estimates. Anthropic prompt-cache TTL charges and Batch modifiers are calculated separately and stacked as documented. The 20% Meterline committed-capacity discount is a separate hypothetical assignment scenario, not an OpenAI price. See [PRICING_SOURCES.md](./PRICING_SOURCES.md) for sources, caveats, and checked dates.
+The executable catalogue includes OpenAI, Anthropic Claude API, Google Gemini Developer API, Mistral, and Groq models. Standard input/output, cached-input, and supported Batch API rates are stored per model. Cache-read and cache-write shares are user estimates. Anthropic and Google Gemini Batch modifiers are applied after cache pricing where their documentation says the discounts stack. Gemini 3.8 Flash has introductory pricing through 31 December 2026 and higher standard rates from 1 January 2027. The 20% Meterline committed-capacity discount is a separate hypothetical assignment scenario, not a provider price. See [PRICING_SOURCES.md](./PRICING_SOURCES.md) for sources, caveats, and checked dates.
 
 
 ## Provider catalogue safety
@@ -57,7 +57,7 @@ The optimization engine now matches models by both provider and model ID. A mode
 
 ## Pricing data status (18 December 2026)
 
-The executable catalogue currently contains four OpenAI models, two Mistral models, two Groq-hosted GPT-OSS models, and two Anthropic Claude API models. GPT-5.4 mini and GPT-5.4, Mistral Small 4, Mistral Large 4, Groq GPT-OSS 20B, Groq GPT-OSS 120B, Claude Sonnet 5.5, and Claude Opus 5.5 are active recommendation candidates; GPT-4o and GPT-4o mini are deprecated and retained only for existing-workload baseline calculations. Gemini, DeepSeek, and Together remain disabled until their exact API identifiers, pricing dimensions, cache-write/storage terms, batch eligibility, and lifecycle status are represented and tested. See [PRICING_SOURCES.md](./PRICING_SOURCES.md) and [MODEL_TIERS.md](./MODEL_TIERS.md).
+The executable catalogue currently contains four OpenAI models, five Google Gemini Developer API models, two Mistral models, two Groq-hosted GPT-OSS models, and two Anthropic Claude API models. Gemini 3.5 Flash-Lite, Gemini 3.8 Flash, Gemini 4 Hydrogen, Gemini 4 Neon, and Gemini 4 Carbon are active recommendation candidates. GPT-5.4 mini and GPT-5.4, Mistral Small 4, Mistral Large 4, Groq GPT-OSS 20B, Groq GPT-OSS 120B, Claude Sonnet 5.5, and Claude Opus 5.5 are also active; GPT-4o and GPT-4o mini remain baseline-only. Gemini 3.1 Pro Preview, DeepSeek, and Together remain disabled until their required pricing dimensions are represented and tested. See [PRICING_SOURCES.md](./PRICING_SOURCES.md) and [MODEL_TIERS.md](./MODEL_TIERS.md).
 
 
 ## Lead capture
