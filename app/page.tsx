@@ -44,6 +44,7 @@ export default function HomePage() {
   const [aiMessage, setAiMessage] = useState("");
   const [aiMessageIsError, setAiMessageIsError] = useState(false);
   const [aiReviewNotes, setAiReviewNotes] = useState<Record<string, string[]>>({});
+  const [aiInferredFields, setAiInferredFields] = useState<Record<string, string[]>>({});
   const [leadName, setLeadName] = useState("");
   const [leadEmail, setLeadEmail] = useState("");
   const [leadCompany, setLeadCompany] = useState("");
@@ -153,6 +154,7 @@ export default function HomePage() {
           cacheWriteTtl?: "5m" | "1h";
           batchEligiblePercent: number;
           reviewNotes: string[];
+          inferredFields: string[];
         }>;
         budget?: { remainingUsd: number };
       };
@@ -160,6 +162,7 @@ export default function HomePage() {
         throw new Error(payload.error ?? "Could not extract workloads. You can still use manual entry.");
       }
       const notesById: Record<string, string[]> = {};
+      const inferredById: Record<string, string[]> = {};
       const extracted = payload.workloads.map((item, index): Workload => {
         const id = `ai-workload-${Date.now()}-${index}`;
         const matchingModel = MODEL_OPTIONS.find(
@@ -171,6 +174,7 @@ export default function HomePage() {
         if (!matchingModel) notes.push("This provider/model is not in the verified pricing catalogue; cost calculations remain paused.");
         if (item.cacheWritePercent && item.provider !== "Anthropic") notes.push("Cache-write cost modeling is currently enabled only for Anthropic; cache-write share was reset to 0.");
         notesById[id] = [...new Set(notes)];
+        inferredById[id] = item.inferredFields;
         return {
           id,
           name: item.name,
@@ -189,6 +193,7 @@ export default function HomePage() {
       });
       setWorkloads(extracted);
       setAiReviewNotes(notesById);
+      setAiInferredFields(inferredById);
       setHasCalculated(false);
       setValidationMessage("");
       const providerLabel = payload.providerUsed === "claude-bedrock" ? "Claude on Amazon Bedrock (fallback)" : "Gemini";
@@ -381,6 +386,7 @@ export default function HomePage() {
                   <label>Output tokens / request<input type="number" min="0" value={workload.outputTokensPerRequest} onChange={(event) => updateWorkload(workload.id, { outputTokensPerRequest: Number(event.target.value) })} /></label>
                   <label>Task type<select value={workload.taskType} onChange={(event) => updateWorkload(workload.id, { taskType: event.target.value as Workload["taskType"] })}><option value="chat">Chat / support</option><option value="classification">Classification / extraction</option><option value="summarization">Summarization</option><option value="code">Code generation</option><option value="rag">RAG / Q&amp;A</option><option value="agent">Agentic / multi-step</option></select></label><label>Quality requirement<select value={workload.qualityRequirement} onChange={(event) => updateWorkload(workload.id, { qualityRequirement: event.target.value as Workload["qualityRequirement"] })}><option value="frontier">Must stay frontier</option><option value="balanced">Balanced quality/cost</option><option value="lowest-cost">Cheapest that works</option></select></label><label>Estimated cache-read share of input (%)<input type="number" min="0" max="100" step="1" aria-label="Estimated cache-read share percentage (0 to 100)" value={workload.repeatedPrefixPercent} onChange={(event) => updateWorkload(workload.id, { repeatedPrefixPercent: Math.min(100, Math.max(0, Number(event.target.value) || 0)) })} /></label>{workload.provider === "Anthropic" && <><label>Estimated cache-write share (%)<input type="number" min="0" max="100" step="1" aria-label="Estimated cache-write share percentage (0 to 100)" value={workload.cacheWritePercent ?? 0} onChange={(event) => updateWorkload(workload.id, { cacheWritePercent: Math.min(100, Math.max(0, Number(event.target.value) || 0)) })} /></label><label>Cache-write TTL<select value={workload.cacheWriteTtl ?? "5m"} onChange={(event) => updateWorkload(workload.id, { cacheWriteTtl: event.target.value as "5m" | "1h" })}><option value="5m">5 minutes (1.25× input)</option><option value="1h">1 hour (2× input)</option></select></label></>}<label>Batch eligible (%)<input type="number" min="0" max="100" step="1" aria-label="Batch eligible percentage (0 to 100)" value={workload.batchEligiblePercent} onChange={(event) => updateWorkload(workload.id, { batchEligiblePercent: Math.min(100, Math.max(0, Number(event.target.value) || 0)) })} /></label>
                 </div>
+                {aiInferredFields[workload.id]?.length ? <div className="ai-inferred-fields"><strong>AI-inferred or defaulted fields</strong><span>{aiInferredFields[workload.id].join(", ")}</span></div> : null}
                 {aiReviewNotes[workload.id]?.length ? <div className="ai-review-notes"><strong>Review these extracted details</strong><ul>{aiReviewNotes[workload.id].map((note, noteIndex) => <li key={noteIndex}>{note}</li>)}</ul></div> : null}
               </article>
             ))}
