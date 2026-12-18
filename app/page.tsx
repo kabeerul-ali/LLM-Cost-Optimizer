@@ -8,16 +8,9 @@ import {
   calculateWorkloadCost,
   formatUsd,
   optimizeWorkloads,
-  type ModelOption,
   type Workload,
 } from "@/lib/cost-engine";
-
-const MODEL_OPTIONS: ModelOption[] = [
-  { provider: "OpenAI", id: "gpt-4o-mini", label: "GPT-4o mini (deprecated)", qualityTier: "balanced", lifecycle: "deprecated", pricing: { inputPerMillion: 0.15, outputPerMillion: 0.6, cachedInputPerMillion: 0.075, batchInputPerMillion: 0.075, batchOutputPerMillion: 0.3 } },
-  { provider: "OpenAI", id: "gpt-4o", label: "GPT-4o (deprecated)", qualityTier: "frontier", lifecycle: "deprecated", pricing: { inputPerMillion: 2.5, outputPerMillion: 10, cachedInputPerMillion: 1.25, batchInputPerMillion: 1.25, batchOutputPerMillion: 5 } },
-  { provider: "OpenAI", id: "gpt-5.4-mini", label: "GPT-5.4 mini", qualityTier: "balanced", lifecycle: "active", pricing: { inputPerMillion: 0.75, outputPerMillion: 4.5, cachedInputPerMillion: 0.075, batchInputPerMillion: 0.375, batchOutputPerMillion: 2.25 } },
-  { provider: "OpenAI", id: "gpt-5.4", label: "GPT-5.4", qualityTier: "frontier", lifecycle: "active", pricing: { inputPerMillion: 2.5, outputPerMillion: 15, cachedInputPerMillion: 0.25 } },
-];
+import { MODEL_OPTIONS } from "@/lib/model-catalog";
 
 const OPTIMIZATION_ASSUMPTIONS = {
   committedCapacityDiscountPercent: 20,
