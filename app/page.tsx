@@ -325,7 +325,7 @@ export default function HomePage() {
                     const first = MODEL_OPTIONS.find((item) => item.provider === provider && item.lifecycle !== "deprecated")
                       ?? MODEL_OPTIONS.find((item) => item.provider === provider);
                     updateWorkload(workload.id, { provider, model: first?.id ?? "", cacheWritePercent: provider === "Anthropic" ? workload.cacheWritePercent ?? 0 : 0 });
-                  }}><option value="OpenAI">OpenAI</option><option value="Anthropic">Anthropic</option><option value="Google">Google — catalogue pending</option><option value="Mistral">Mistral</option><option value="DeepSeek">DeepSeek — catalogue pending</option><option value="Groq">Groq</option><option value="Together">Together — catalogue pending</option></select></label>
+                  }}><option value="OpenAI">OpenAI</option><option value="Anthropic">Anthropic Claude API</option><option value="Google">Google — catalogue pending</option><option value="Mistral">Mistral</option><option value="DeepSeek">DeepSeek — catalogue pending</option><option value="Groq">Groq</option><option value="Together">Together — catalogue pending</option></select></label>
                   <label>Current model<select value={workload.model} onChange={(event) => updateWorkload(workload.id, { model: event.target.value })}><option value="">Select a verified model</option>{MODEL_OPTIONS.filter((item) => item.provider === workload.provider).map((item) => <option key={item.id} value={item.id}>{item.label}</option>)}</select></label>
                   <label>Requests / month<input type="number" min="0" value={workload.requestsPerMonth} onChange={(event) => updateWorkload(workload.id, { requestsPerMonth: Number(event.target.value) })} /></label>
                   <label>Input tokens / request<input type="number" min="0" value={workload.inputTokensPerRequest} onChange={(event) => updateWorkload(workload.id, { inputTokensPerRequest: Number(event.target.value) })} /></label>
@@ -367,7 +367,7 @@ export default function HomePage() {
                 <strong>{item.monthlySavings >= 0 ? "Net monthly savings: " : "Net monthly cost increase: "}{formatUsd(Math.abs(item.monthlySavings))}</strong>
                 {item.notes.length > 0 && <ul>{item.notes.map((note, noteIndex) => <li key={noteIndex}>{note}</li>)}</ul>}
               </div>)}
-              <p className="disclaimer">Provider-specific cache-read, cache-write, TTL, and Batch rates are used. Anthropic Batch discounts are applied after cache pricing as documented by Anthropic. The {OPTIMIZATION_ASSUMPTIONS.committedCapacityDiscountPercent}% Meterline committed-capacity discount is a hypothetical assignment scenario, not an OpenAI discount.</p>
+              <p className="disclaimer">Provider-specific cache-read, cache-write, TTL, and Batch rates are used. Anthropic Claude API Batch discounts are applied after cache pricing as documented by Anthropic. These prices are not Amazon Bedrock rates. The {OPTIMIZATION_ASSUMPTIONS.committedCapacityDiscountPercent}% Meterline committed-capacity discount is a hypothetical assignment scenario, not an OpenAI discount.</p>
             </div>}
             {hasCalculated && optimization && <form className="lead-capture" onSubmit={submitLead}>
               <div className="lead-capture-heading"><strong>Get your shareable optimization report</strong><span>Save your results and get a public link you can share.</span></div>
