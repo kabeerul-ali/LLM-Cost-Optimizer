@@ -160,6 +160,20 @@ describe("optimizeWorkloads pricing order", () => {
     expect(result.optimizedMonthlySpend).toBe(1);
   });
 
+  it("routes only the assumed easy-request share to a same-provider economy model", () => {
+    const result = optimizeWorkloads(
+      [{ ...optimizationWorkload, model: "balanced", taskType: "classification", repeatedPrefixPercent: 0, batchEligiblePercent: 0 }],
+      [
+        optimizationModel("balanced", { inputPerMillion: 1, outputPerMillion: 0 }),
+        { ...optimizationModel("economy", { inputPerMillion: 0.5, outputPerMillion: 0 }), qualityTier: "economy" },
+      ],
+      { committedCapacityDiscountPercent: 0 },
+    );
+    expect(result.workloads[0].routingSavings).toBeCloseTo(0.25, 8);
+    expect(result.optimizedMonthlySpend).toBeCloseTo(0.75, 8);
+    expect(result.workloads[0].notes.join(" ")).toContain("Task-aware routing");
+  });
+
   it("does not recommend deprecated models", () => {
     const result = optimizeWorkloads(
       [optimizationWorkload],
