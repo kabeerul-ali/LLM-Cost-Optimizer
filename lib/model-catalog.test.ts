@@ -44,6 +44,21 @@ describe("verified model catalogue", () => {
     });
   });
 
+  it("includes Anthropic models with cache read, write TTL, and Batch prices", () => {
+    const claude = MODEL_OPTIONS.filter((model) => model.provider === "Anthropic");
+    expect(claude.map((model) => model.id)).toEqual(["claude-sonnet-5-5", "claude-opus-5-5"]);
+    expect(claude[0].pricing).toEqual({
+      inputPerMillion: 2, outputPerMillion: 10, cachedInputPerMillion: 0.1,
+      cacheWrite5mPerMillion: 2.5, cacheWrite1hPerMillion: 4,
+      batchInputPerMillion: 1, batchOutputPerMillion: 5,
+    });
+    expect(claude[1].pricing).toEqual({
+      inputPerMillion: 4, outputPerMillion: 20, cachedInputPerMillion: 0.2,
+      cacheWrite5mPerMillion: 5, cacheWrite1hPerMillion: 8,
+      batchInputPerMillion: 2, batchOutputPerMillion: 10,
+    });
+  });
+
   it("includes Groq GPT-OSS models with documented IDs and token rates", () => {
     const groq = MODEL_OPTIONS.filter((model) => model.provider === "Groq");
     expect(groq.map((model) => model.id)).toEqual([
