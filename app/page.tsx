@@ -107,6 +107,13 @@ export default function HomePage() {
   );
   const suggestedSpend = optimization?.optimizedMonthlySpend ?? 0;
   const estimatedSavings = optimization?.monthlySavings ?? 0;
+  const leverTotals = optimization ? [
+    { label: "Model downgrade", value: Math.max(0, optimization.workloads.reduce((sum, item) => sum + item.currentMonthlyCost - item.modelAdjustedMonthlyCost, 0)) },
+    { label: "Prompt caching", value: Math.max(0, optimization.workloads.reduce((sum, item) => sum + item.cacheSavings, 0)) },
+    { label: "Batch pricing", value: Math.max(0, optimization.workloads.reduce((sum, item) => sum + item.batchSavings, 0)) },
+    { label: "Task-aware routing", value: Math.max(0, optimization.workloads.reduce((sum, item) => sum + item.routingSavings, 0)) },
+  ] : [];
+  const maxLeverValue = Math.max(1, ...leverTotals.map((item) => item.value));
 
   async function extractWithGemini() {
     if (aiDescription.trim().length < 20) {
@@ -382,6 +389,17 @@ export default function HomePage() {
             <button className="calculate-button" onClick={() => { const parsed = workloadListSchema.safeParse(workloads); if (!parsed.success) { setValidationMessage(parsed.error.issues[0]?.message ?? "Please check workload values."); setHasCalculated(false); return; } setValidationMessage(""); setHasCalculated(true); }}>Review cost breakdown <ArrowRight size={16} /></button>{validationMessage && <div role="alert" className="inline-result">{validationMessage}</div>}
             {hasCalculated && optimization && <div className="optimization-breakdown">
               <div className="inline-result"><Check size={15} /> Scenario calculated. Deprecated models are retained for baseline pricing but excluded from new recommendations. Review each workload&apos;s model and net cost impact.</div>
+              <div className="lever-chart" aria-label="Estimated savings contribution by optimization lever">
+                <strong>Estimated savings by lever</strong>
+                {leverTotals.map((lever) => (
+                  <div key={lever.label} className="lever-chart-row">
+                    <span>{lever.label}</span>
+                    <div className="lever-chart-track"><div className="lever-chart-fill" style={{ width: (lever.value / maxLeverValue * 100).toFixed(1) + "%" }} /></div>
+                    <strong>{formatUsd(lever.value)}</strong>
+                  </div>
+                ))}
+                <small>Model downgrade, caching, Batch, and routing are estimates; the engine applies them to non-overlapping traffic shares where required.</small>
+              </div>
               {optimization.workloads.map((item) => <div className="breakdown-item" key={item.workloadId}>
                 <strong>{item.workloadName}</strong>
                 <span>{item.currentModel} → {item.recommendedModel}</span>
