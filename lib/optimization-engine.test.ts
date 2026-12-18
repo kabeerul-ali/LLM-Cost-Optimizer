@@ -308,4 +308,40 @@ describe("optimizeWorkloads", () => {
     expect(result.batchSavings).toBeCloseTo(0.75);
     expect(result.optimizedMonthlyCost).toBeCloseTo(2.025);
   });
+
+  it("applies DeepSeek cache-hit pricing without inventing Batch discounts", () => {
+    const model: ModelOption = {
+      provider: "DeepSeek",
+      id: "deepseek-flash",
+      label: "DeepSeek V4.1 Flash",
+      qualityTier: "economy",
+      pricing: {
+        inputPerMillion: 0.3,
+        outputPerMillion: 1.2,
+        cachedInputPerMillion: 0.006,
+      },
+    };
+    const input: Workload = {
+      ...workload,
+      provider: "DeepSeek",
+      model: "deepseek-flash",
+      qualityRequirement: "lowest-cost",
+      requestsPerMonth: 1_000,
+      inputTokensPerRequest: 1_000,
+      outputTokensPerRequest: 500,
+      repeatedPrefixPercent: 50,
+      batchEligiblePercent: 100,
+    };
+    const result = optimizeWorkloads(
+      [input],
+      [model],
+      { committedCapacityDiscountPercent: 0 },
+    ).workloads[0];
+
+    expect(result.currentMonthlyCost).toBeCloseTo(0.9);
+    expect(result.cacheSavings).toBeCloseTo(0.147);
+    expect(result.batchSavings).toBe(0);
+    expect(result.optimizedMonthlyCost).toBeCloseTo(0.753);
+    expect(result.notes.join(" ")).toContain("No complete batch input/output rate pair");
+  });
 });
