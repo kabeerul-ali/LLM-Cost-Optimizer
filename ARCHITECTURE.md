@@ -66,6 +66,6 @@ flowchart TD
 
 ## Known limitations
 - Quality tiers are planning heuristics, not measured equivalence guarantees. Production routing requires representative workload benchmarks.
-- The estimate uses user-entered token volumes and cache/batch eligibility rather than live provider telemetry.
+- The estimate uses user-entered token volumes and cache/batch eligibility rather than live provider telemetry. Task-aware routing uses documented heuristic splits by task type and is disabled for frontier-only workloads; it is not a measured quality guarantee.
 - The Meterline 20% committed-capacity benefit is a hypothetical assignment scenario, not an available provider contract.
 - Anyone with a public report URL can view its workload and savings data.
