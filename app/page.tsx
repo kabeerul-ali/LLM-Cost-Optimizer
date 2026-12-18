@@ -124,6 +124,7 @@ export default function HomePage() {
         if (!item.model) notes.push("Choose the exact current model before calculating costs.");
         else if (matchingModel.lifecycle === "deprecated") notes.push("This current model is deprecated. It can be priced as your baseline, but it will not be recommended for a new deployment.");
         if (!matchingModel) notes.push("This provider/model is not in the verified pricing catalogue; cost calculations remain paused.");
+        if (item.cacheWritePercent && item.provider !== "Anthropic") notes.push("Cache-write cost modeling is currently enabled only for Anthropic; cache-write share was reset to 0.");
         notesById[id] = [...new Set(notes)];
         return {
           id,
@@ -136,7 +137,7 @@ export default function HomePage() {
           taskType: item.taskType,
           qualityRequirement: item.qualityRequirement,
           repeatedPrefixPercent: item.repeatedPrefixPercent,
-          cacheWritePercent: item.cacheWritePercent ?? 0,
+          cacheWritePercent: item.provider === "Anthropic" ? item.cacheWritePercent ?? 0 : 0,
           cacheWriteTtl: item.cacheWriteTtl ?? "5m",
           batchEligiblePercent: item.batchEligiblePercent,
         };
@@ -323,7 +324,7 @@ export default function HomePage() {
                     const provider = event.target.value;
                     const first = MODEL_OPTIONS.find((item) => item.provider === provider && item.lifecycle !== "deprecated")
                       ?? MODEL_OPTIONS.find((item) => item.provider === provider);
-                    updateWorkload(workload.id, { provider, model: first?.id ?? "" });
+                    updateWorkload(workload.id, { provider, model: first?.id ?? "", cacheWritePercent: provider === "Anthropic" ? workload.cacheWritePercent ?? 0 : 0 });
                   }}><option value="OpenAI">OpenAI</option><option value="Anthropic">Anthropic</option><option value="Google">Google — catalogue pending</option><option value="Mistral">Mistral</option><option value="DeepSeek">DeepSeek — catalogue pending</option><option value="Groq">Groq</option><option value="Together">Together — catalogue pending</option></select></label>
                   <label>Current model<select value={workload.model} onChange={(event) => updateWorkload(workload.id, { model: event.target.value })}><option value="">Select a verified model</option>{MODEL_OPTIONS.filter((item) => item.provider === workload.provider).map((item) => <option key={item.id} value={item.id}>{item.label}</option>)}</select></label>
                   <label>Requests / month<input type="number" min="0" value={workload.requestsPerMonth} onChange={(event) => updateWorkload(workload.id, { requestsPerMonth: Number(event.target.value) })} /></label>
