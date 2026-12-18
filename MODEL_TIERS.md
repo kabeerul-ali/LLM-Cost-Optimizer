@@ -8,12 +8,12 @@ The optimizer uses three quality labels: `economy`, `balanced`, and `frontier`. 
 
 | Provider | Model | Tier | API lifecycle | Recommendation eligibility | Official model / benchmark source |
 |---|---|---|---|---|---|
-| OpenAI | GPT-6 Luna | Economy | Active | Yes  [Official source](https://developers.openai.com/api/docs/models) |
+| OpenAI | GPT-6 Luna | Economy | Active | Yes | [Official source](https://developers.openai.com/api/docs/models) |
 | OpenAI | GPT-6.2 Sol | Balanced | Active | Yes  [Official source](https://developers.openai.com/api/docs/models) |
 | OpenAI | GPT-6.3 Astra | Frontier | Active | Yes  [Official source](https://developers.openai.com/api/docs/models) |
 | OpenAI | GPT-5.4 mini | Balanced | Active | Yes  [Official source](https://developers.openai.com/api/docs/models/gpt-5.4-mini) |
 | OpenAI | GPT-5.4 | Frontier | Active | Yes  [Official source](https://developers.openai.com/api/docs/models/gpt-5.4) |
-| OpenAI | GPT-4o mini | Balanced | Deprecated | No — baseline only  [Official source](https://developers.openai.com/api/docs/models/gpt-4o-mini) |
+| OpenAI | GPT-4o mini | Balanced | Deprecated | No — baseline only | [Official source](https://developers.openai.com/api/docs/models/gpt-4o-mini) |
 | OpenAI | GPT-4o | Frontier | Deprecated | No — baseline only  [Official source](https://developers.openai.com/api/docs/models/gpt-4o) |
 | Mistral | Ministral 3 3B | Economy | Active | Yes  [Official source](https://docs.mistral.ai/models/ministral-3-3b-25-12) |
 | Mistral | Ministral 3 8B | Balanced | Active | Yes  [Official source](https://docs.mistral.ai/models/ministral-3-8b-25-12) |
