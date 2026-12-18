@@ -28,6 +28,7 @@ describe("Gemini intake validation", () => {
         cacheWriteTtl: "5m",
         batchEligiblePercent: 0,
         reviewNotes: [],
+        inferredFields: [],
       }],
     });
     expect(result.success).toBe(true);
@@ -58,6 +59,7 @@ describe("Gemini intake validation", () => {
     const prompt = buildGeminiIntakePrompt("A support chatbot handles customer questions.");
     expect(prompt).toContain("Never invent a numeric value");
     expect(prompt).toContain("Never guess a model");
+    expect(prompt).toContain("inferredFields");
     expect(prompt).toContain("USER WORKLOAD DESCRIPTION:");
   });
 });
