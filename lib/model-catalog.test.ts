@@ -27,4 +27,21 @@ describe("verified model catalogue", () => {
     );
     expect(active.map((model) => model.id)).toEqual(["gpt-5.4-mini", "gpt-5.4"]);
   });
+  it("includes Mistral models with their documented API IDs and rates", () => {
+    const mistral = MODEL_OPTIONS.filter((model) => model.provider === "Mistral");
+    expect(mistral.map((model) => model.id)).toEqual([
+      "mistral-small-2603",
+      "mistral-large-4-0",
+    ]);
+    expect(mistral[0].pricing).toEqual({
+      inputPerMillion: 0.15,
+      outputPerMillion: 0.6,
+    });
+    expect(mistral[1].pricing).toEqual({
+      inputPerMillion: 0.7,
+      outputPerMillion: 2.1,
+      cachedInputPerMillion: 0.07,
+    });
+  });
+
 });
