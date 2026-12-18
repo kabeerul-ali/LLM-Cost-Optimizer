@@ -12,7 +12,8 @@ A workload-based LLM spend analysis tool. Users enter their current API workload
 - [x] Quality-tier model selection in a configurable optimization engine
 - [x] Model-specific cached-input and Batch API pricing for the OpenAI sample catalogue
 - [x] Cache/batch overlap prevention and separate hypothetical Meterline capacity scenario
-- [ ] Broader provider catalogue, quality benchmarks, and measured optimization eligibility
+- [x] Initial multi-provider catalogue for OpenAI and Mistral
+- [ ] Additional provider catalogue (Anthropic, Google, DeepSeek, Groq, Together), quality benchmarks, and measured optimization eligibility
 - [x] Gemini-first plain-English workload intake with Zod validation and editable review
 - [x] Claude on Amazon Bedrock fallback when Gemini is unavailable or returns invalid extraction
 - [x] Server-side provider credentials, bounded timeouts/output, shared $5/day Redis budget reservations, and per-network limits
@@ -56,7 +57,7 @@ The optimization engine now matches models by both provider and model ID. A mode
 
 ## Pricing data status (18 December 2026)
 
-The executable catalogue currently contains four OpenAI models: GPT-5.4 mini and GPT-5.4 are active recommendation candidates; GPT-4o and GPT-4o mini are deprecated and retained only for existing-workload baseline calculations. Anthropic, Gemini, Mistral, DeepSeek, and hosted open-weight providers remain disabled until their exact API identifiers, pricing dimensions, cache-write/storage terms, batch eligibility, and lifecycle status are represented and tested. See [PRICING_SOURCES.md](./PRICING_SOURCES.md) and [MODEL_TIERS.md](./MODEL_TIERS.md).
+The executable catalogue currently contains four OpenAI models and two Mistral models. GPT-5.4 mini and GPT-5.4, Mistral Small 4 and Mistral Large 4 are active recommendation candidates; GPT-4o and GPT-4o mini are deprecated and retained only for existing-workload baseline calculations. Anthropic, Gemini, DeepSeek, and hosted open-weight providers remain disabled until their exact API identifiers, pricing dimensions, cache-write/storage terms, batch eligibility, and lifecycle status are represented and tested. See [PRICING_SOURCES.md](./PRICING_SOURCES.md) and [MODEL_TIERS.md](./MODEL_TIERS.md).
 
 
 ## Lead capture
