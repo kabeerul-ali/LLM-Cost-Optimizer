@@ -228,4 +228,28 @@ export const MODEL_OPTIONS: ModelOption[] = [
       cachedInputPerMillion: 0.044,
     },
   },
+  {
+    provider: "Together",
+    id: "MiniMaxAI/MiniMax-M3.1-Flash",
+    label: "MiniMax M3.1 Flash (Together)",
+    qualityTier: "economy",
+    lifecycle: "active",
+    pricing: { inputPerMillion: 0.15, outputPerMillion: 0.6, cachedInputPerMillion: 0.015 },
+  },
+  {
+    provider: "Together",
+    id: "zai-org/GLM-5.3-Flash",
+    label: "GLM-5.3 Flash (Together)",
+    qualityTier: "balanced",
+    lifecycle: "active",
+    pricing: { inputPerMillion: 0.15, outputPerMillion: 0.5, cachedInputPerMillion: 0.03 },
+  },
+  {
+    provider: "Together",
+    id: "moonshotai/Kimi-K3.1-Pro",
+    label: "Kimi K3.1 Pro (Together)",
+    qualityTier: "frontier",
+    lifecycle: "active",
+    pricing: { inputPerMillion: 2, outputPerMillion: 10, cachedInputPerMillion: 0.2 },
+  },
 ];
