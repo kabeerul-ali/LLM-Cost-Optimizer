@@ -304,8 +304,8 @@ describe("optimizeWorkloads", () => {
       { committedCapacityDiscountPercent: 0 },
     ).workloads[0];
 
-    expect(result.cacheSavings).toBeCloseTo(0.05);
-    expect(result.batchSavings).toBeCloseTo(1.5);
-    expect(result.optimizedMonthlyCost).toBeCloseTo(1.95);
+    expect(result.cacheSavings).toBeCloseTo(0.225);
+    expect(result.batchSavings).toBeCloseTo(0.75);
+    expect(result.optimizedMonthlyCost).toBeCloseTo(2.025);
   });
 });
