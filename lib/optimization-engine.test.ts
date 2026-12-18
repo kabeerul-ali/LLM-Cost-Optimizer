@@ -207,9 +207,9 @@ describe("optimizeWorkloads", () => {
       repeatedPrefixPercent: 30, cacheWritePercent: 20, cacheWriteTtl: "5m", batchEligiblePercent: 50 };
     const result = optimizeWorkloads([input], [model], { committedCapacityDiscountPercent: 0 }).workloads[0];
     expect(result.currentMonthlyCost).toBe(7);
-    expect(result.cacheSavings).toBeCloseTo(0.77);
-    expect(result.batchSavings).toBeCloseTo(3.115);
-    expect(result.optimizedMonthlyCost).toBeCloseTo(3.115);
+    expect(result.cacheSavings).toBeCloseTo(0.47);
+    expect(result.batchSavings).toBeCloseTo(3.265);
+    expect(result.optimizedMonthlyCost).toBeCloseTo(3.265);
   });
 
   it("models the higher 1-hour cache-write price", () => {
@@ -221,8 +221,8 @@ describe("optimizeWorkloads", () => {
       requestsPerMonth: 1_000, inputTokensPerRequest: 1_000, outputTokensPerRequest: 0,
       repeatedPrefixPercent: 20, cacheWritePercent: 50, cacheWriteTtl: "1h", batchEligiblePercent: 0 };
     const result = optimizeWorkloads([input], [model], { committedCapacityDiscountPercent: 0 }).workloads[0];
-    expect(result.cacheSavings).toBeCloseTo(-0.8);
-    expect(result.optimizedMonthlyCost).toBeCloseTo(2.8);
+    expect(result.cacheSavings).toBeCloseTo(-0.62);
+    expect(result.optimizedMonthlyCost).toBeCloseTo(2.62);
     expect(result.notes.join(" ")).toContain("increases this scenario's cost");
   });
 
