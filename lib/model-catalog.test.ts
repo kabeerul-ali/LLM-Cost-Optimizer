@@ -76,4 +76,36 @@ describe("verified model catalogue", () => {
       cachedInputPerMillion: 0.17,
     });
   });
+
+  it("includes the verified Google Gemini Developer API catalogue and stacked discounts", () => {
+    const google = MODEL_OPTIONS.filter((model) => model.provider === "Google");
+    expect(google.map((model) => model.id)).toEqual([
+      "gemini-3.5-flash-lite",
+      "gemini-3.8-flash",
+      "gemini-4-hydrogen",
+      "gemini-4-neon",
+      "gemini-4-carbon",
+    ]);
+    for (const model of google) {
+      expect(model.pricing.cachedInputPerMillion).toBeDefined();
+      expect(model.pricing.batchInputPerMillion).toBeDefined();
+      expect(model.pricing.batchOutputPerMillion).toBeDefined();
+      expect(model.pricing.batchStacksWithCache).toBe(true);
+    }
+    expect(google[0].pricing).toMatchObject({
+      inputPerMillion: 0.3,
+      outputPerMillion: 2.5,
+      cachedInputPerMillion: 0.03,
+      batchInputPerMillion: 0.15,
+      batchOutputPerMillion: 1.25,
+    });
+    expect(google[1].pricing).toMatchObject({
+      inputPerMillion: 0.75,
+      outputPerMillion: 3.75,
+      cachedInputPerMillion: 0.075,
+      batchInputPerMillion: 0.375,
+      batchOutputPerMillion: 1.875,
+    });
+  });
+
 });
