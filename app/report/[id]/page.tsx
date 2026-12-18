@@ -125,7 +125,7 @@ export default async function PublicReportPage({ params }: PageProps) {
                 {result && result.notes.length > 0 && <ul className="public-report-notes">{result.notes.map((note, index) => <li key={index}>{note}</li>)}</ul>}
                 {result && result.topModelOptions.length > 0 && <div className="public-report-options">
                   <span>Other eligible model options</span>
-                  {result.topModelOptions.map((option) => <div key={option.id}><span>{option.label} · {option.qualityTier}</span><strong>{formatUsd(option.standardMonthlyCost)} / month</strong></div>)}
+                  {result.topModelOptions.map((option) => <div key={option.id}><span>{option.label} · {option.qualityTier}<small>{option.tradeoff}</small></span><strong>{formatUsd(option.standardMonthlyCost)} / month</strong></div>)}
                 </div>}
               </article>
             );
