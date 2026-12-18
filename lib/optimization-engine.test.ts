@@ -235,4 +235,77 @@ describe("optimizeWorkloads", () => {
     expect(result.workloads[0].cacheSavings).toBe(0);
     expect(result.workloads[0].batchSavings).toBe(40);
   });
+
+  it("models Gemini cache savings with Batch discounts stacked on cached input", () => {
+    const model: ModelOption = {
+      provider: "Google",
+      id: "gemini-3.8-flash",
+      label: "Gemini 3.8 Flash",
+      qualityTier: "balanced",
+      pricing: {
+        inputPerMillion: 0.75,
+        outputPerMillion: 3.75,
+        cachedInputPerMillion: 0.075,
+        batchInputPerMillion: 0.375,
+        batchOutputPerMillion: 1.875,
+        batchStacksWithCache: true,
+      },
+    };
+    const input: Workload = {
+      ...workload,
+      provider: "Google",
+      model: "gemini-3.8-flash",
+      requestsPerMonth: 1_000,
+      inputTokensPerRequest: 1_000,
+      outputTokensPerRequest: 500,
+      repeatedPrefixPercent: 30,
+      batchEligiblePercent: 50,
+    };
+    const result = optimizeWorkloads(
+      [input],
+      [model],
+      { committedCapacityDiscountPercent: 0 },
+    ).workloads[0];
+
+    expect(result.currentMonthlyCost).toBeCloseTo(1.816875);
+    expect(result.cacheSavings).toBeCloseTo(0.2025);
+    expect(result.batchSavings).toBeCloseTo(0.605625);
+    expect(result.optimizedMonthlyCost).toBeCloseTo(1.816875);
+    expect(result.monthlySavings).toBeCloseTo(0);
+  });
+
+  it("does not apply Gemini cache/Batch stacking unless the model opts in", () => {
+    const model: ModelOption = {
+      provider: "Google",
+      id: "gemini-test",
+      label: "Gemini test",
+      qualityTier: "balanced",
+      pricing: {
+        inputPerMillion: 1,
+        outputPerMillion: 2,
+        cachedInputPerMillion: 0.1,
+        batchInputPerMillion: 0.5,
+        batchOutputPerMillion: 1,
+      },
+    };
+    const input: Workload = {
+      ...workload,
+      provider: "Google",
+      model: "gemini-test",
+      requestsPerMonth: 1_000,
+      inputTokensPerRequest: 1_000,
+      outputTokensPerRequest: 1_000,
+      repeatedPrefixPercent: 50,
+      batchEligiblePercent: 50,
+    };
+    const result = optimizeWorkloads(
+      [input],
+      [model],
+      { committedCapacityDiscountPercent: 0 },
+    ).workloads[0];
+
+    expect(result.cacheSavings).toBeCloseTo(0.05);
+    expect(result.batchSavings).toBeCloseTo(1.5);
+    expect(result.optimizedMonthlyCost).toBeCloseTo(1.95);
+  });
 });
