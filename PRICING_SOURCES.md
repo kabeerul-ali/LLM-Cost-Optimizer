@@ -123,7 +123,7 @@ Together's Batch API supports most serverless models, but its documented 50% dis
 
 ## Other providers — research references, not yet enabled
 
-These sources are recorded for future catalogue expansion. Together AI selected serverless models are implemented above. The Google Gemini Developer API is implemented separately above; Google Cloud Vertex AI / Model Garden remains a distinct billing surface and is not used for these Gemini Developer API rates. The Google Gemini Developer API is implemented separately above; Google Cloud Vertex AI / Model Garden remains a distinct billing surface and is not used for these Gemini Developer API rates.
+These sources are recorded for future catalogue expansion. The Google Gemini Developer API is implemented separately above; Google Cloud Vertex AI / Model Garden remains a distinct billing surface and is not used for these Gemini Developer API rates.
 
 - Google Cloud Vertex / Model Garden pricing (not used by the Gemini Developer API catalogue): https://cloud.google.com/model-garden/pricing
 - Mistral API pricing: https://docs.mistral.ai/inference/pricing
