@@ -111,7 +111,7 @@ export const MODEL_OPTIONS: ModelOption[] = [
   },
   {
     provider: "Mistral",
-    id: "ministral-3-3b",
+    id: "ministral-3b-2512",
     label: "Ministral 3 3B",
     qualityTier: "economy",
     lifecycle: "active",
@@ -119,7 +119,7 @@ export const MODEL_OPTIONS: ModelOption[] = [
   },
   {
     provider: "Mistral",
-    id: "ministral-3-8b",
+    id: "ministral-8b-2512",
     label: "Ministral 3 8B",
     qualityTier: "balanced",
     lifecycle: "active",
@@ -127,7 +127,7 @@ export const MODEL_OPTIONS: ModelOption[] = [
   },
   {
     provider: "Mistral",
-    id: "ministral-3-14b",
+    id: "ministral-14b-2512",
     label: "Ministral 3 14B",
     qualityTier: "balanced",
     lifecycle: "active",
