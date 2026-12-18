@@ -5,7 +5,7 @@ import Link from "next/link";
 import { workloadListSchema } from "@/lib/workload-schema";
 import { ArrowRight, BarChart3, Check, ChevronDown, CircleHelp, Cpu, Plus, Sparkles, Trash2, Wallet } from "lucide-react";
 import {
-  calculateWorkloadCost,
+  calculateProviderWorkloadCost,
   formatUsd,
   optimizeWorkloads,
   type Workload,
@@ -60,7 +60,7 @@ export default function HomePage() {
     return workloads.map((workload) => {
       const selected = MODEL_OPTIONS.find((item) => item.provider === workload.provider && item.id === workload.model);
       if (!selected) return null;
-      return calculateWorkloadCost(workload, selected.pricing);
+      return calculateProviderWorkloadCost(workload, selected.pricing);
     });
   }, [workloads, isValid, hasProviderCatalog]);
 
