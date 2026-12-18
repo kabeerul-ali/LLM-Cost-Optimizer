@@ -23,10 +23,12 @@ The optimizer uses three quality labels: `economy`, `balanced`, and `frontier`. 
 | Google Gemini API | Gemini 4 Hydrogen | Balanced | Active | Yes |
 | Google Gemini API | Gemini 4 Neon | Frontier | Active | Yes |
 | Google Gemini API | Gemini 4 Carbon | Frontier | Active | Yes |
+| DeepSeek API | DeepSeek V4.1 Flash | Economy | Active | Yes |
+| DeepSeek API | DeepSeek V4 Pro | Frontier | Active | Yes |
 
 The engine retains deprecated models in the catalogue so users can calculate the cost of an existing deployment. It excludes every model marked `deprecated` from recommendation candidates. A deprecated current model therefore receives an active-model alternative when one satisfies the selected minimum quality tier; if no active model meets the requirement, the optimizer returns a clear no-eligible-model error rather than recommending a deprecated model.
 
-The current model recommendation is selected from the same provider only. The executable catalogue currently supports OpenAI, Mistral, Groq, Anthropic, and Google Gemini Developer API; other provider entries remain disabled until their billing dimensions are represented and tested. The engine chooses the lowest estimated standard token cost among active models that meet the selected minimum tier. Cache-read, cache-write TTL, and Batch costs are calculated from the selected model's supported rates. For Anthropic and supported Google Gemini models, Batch discounts stack with cache pricing. The Meterline committed-capacity scenario is applied separately.
+The current model recommendation is selected from the same provider only. The executable catalogue currently supports OpenAI, Mistral, Groq, Anthropic, Google Gemini Developer API, and DeepSeek API; Together remains disabled until its billing dimensions are represented and tested. The engine chooses the lowest estimated standard token cost among active models that meet the selected minimum tier. Cache-read, cache-write TTL, and Batch costs are calculated from the selected model's supported rates. For Anthropic and supported Google Gemini models, Batch discounts stack with cache pricing. The Meterline committed-capacity scenario is applied separately.
 
 ## Quality and task-fit limitations
 
@@ -49,3 +51,8 @@ The current model recommendation is selected from the same provider only. The ex
 The catalogue includes Gemini 3.5 Flash-Lite, Gemini 3.8 Flash, Gemini 4 Hydrogen, Gemini 4 Neon, and Gemini 4 Carbon. Gemini 3.1 Pro Preview is intentionally not enabled because its input/output rates change above 200K prompt tokens and the current workload schema does not model that threshold.
 
 Google documents stacked cached-input and Batch discounts for supported Gemini 3 and later models. The optimizer applies the cached-input rate first and then applies the Batch modifier to the Batch-eligible share. Estimates use token prices only; explicit context-cache storage fees and grounding/tool request fees are not included. The Gemini 3.8 Flash catalogue rate is introductory through 31 December 2026; Google's standard rate takes effect on 1 January 2027, so refresh the catalogue on that date.
+
+
+## DeepSeek API
+
+The catalogue includes `deepseek-flash` (served by DeepSeek-V4.1-Flash-1214) and `deepseek-v4-pro` (DeepSeek-V4-Pro-0813). DeepSeek has peak/off-peak pricing, so the estimator uses peak rates conservatively; off-peak rates are 50% lower. The current workload model does not capture request-time distribution. Context caching is automatic and best-effort; users provide an estimated cache-hit share. No Batch discount is modelled because the current published token-price table does not list Batch rates for these models.
