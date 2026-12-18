@@ -1,0 +1,32 @@
+# Automated tests
+
+Run all tests with:
+
+```bash
+npm test
+```
+
+The current Vitest suite is organized into these files:
+
+| Test file | Coverage |
+|---|---|
+| `lib/cost-engine.test.ts` | Input/output token cost arithmetic, zero-volume workloads, invalid negative/non-finite inputs, multi-workload and annual totals, missing pricing |
+| `lib/model-catalog.test.ts` | Unique provider/model IDs, valid non-negative prices, catalogue integrity and lifecycle assumptions |
+| `lib/workload-schema.test.ts` | Workload shape, required fields, bounds, supported providers and percentage validation |
+| `lib/gemini-intake.test.ts` | Intake length limits, valid extraction JSON, invalid provider/percentages, prompt safeguards against invented facts |
+| `lib/gemini-budget.test.ts` | Daily $5 budget reservation and budget guard behavior |
+| `lib/lead-schema.test.ts` | Lead payload validation and report snapshot constraints |
+| `lib/lead-rate-limit.test.ts` | Local one-hour submission limit and rejection after the configured maximum |
+| `lib/public-report-id.test.ts` | Cryptographically random URL-safe public report IDs and malformed-ID rejection |
+| `lib/public-reports.test.ts` | Public report lookup and contact-field exclusion |
+| `lib/resend-email.test.ts` | Missing email configuration, Resend delivery handling, safe email content and idempotency behavior |
+
+## Assignment coverage checklist
+- [x] At least five cost-engine test cases exist in `lib/cost-engine.test.ts`.
+- [ ] Add a dedicated optimization-engine assertion proving model downgrade, caching, Batch, routing, and committed capacity are never double-counted.
+- [x] At least two AI extraction/schema validation cases exist in `lib/gemini-intake.test.ts`.
+- [ ] Add route-level tests for Gemini timeout, invalid provider JSON, Bedrock fallback, budget exhaustion, and manual fallback response.
+- [ ] Add lead API integration tests for duplicate submissions, database failure, email failure, and rate limiting.
+- [ ] Add report-route tests for unknown/invalid IDs and public privacy fields.
+
+Do not treat a listed test as passing until `npm test` has been run against the current branch and the result recorded. This file describes the test suite and explicitly records remaining coverage work.
