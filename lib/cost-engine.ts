@@ -40,6 +40,8 @@ export type ModelOption = {
   qualityTier: QualityTier;
   /** Deprecated models remain available for baseline cost calculations, never as new recommendations. */
   lifecycle?: "active" | "deprecated";
+  /** Optional user-facing caveat for temporary or otherwise conditional pricing. */
+  pricingNote?: string;
   pricing: TokenPricing;
 };
 
@@ -170,8 +172,9 @@ export function calculateWorkloadCost(
 }
 
 /**
- * Calculates the observed-provider baseline for models with explicit cache-write
- * pricing. This keeps current spend and optimized spend on the same billing basis.
+ * Calculates the observed-provider baseline for models with provider-specific
+ * cache-write pricing or documented cache/Batch stacking. This keeps current
+ * spend and optimized spend on the same billing basis.
  */
 export function calculateProviderWorkloadCost(workload: Workload, pricing: TokenPricing): WorkloadCost {
   if (
