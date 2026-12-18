@@ -1,6 +1,6 @@
 # Model tiers and selection policy
 
-Last reviewed: 16 December 2026.
+Last reviewed: 18 December 2026.
 
 The optimizer uses three quality labels: `economy`, `balanced`, and `frontier`. These are product heuristics, not provider-certified quality rankings or benchmark results.
 
@@ -12,10 +12,12 @@ The optimizer uses three quality labels: `economy`, `balanced`, and `frontier`. 
 | OpenAI | GPT-5.4 | Frontier | Active | Yes |
 | OpenAI | GPT-4o mini | Balanced | Deprecated | No — baseline only |
 | OpenAI | GPT-4o | Frontier | Deprecated | No — baseline only |
+| Mistral | Mistral Small 4 | Balanced | Active | Yes |
+| Mistral | Mistral Large 4 | Frontier | Active | Yes |
 
 The engine retains deprecated models in the catalogue so users can calculate the cost of an existing deployment. It excludes every model marked `deprecated` from recommendation candidates. A deprecated current model therefore receives an active-model alternative when one satisfies the selected minimum quality tier; if no active model meets the requirement, the optimizer returns a clear no-eligible-model error rather than recommending a deprecated model.
 
-The current model recommendation is selected from the same provider only. The engine chooses the lowest estimated standard token cost among active models that meet the selected minimum tier. Cache and Batch savings are then calculated from the selected model's supported rates. The Meterline committed-capacity scenario is applied separately.
+The current model recommendation is selected from the same provider only. The executable catalogue currently supports OpenAI and Mistral; other provider entries remain disabled until their billing dimensions are represented and tested. The engine chooses the lowest estimated standard token cost among active models that meet the selected minimum tier. Cache and Batch savings are then calculated from the selected model's supported rates. The Meterline committed-capacity scenario is applied separately.
 
 ## Quality and task-fit limitations
 
