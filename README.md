@@ -13,7 +13,8 @@ A workload-based LLM spend analysis tool. Users enter their current API workload
 - [x] Model-specific cached-input and Batch API pricing for OpenAI, plus cache-read/write TTL and stacked Batch pricing for Anthropic
 - [x] Provider-aware cache and Batch pricing with separate hypothetical Meterline capacity scenario
 - [x] Multi-provider catalogue for OpenAI, Mistral, Groq, Anthropic, Google Gemini API, DeepSeek API, and Together AI
-- [x] Selected Together AI Serverless catalogue with model-specific cached-input pricing and Batch eligibility checks\n- [ ] Quality benchmarks and measured optimization eligibility
+- [x] Selected Together AI Serverless catalogue with model-specific cached-input pricing and Batch eligibility checks
+- [ ] Quality benchmarks and measured optimization eligibility
 - [x] Gemini-first plain-English workload intake with Zod validation and editable review
 - [x] Claude on Amazon Bedrock fallback when Gemini is unavailable or returns invalid extraction
 - [x] Server-side provider credentials, bounded timeouts/output, shared $5/day Redis budget reservations, and per-network limits
