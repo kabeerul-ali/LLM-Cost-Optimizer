@@ -29,7 +29,7 @@ const report = {
     batchEligiblePercent: 20,
   }],
   optimizationWorkloads: [{
-    topModelOptions: [{ id: "gpt-5.4-mini", label: "GPT-5.4 mini", qualityTier: "balanced", standardMonthlyCost: 8 }],
+    topModelOptions: [{ id: "gpt-5.4-mini", label: "GPT-5.4 mini", qualityTier: "balanced", standardMonthlyCost: 8, tradeoff: "" }],
     workloadId: "w1",
     workloadName: "Support assistant",
     currentModel: "GPT-4o",
