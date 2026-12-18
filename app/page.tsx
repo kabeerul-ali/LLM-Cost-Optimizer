@@ -1,6 +1,6 @@
 "use client";
 
-import { useMemo, useState, type FormEvent } from "react";
+import { useEffect, useMemo, useState, type FormEvent } from "react";
 import Link from "next/link";
 import { workloadListSchema } from "@/lib/workload-schema";
 import { ArrowRight, BarChart3, Check, ChevronDown, CircleHelp, Cpu, Plus, Sparkles, Trash2, Wallet } from "lucide-react";
@@ -11,6 +11,8 @@ import {
   type Workload,
 } from "@/lib/cost-engine";
 import { MODEL_OPTIONS } from "@/lib/model-catalog";
+
+const WORKLOAD_DRAFT_KEY = "meterwise:workload-draft:v1";
 
 const OPTIMIZATION_ASSUMPTIONS = {
   committedCapacityDiscountPercent: 20,
@@ -34,6 +36,7 @@ const initialWorkload: Workload = {
 
 export default function HomePage() {
   const [workloads, setWorkloads] = useState<Workload[]>([initialWorkload]);
+  const [draftHydrated, setDraftHydrated] = useState(false);
   const [hasCalculated, setHasCalculated] = useState(false);
   const [validationMessage, setValidationMessage] = useState("");
   const [aiDescription, setAiDescription] = useState("");
@@ -50,6 +53,37 @@ export default function HomePage() {
   const [leadMessageIsError, setLeadMessageIsError] = useState(false);
   const [leadSaved, setLeadSaved] = useState(false);
   const [leadReportUrl, setLeadReportUrl] = useState("");
+
+  useEffect(() => {
+    try {
+      const saved = window.localStorage.getItem(WORKLOAD_DRAFT_KEY);
+      if (saved) {
+        const parsed: unknown = JSON.parse(saved);
+        if (parsed && typeof parsed === "object" && "workloads" in parsed) {
+          const draft = parsed as { workloads?: unknown; aiDescription?: unknown };
+          const validated = workloadListSchema.safeParse(draft.workloads);
+          if (validated.success) setWorkloads(validated.data);
+          if (typeof draft.aiDescription === "string") setAiDescription(draft.aiDescription.slice(0, 5_000));
+        }
+      }
+    } catch {
+      // A blocked or malformed local draft must never prevent manual entry.
+    } finally {
+      setDraftHydrated(true);
+    }
+  }, []);
+
+  useEffect(() => {
+    if (!draftHydrated) return;
+    try {
+      window.localStorage.setItem(
+        WORKLOAD_DRAFT_KEY,
+        JSON.stringify({ workloads, aiDescription }),
+      );
+    } catch {
+      // Storage can be unavailable (private browsing/quota); the form remains usable.
+    }
+  }, [draftHydrated, workloads, aiDescription]);
 
   const isValid = workloadListSchema.safeParse(workloads).success;
   const hasProviderCatalog = workloads.every((workload) =>
