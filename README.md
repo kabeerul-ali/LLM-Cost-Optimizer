@@ -57,7 +57,7 @@ The optimization engine now matches models by both provider and model ID. A mode
 
 ## Pricing data status (18 December 2026)
 
-The executable catalogue currently contains four OpenAI models, two Mistral models, two Groq-hosted GPT-OSS models, and two Anthropic Claude models. GPT-5.4 mini and GPT-5.4, Mistral Small 4, Mistral Large 4, Groq GPT-OSS 20B, Groq GPT-OSS 120B, Claude Sonnet 5.5, and Claude Opus 5.5 are active recommendation candidates; GPT-4o and GPT-4o mini are deprecated and retained only for existing-workload baseline calculations. Gemini, DeepSeek, and Together remain disabled until their exact API identifiers, pricing dimensions, cache-write/storage terms, batch eligibility, and lifecycle status are represented and tested. See [PRICING_SOURCES.md](./PRICING_SOURCES.md) and [MODEL_TIERS.md](./MODEL_TIERS.md).
+The executable catalogue currently contains four OpenAI models, two Mistral models, two Groq-hosted GPT-OSS models, and two Anthropic Claude API models. GPT-5.4 mini and GPT-5.4, Mistral Small 4, Mistral Large 4, Groq GPT-OSS 20B, Groq GPT-OSS 120B, Claude Sonnet 5.5, and Claude Opus 5.5 are active recommendation candidates; GPT-4o and GPT-4o mini are deprecated and retained only for existing-workload baseline calculations. Gemini, DeepSeek, and Together remain disabled until their exact API identifiers, pricing dimensions, cache-write/storage terms, batch eligibility, and lifecycle status are represented and tested. See [PRICING_SOURCES.md](./PRICING_SOURCES.md) and [MODEL_TIERS.md](./MODEL_TIERS.md).
 
 
 ## Lead capture
