@@ -6,8 +6,8 @@ The optimizer uses three quality labels: `economy`, `balanced`, and `frontier`. 
 
 ## Current executable catalogue
 
-| Provider | Model | Tier | API lifecycle | Recommendation eligibility |
-|---|---|---|---|---|
+| Provider | Model | Tier | API lifecycle | Recommendation eligibility | Official model / benchmark source |
+|---|---|---|---|---|---|
 | OpenAI | GPT-6 Luna | Economy | Active | Yes |
 | OpenAI | GPT-6.2 Sol | Balanced | Active | Yes |
 | OpenAI | GPT-6.3 Astra | Frontier | Active | Yes |
