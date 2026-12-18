@@ -174,6 +174,30 @@ describe("optimizeWorkloads pricing order", () => {
     expect(result.workloads[0].notes.join(" ")).toContain("Task-aware routing");
   });
 
+  it("does not apply economy routing when the user requires frontier quality", () => {
+    const result = optimizeWorkloads(
+      [{ ...optimizationWorkload, model: "frontier", qualityRequirement: "frontier", taskType: "classification", repeatedPrefixPercent: 0, batchEligiblePercent: 0 }],
+      [
+        { ...optimizationModel("frontier", { inputPerMillion: 2, outputPerMillion: 0 }), qualityTier: "frontier" },
+        { ...optimizationModel("economy", { inputPerMillion: 0.5, outputPerMillion: 0 }), qualityTier: "economy" },
+      ],
+      { committedCapacityDiscountPercent: 0 },
+    );
+    expect(result.workloads[0].routingSavings).toBe(0);
+  });
+
+  it("keeps routing savings off cache-hit and Batch-eligible traffic", () => {
+    const result = optimizeWorkloads(
+      [{ ...optimizationWorkload, model: "balanced", taskType: "classification", repeatedPrefixPercent: 25, batchEligiblePercent: 50 }],
+      [
+        optimizationModel("balanced", { inputPerMillion: 1, outputPerMillion: 0, cachedInputPerMillion: 0.5, batchInputPerMillion: 0.5, batchOutputPerMillion: 0 }),
+        { ...optimizationModel("economy", { inputPerMillion: 0.5, outputPerMillion: 0 }), qualityTier: "economy" },
+      ],
+      { committedCapacityDiscountPercent: 0 },
+    );
+    expect(result.workloads[0].routingSavings).toBeCloseTo(0.09375, 8);
+  });
+
   it("does not recommend deprecated models", () => {
     const result = optimizeWorkloads(
       [optimizationWorkload],
