@@ -415,7 +415,7 @@ export default function HomePage() {
                   <strong>Top eligible model options</strong>
                   {item.topModelOptions.map((option, optionIndex) => (
                     <div className="model-option-row" key={option.id}>
-                      <span>{optionIndex + 1}. {option.label} · {option.qualityTier}</span>
+                      <span>{optionIndex + 1}. {option.label} · {option.qualityTier}<small>{option.tradeoff}</small></span>
                       <strong>{formatUsd(option.standardMonthlyCost)} / month</strong>
                     </div>
                   ))}
