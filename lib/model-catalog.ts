@@ -62,4 +62,27 @@ export const MODEL_OPTIONS: ModelOption[] = [
       cachedInputPerMillion: 0.25,
     },
   },
+  {
+    provider: "Mistral",
+    id: "mistral-small-2603",
+    label: "Mistral Small 4",
+    qualityTier: "balanced",
+    lifecycle: "active",
+    pricing: {
+      inputPerMillion: 0.15,
+      outputPerMillion: 0.6,
+    },
+  },
+  {
+    provider: "Mistral",
+    id: "mistral-large-4-0",
+    label: "Mistral Large 4",
+    qualityTier: "frontier",
+    lifecycle: "active",
+    pricing: {
+      inputPerMillion: 0.7,
+      outputPerMillion: 2.1,
+      cachedInputPerMillion: 0.07,
+    },
+  },
 ];
