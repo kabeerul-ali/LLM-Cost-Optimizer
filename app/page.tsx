@@ -65,10 +65,22 @@ export default function HomePage() {
       if (saved) {
         const parsed: unknown = JSON.parse(saved);
         if (parsed && typeof parsed === "object" && "workloads" in parsed) {
-          const draft = parsed as { workloads?: unknown; aiDescription?: unknown };
+          const draft = parsed as { workloads?: unknown; aiDescription?: unknown; aiReviewNotes?: unknown; aiInferredFields?: unknown };
           const validated = workloadListSchema.safeParse(draft.workloads);
           if (validated.success) setWorkloads(validated.data);
           if (typeof draft.aiDescription === "string") setAiDescription(draft.aiDescription.slice(0, 5_000));
+          if (draft.aiReviewNotes && typeof draft.aiReviewNotes === "object" && !Array.isArray(draft.aiReviewNotes)) {
+            const notes = Object.entries(draft.aiReviewNotes).filter((entry): entry is [string, string[]] =>
+              Array.isArray(entry[1]) && entry[1].every((item) => typeof item === "string" && item.length <= 240),
+            );
+            setAiReviewNotes(Object.fromEntries(notes));
+          }
+          if (draft.aiInferredFields && typeof draft.aiInferredFields === "object" && !Array.isArray(draft.aiInferredFields)) {
+            const inferred = Object.entries(draft.aiInferredFields).filter((entry): entry is [string, string[]] =>
+              Array.isArray(entry[1]) && entry[1].every((item) => typeof item === "string" && item.length <= 80),
+            );
+            setAiInferredFields(Object.fromEntries(inferred));
+          }
         }
       }
     } catch {
@@ -83,12 +95,12 @@ export default function HomePage() {
     try {
       window.localStorage.setItem(
         WORKLOAD_DRAFT_KEY,
-        JSON.stringify({ workloads, aiDescription }),
+        JSON.stringify({ workloads, aiDescription, aiReviewNotes, aiInferredFields }),
       );
     } catch {
       // Storage can be unavailable (private browsing/quota); the form remains usable.
     }
-  }, [draftHydrated, workloads, aiDescription]);
+  }, [draftHydrated, workloads, aiDescription, aiReviewNotes, aiInferredFields]);
 
   const isValid = workloadListSchema.safeParse(workloads).success;
   const hasProviderCatalog = workloads.every((workload) =>
