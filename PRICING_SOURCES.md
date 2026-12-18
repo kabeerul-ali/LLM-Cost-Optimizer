@@ -38,7 +38,18 @@ Official pricing and model references:
 
 Rates are USD per 1 million tokens. Mistral Small 4 has no cached-input rate listed in the current USD pricing table, so the application does not estimate cache savings for it. Mistral Large 4's listed cached-input rate is modelled. Batch capability is shown in model feature documentation, but no model-specific discounted Batch rate is included in this catalogue; therefore Batch savings remain zero for these models. Regional inference can add a surcharge and is not currently modelled. Quality tiers are provisional heuristics, not benchmark claims.
 
-## GroqCloud API — implemented catalogue\n\nOfficial model catalogue and pricing: https://console.groq.com/docs/models\n\n| API model ID | Standard input | Standard output | Cached input | Batch | Status |\n|---|---:|---:|---:|---|---|\n| `openai/gpt-oss-20b` | $0.17 | $0.36 | $0.09 | Not modelled | Active |\n| `openai/gpt-oss-120b` | $0.33 | $0.71 | $0.17 | Not modelled | Active |\n\nRates are USD per 1 million tokens. Groq documents these two hosted GPT-OSS models as production models and lists cached-input prices. No Batch discount is included in the executable catalogue, so the optimizer does not estimate Batch savings for Groq. The API model IDs are Groq-hosted identifiers; they are not OpenAI API endpoints. Quality tiers are provisional product heuristics. Pricing checked 18 December 2026.\n\n## Anthropic Claude API — implemented catalogue
+## GroqCloud API — implemented catalogue
+
+Official model catalogue and pricing: https://console.groq.com/docs/models
+
+| API model ID | Standard input | Standard output | Cached input | Batch | Status |
+|---|---:|---:|---:|---|---|
+| `openai/gpt-oss-20b` | $0.17 | $0.36 | $0.09 | Not modelled | Active |
+| `openai/gpt-oss-120b` | $0.33 | $0.71 | $0.17 | Not modelled | Active |
+
+Rates are USD per 1 million tokens. Groq documents these two hosted GPT-OSS models as production models and lists cached-input prices. No Batch discount is included in the executable catalogue, so the optimizer does not estimate Batch savings for Groq. The API model IDs are Groq-hosted identifiers; they are not OpenAI API endpoints. Quality tiers are provisional product heuristics. Pricing checked 18 December 2026.
+
+## Anthropic Claude API — implemented catalogue
 
 Official pricing and prompt-caching references:
 - Pricing: https://platform.claude.com/docs/en/about-claude/pricing
