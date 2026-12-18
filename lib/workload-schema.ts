@@ -12,7 +12,13 @@ export const workloadSchema = z.object({
   taskType: z.enum(["chat", "classification", "summarization", "code", "rag", "agent"]),
   qualityRequirement: z.enum(["frontier", "balanced", "lowest-cost"]),
   repeatedPrefixPercent: z.number().finite().min(0, "Cache-hit share must be between 0 and 100%.").max(100, "Cache-hit share must be between 0 and 100%."),
+  cacheWritePercent: z.number().finite().min(0).max(100).optional(),
+  cacheWriteTtl: z.enum(["5m", "1h"]).optional(),
   batchEligiblePercent: z.number().finite().min(0, "Batch eligible share must be between 0 and 100%.").max(100, "Batch eligible share must be between 0 and 100%."),
+}).superRefine((workload, context) => {
+  if (workload.repeatedPrefixPercent + (workload.cacheWritePercent ?? 0) > 100) {
+    context.addIssue({ code: z.ZodIssueCode.custom, path: ["cacheWritePercent"], message: "Cache-read and cache-write shares cannot exceed 100% combined." });
+  }
 });
 
 export const workloadListSchema = z.array(workloadSchema).min(1).max(50);
