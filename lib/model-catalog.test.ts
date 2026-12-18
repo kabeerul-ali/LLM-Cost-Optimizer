@@ -99,6 +99,7 @@ describe("verified model catalogue", () => {
       batchInputPerMillion: 0.15,
       batchOutputPerMillion: 1.25,
     });
+    expect(google[1].pricingNote).toContain("31 December 2026");
     expect(google[1].pricing).toMatchObject({
       inputPerMillion: 0.75,
       outputPerMillion: 3.75,
