@@ -12,8 +12,8 @@ A workload-based LLM spend analysis tool. Users enter their current API workload
 - [x] Quality-tier model selection in a configurable optimization engine
 - [x] Model-specific cached-input and Batch API pricing for the OpenAI sample catalogue
 - [x] Cache/batch overlap prevention and separate hypothetical Meterline capacity scenario
-- [x] Initial multi-provider catalogue for OpenAI, Mistral, and Groq
-- [ ] Additional provider catalogue (Anthropic, Google, DeepSeek, Together), quality benchmarks, and measured optimization eligibility
+- [x] Initial multi-provider catalogue for OpenAI, Mistral, Groq, and Anthropic
+- [ ] Additional provider catalogue (Google, DeepSeek, Together), quality benchmarks, and measured optimization eligibility
 - [x] Gemini-first plain-English workload intake with Zod validation and editable review
 - [x] Claude on Amazon Bedrock fallback when Gemini is unavailable or returns invalid extraction
 - [x] Server-side provider credentials, bounded timeouts/output, shared $5/day Redis budget reservations, and per-network limits
@@ -47,7 +47,7 @@ Manual workload entry does not require API keys. AI intake uses Gemini when `GEM
 
 ## Important pricing note
 
-The executable catalogue includes OpenAI GPT-5.4 mini and GPT-5.4 as active recommendation candidates, plus GPT-4o and GPT-4o mini as deprecated baseline-only models. Standard input/output, cached-input, and supported Batch API rates are stored per model. Cache-hit and batch-eligible shares are user estimates; batch-eligible traffic is separated from cache-eligible traffic to prevent double-counting. The 20% Meterline committed-capacity discount is a separate hypothetical assignment scenario, not an OpenAI price. See [PRICING_SOURCES.md](./PRICING_SOURCES.md) for sources, caveats, and checked dates.
+The executable catalogue includes OpenAI GPT-5.4 mini and GPT-5.4 as active recommendation candidates, plus GPT-4o and GPT-4o mini as deprecated baseline-only models. Standard input/output, cached-input, and supported Batch API rates are stored per model. Cache-read and cache-write shares are user estimates. Anthropic prompt-cache TTL charges and Batch modifiers are calculated separately and stacked as documented. The 20% Meterline committed-capacity discount is a separate hypothetical assignment scenario, not an OpenAI price. See [PRICING_SOURCES.md](./PRICING_SOURCES.md) for sources, caveats, and checked dates.
 
 
 ## Provider catalogue safety
@@ -57,7 +57,7 @@ The optimization engine now matches models by both provider and model ID. A mode
 
 ## Pricing data status (18 December 2026)
 
-The executable catalogue currently contains four OpenAI models, two Mistral models, and two Groq-hosted GPT-OSS models. GPT-5.4 mini and GPT-5.4, Mistral Small 4, Mistral Large 4, Groq GPT-OSS 20B, and Groq GPT-OSS 120B are active recommendation candidates; GPT-4o and GPT-4o mini are deprecated and retained only for existing-workload baseline calculations. Anthropic, Gemini, DeepSeek, and Together remain disabled until their exact API identifiers, pricing dimensions, cache-write/storage terms, batch eligibility, and lifecycle status are represented and tested. See [PRICING_SOURCES.md](./PRICING_SOURCES.md) and [MODEL_TIERS.md](./MODEL_TIERS.md).
+The executable catalogue currently contains four OpenAI models, two Mistral models, two Groq-hosted GPT-OSS models, and two Anthropic Claude models. GPT-5.4 mini and GPT-5.4, Mistral Small 4, Mistral Large 4, Groq GPT-OSS 20B, Groq GPT-OSS 120B, Claude Sonnet 5.5, and Claude Opus 5.5 are active recommendation candidates; GPT-4o and GPT-4o mini are deprecated and retained only for existing-workload baseline calculations. Gemini, DeepSeek, and Together remain disabled until their exact API identifiers, pricing dimensions, cache-write/storage terms, batch eligibility, and lifecycle status are represented and tested. See [PRICING_SOURCES.md](./PRICING_SOURCES.md) and [MODEL_TIERS.md](./MODEL_TIERS.md).
 
 
 ## Lead capture
