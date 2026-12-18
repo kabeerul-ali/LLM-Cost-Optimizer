@@ -68,7 +68,6 @@ Rates are USD per 1 million tokens. Sonnet 5.5 cache reads are $0.10/MTok (0.05Ã
 
 These sources are recorded for future catalogue expansion. They are intentionally not selectable in the app yet because provider-specific cache writes, cache storage/TTL, long-context, modality, regional pricing, and eligibility rules need additional explicit pricing dimensions and tests. The current engine supports standard input/output, cached-input, cache-write TTLs, and Batch input/output rates, but does not yet model every provider's full pricing structure.
 
-- Anthropic Claude API pricing: https://platform.claude.com/docs/en/about-claude/pricing
 - Google Gemini API pricing: https://ai.google.dev/gemini-api/docs/pricing
 - Google Cloud Vertex / Model Garden pricing (a different billing surface from the Gemini Developer API): https://cloud.google.com/model-garden/pricing
 - Mistral API pricing: https://docs.mistral.ai/inference/pricing
