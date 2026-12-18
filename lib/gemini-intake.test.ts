@@ -24,6 +24,8 @@ describe("Gemini intake validation", () => {
         taskType: "chat",
         qualityRequirement: "balanced",
         repeatedPrefixPercent: 0,
+        cacheWritePercent: 0,
+        cacheWriteTtl: "5m",
         batchEligiblePercent: 0,
         reviewNotes: [],
       }],
