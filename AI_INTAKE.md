@@ -49,7 +49,8 @@ These reservations are conservative application-side estimates, not exact provid
 - Input description: 20–5,000 characters.
 - Unknown numeric values become 0 with a review note; the model must not invent values.
 - Unknown model IDs remain blank.
-- Cache-hit and batch shares default to 0 unless explicitly provided.
+- Cache-read, cache-write, and batch shares default to 0 unless explicitly provided; cache-write TTL defaults to 5 minutes.
+- Cache-read and cache-write shares must not exceed 100% combined. Anthropic cache writes use the selected 5-minute or 1-hour TTL rate.
 - Gemini and Claude outputs use the same strict Zod schema.
 - No provider output is trusted directly; all values are validated on the server.
 - User review is mandatory before running the deterministic cost engine.
