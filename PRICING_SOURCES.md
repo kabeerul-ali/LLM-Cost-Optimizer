@@ -104,9 +104,26 @@ Use `deepseek-flash` for the currently served DeepSeek-V4.1-Flash-1214 model. Th
 
 DeepSeek context caching is enabled by default and is best-effort. The API reports `prompt_cache_hit_tokens` and `prompt_cache_miss_tokens`; the workload's cache-hit percentage is an estimate, not a guaranteed hit rate. No Batch token-price pair is listed in the current pricing table, so the catalogue does not model DeepSeek Batch savings. Search and Fetch API usage fees, if used, are separate and are not included. Pricing checked 18 December 2026.
 
+## Together AI Serverless — implemented selected catalogue
+
+Official references:
+- Serverless model catalogue (API IDs, context lengths, and standard/cached token prices): https://docs.together.ai/docs/serverless/models
+- Serverless pricing and Batch API price table: https://www.together.ai/pricing
+- Batch inference overview and eligible discounted models: https://docs.together.ai/docs/inference/batch/overview
+
+| API model ID | Model | Input / MTok | Cached input / MTok | Output / MTok | Tier |
+|---|---|---:|---:|---:|---|
+| `MiniMaxAI/MiniMax-M3.1-Flash` | MiniMax M3.1 Flash | $0.15 | $0.015 | $0.60 | Economy |
+| `zai-org/GLM-5.3-Flash` | GLM-5.3 Flash | $0.15 | $0.03 | $0.50 | Balanced |
+| `moonshotai/Kimi-K3.1-Pro` | Kimi K3.1 Pro | $2.00 | $0.20 | $10.00 | Frontier |
+
+Rates are USD per 1 million tokens for standard serverless inference, not US geo-pinned inference. Cached-input prices are explicitly listed in Together's model catalogue. The current optimizer uses the cached-input rate against the user-estimated cache-hit share; it does not model provider-observed cache-hit tokens or any cache-specific eligibility beyond the estimate. Quality tiers are provisional product heuristics, not benchmark claims.
+
+Together's Batch API supports most serverless models, but its documented 50% discounted list currently names only Whisper large-v3 and NVIDIA Parakeet TDT. Models not listed run at standard rates. Therefore these three selected chat models receive no Batch discount in the catalogue. Pricing and model availability checked 18 December 2026.
+
 ## Other providers — research references, not yet enabled
 
-These sources are recorded for future catalogue expansion. Together remains disabled until its model-specific pricing, caching, Batch, and lifecycle details are represented and tested. The Google Gemini Developer API is implemented separately above; Google Cloud Vertex AI / Model Garden remains a distinct billing surface and is not used for these Gemini Developer API rates.
+These sources are recorded for future catalogue expansion. Together AI selected serverless models are implemented above. The Google Gemini Developer API is implemented separately above; Google Cloud Vertex AI / Model Garden remains a distinct billing surface and is not used for these Gemini Developer API rates. The Google Gemini Developer API is implemented separately above; Google Cloud Vertex AI / Model Garden remains a distinct billing surface and is not used for these Gemini Developer API rates.
 
 - Google Cloud Vertex / Model Garden pricing (not used by the Gemini Developer API catalogue): https://cloud.google.com/model-garden/pricing
 - Mistral API pricing: https://docs.mistral.ai/inference/pricing
@@ -119,7 +136,7 @@ Do not mix Gemini Developer API prices with Vertex AI prices. Do not treat cache
 
 - Cached input: the engine uses the selected model's listed cached-input rate. The user-entered cache-hit share is an estimate, not a guarantee that the provider will report that many cached tokens. Actual eligibility depends on stable repeated prefixes, minimum prefix length, cache lifetime, and request behavior.
 - Batch: the engine uses the selected model's listed Batch API input/output rates only when both are present. Batch eligibility is an estimate and assumes the workload can tolerate asynchronous completion within the Batch API window. For providers marked as stacking cache and Batch discounts (Anthropic and Google Gemini), Batch is applied after cache pricing.
-- Discount attribution: for legacy providers without documented stacking, cache savings apply only to the non-batch request share. For Anthropic and supported Google Gemini models, cache pricing is applied first and the Batch modifier is applied afterward to the batch-eligible share; cached input can therefore receive both discounts. Anthropic cache-read and cache-write shares remain mutually exclusive input-token buckets.
+- Discount attribution: for legacy providers without documented stacking, cache savings apply only to the non-batch request share. For Anthropic and supported Google Gemini models, cache pricing is applied first and the Batch modifier is applied afterward to the batch-eligible share; cached input can therefore receive both discounts. Together AI selected models use their listed cached-input rates but no Batch discount. Anthropic cache-read and cache-write shares remain mutually exclusive input-token buckets.
 - Model lifecycle: deprecated models may be priced as the current baseline, but are excluded from recommendation candidates. If the active recommendation increases model cost, the UI reports the net cost increase rather than labelling it savings.
 - Meterline committed capacity: the 20% figure is retained only as the assignment's hypothetical Meterline contract scenario. It is not an OpenAI discount or provider-published rate, and is applied separately after provider-specific savings.
 
