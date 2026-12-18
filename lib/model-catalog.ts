@@ -201,4 +201,31 @@ export const MODEL_OPTIONS: ModelOption[] = [
       batchStacksWithCache: true,
     },
   },
+
+  {
+    provider: "DeepSeek",
+    id: "deepseek-flash",
+    label: "DeepSeek V4.1 Flash",
+    qualityTier: "economy",
+    lifecycle: "active",
+    pricingNote: "Uses conservative peak-hour rates. DeepSeek off-peak rates are 50% lower during its published off-peak schedule; this estimate does not model time-of-day usage.",
+    pricing: {
+      inputPerMillion: 0.3,
+      outputPerMillion: 1.2,
+      cachedInputPerMillion: 0.006,
+    },
+  },
+  {
+    provider: "DeepSeek",
+    id: "deepseek-v4-pro",
+    label: "DeepSeek V4 Pro",
+    qualityTier: "frontier",
+    lifecycle: "active",
+    pricingNote: "Uses conservative peak-hour rates. DeepSeek off-peak rates are 50% lower during its published off-peak schedule; this estimate does not model time-of-day usage.",
+    pricing: {
+      inputPerMillion: 1.32,
+      outputPerMillion: 3.96,
+      cachedInputPerMillion: 0.044,
+    },
+  },
 ];
