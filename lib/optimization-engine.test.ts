@@ -99,10 +99,11 @@ describe("optimizeWorkloads", () => {
     const item = result.workloads[0];
     expect(item.cacheSavings).toBe(4.5);
     expect(item.batchSavings).toBe(4);
-    expect(item.committedCapacitySavings).toBe(14.3);
-    expect(item.optimizedMonthlyCost).toBeCloseTo(57.2);
-    expect(item.monthlySavings).toBeCloseTo(262.8);
-    expect(result.annualSavings).toBeCloseTo(3153.6);
+    expect(item.routingSavings).toBeCloseTo(8.64);
+    expect(item.committedCapacitySavings).toBeCloseTo(12.572);
+    expect(item.optimizedMonthlyCost).toBeCloseTo(50.288);
+    expect(item.monthlySavings).toBeCloseTo(269.712);
+    expect(result.annualSavings).toBeCloseTo(3236.544);
   });
 
   it("does not invent cache or batch savings when the selected model has no such rates", () => {
@@ -116,7 +117,7 @@ describe("optimizeWorkloads", () => {
     expect(result.workloads[0].optimizedMonthlyCost).toBe(320);
   });
 
-  it("does not invent savings when every optimization lever is zero", () => {
+  it("still applies task-aware routing when cache and Batch are disabled", () => {
     const result = optimizeWorkloads([workload], models, {
       committedCapacityDiscountPercent: 0,
     });
@@ -125,8 +126,9 @@ describe("optimizeWorkloads", () => {
       models,
       { committedCapacityDiscountPercent: 0 },
     );
-    expect(noLevers.workloads[0].optimizedMonthlyCost).toBe(80);
-    expect(result.workloads[0].optimizedMonthlyCost).toBeLessThan(80);
+    expect(noLevers.workloads[0].routingSavings).toBeCloseTo(12.8);
+    expect(noLevers.workloads[0].optimizedMonthlyCost).toBeCloseTo(67.2);
+    expect(result.workloads[0].optimizedMonthlyCost).toBeLessThan(noLevers.workloads[0].optimizedMonthlyCost);
   });
 
   it("never recommends a deprecated model and explains a deprecated current model", () => {
