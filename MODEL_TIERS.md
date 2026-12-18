@@ -18,10 +18,15 @@ The optimizer uses three quality labels: `economy`, `balanced`, and `frontier`. 
 | Groq | GPT-OSS 120B | Frontier | Active | Yes |
 | Anthropic | Claude Sonnet 5.5 | Balanced | Active | Yes |
 | Anthropic | Claude Opus 5.5 | Frontier | Active | Yes |
+| Google Gemini API | Gemini 3.5 Flash-Lite | Economy | Active | Yes |
+| Google Gemini API | Gemini 3.8 Flash | Balanced | Active | Yes |
+| Google Gemini API | Gemini 4 Hydrogen | Balanced | Active | Yes |
+| Google Gemini API | Gemini 4 Neon | Frontier | Active | Yes |
+| Google Gemini API | Gemini 4 Carbon | Frontier | Active | Yes |
 
 The engine retains deprecated models in the catalogue so users can calculate the cost of an existing deployment. It excludes every model marked `deprecated` from recommendation candidates. A deprecated current model therefore receives an active-model alternative when one satisfies the selected minimum quality tier; if no active model meets the requirement, the optimizer returns a clear no-eligible-model error rather than recommending a deprecated model.
 
-The current model recommendation is selected from the same provider only. The executable catalogue currently supports OpenAI, Mistral, Groq, and Anthropic; other provider entries remain disabled until their billing dimensions are represented and tested. The engine chooses the lowest estimated standard token cost among active models that meet the selected minimum tier. Cache-read, cache-write TTL, and Batch costs are calculated from the selected model's supported rates. For Anthropic, Batch discounts stack with cache pricing. The Meterline committed-capacity scenario is applied separately.
+The current model recommendation is selected from the same provider only. The executable catalogue currently supports OpenAI, Mistral, Groq, Anthropic, and Google Gemini Developer API; other provider entries remain disabled until their billing dimensions are represented and tested. The engine chooses the lowest estimated standard token cost among active models that meet the selected minimum tier. Cache-read, cache-write TTL, and Batch costs are calculated from the selected model's supported rates. For Anthropic, Batch discounts stack with cache pricing. The Meterline committed-capacity scenario is applied separately.
 
 ## Quality and task-fit limitations
 
@@ -37,3 +42,10 @@ The current model recommendation is selected from the same provider only. The ex
 - Update pricing and lifecycle metadata together.
 - Add tests proving deprecated models cannot be recommended.
 - Re-evaluate task-specific quality tiers with representative prompts and acceptance criteria before treating them as production guidance.
+
+
+## Google Gemini Developer API
+
+The catalogue includes Gemini 3.5 Flash-Lite, Gemini 3.8 Flash, Gemini 4 Hydrogen, Gemini 4 Neon, and Gemini 4 Carbon. Gemini 3.1 Pro Preview is intentionally not enabled because its input/output rates change above 200K prompt tokens and the current workload schema does not model that threshold.
+
+Google documents stacked cached-input and Batch discounts for supported Gemini 3 and later models. The optimizer applies the cached-input rate first and then applies the Batch modifier to the Batch-eligible share. Estimates use token prices only; explicit context-cache storage fees and grounding/tool request fees are not included. The Gemini 3.8 Flash catalogue rate is introductory through 31 December 2026; Google's standard rate takes effect on 1 January 2027, so refresh the catalogue on that date.
