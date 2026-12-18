@@ -25,12 +25,15 @@ describe("verified model catalogue", () => {
     const active = MODEL_OPTIONS.filter(
       (model) => model.provider === "OpenAI" && model.lifecycle !== "deprecated",
     );
-    expect(active.map((model) => model.id)).toEqual(["gpt-5.4-mini", "gpt-5.4"]);
+    expect(active.map((model) => model.id)).toEqual(["gpt-5.4-mini", "gpt-5.4", "gpt-6.3-astra", "gpt-6.2-sol", "gpt-6-luna"]);
   });
   it("includes Mistral models with their documented API IDs and rates", () => {
     const mistral = MODEL_OPTIONS.filter((model) => model.provider === "Mistral");
     expect(mistral.map((model) => model.id)).toEqual([
       "mistral-small-2603",
+      "ministral-3b-2512",
+      "ministral-8b-2512",
+      "ministral-14b-2512",
       "mistral-large-4-0",
     ]);
     expect(mistral[0].pricing).toEqual({
@@ -46,7 +49,7 @@ describe("verified model catalogue", () => {
 
   it("includes Anthropic models with cache read, write TTL, and Batch prices", () => {
     const claude = MODEL_OPTIONS.filter((model) => model.provider === "Anthropic");
-    expect(claude.map((model) => model.id)).toEqual(["claude-sonnet-5-5", "claude-opus-5-5"]);
+    expect(claude.map((model) => model.id)).toEqual(["claude-sonnet-5-5", "claude-haiku-5-5", "claude-opus-5-5"]);
     expect(claude[0].pricing).toEqual({
       inputPerMillion: 2, outputPerMillion: 10, cachedInputPerMillion: 0.1,
       cacheWrite5mPerMillion: 2.5, cacheWrite1hPerMillion: 4,
