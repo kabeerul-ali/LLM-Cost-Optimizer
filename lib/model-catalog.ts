@@ -109,4 +109,18 @@ export const MODEL_OPTIONS: ModelOption[] = [
       cachedInputPerMillion: 0.17,
     },
   },
+  {
+    provider: "Anthropic", id: "claude-sonnet-5-5", label: "Claude Sonnet 5.5",
+    qualityTier: "balanced", lifecycle: "active",
+    pricing: { inputPerMillion: 2, outputPerMillion: 10, cachedInputPerMillion: 0.1,
+      cacheWrite5mPerMillion: 2.5, cacheWrite1hPerMillion: 4,
+      batchInputPerMillion: 1, batchOutputPerMillion: 5 },
+  },
+  {
+    provider: "Anthropic", id: "claude-opus-5-5", label: "Claude Opus 5.5",
+    qualityTier: "frontier", lifecycle: "active",
+    pricing: { inputPerMillion: 4, outputPerMillion: 20, cachedInputPerMillion: 0.2,
+      cacheWrite5mPerMillion: 5, cacheWrite1hPerMillion: 8,
+      batchInputPerMillion: 2, batchOutputPerMillion: 10 },
+  },
 ];
