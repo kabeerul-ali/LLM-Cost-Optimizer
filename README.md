@@ -52,7 +52,7 @@ The executable catalogue includes OpenAI, Anthropic Claude API, Google Gemini De
 
 ## Provider catalogue safety
 
-The optimization engine now matches models by both provider and model ID. A model from another provider can never be selected as a cheaper candidate. Providers without a verified catalogue are kept unavailable in the UI; estimates pause rather than borrowing OpenAI prices. The current OpenAI entries have official source URLs and a checked date recorded in `PRICING_SOURCES.md`; estimates remain planning scenarios because actual cache hits and batch eligibility are not observed from provider usage.
+The optimization engine matches models by both provider and model ID. A model from another provider can never be selected as a cheaper candidate. Providers without a verified catalogue are kept unavailable in the UI; estimates pause rather than borrowing another provider's prices. Enabled model rates and source URLs are recorded in `PRICING_SOURCES.md`; estimates remain planning scenarios because actual cache hits and batch eligibility are not observed from provider usage.
 
 
 ## Pricing data status (18 December 2026)
