@@ -38,6 +38,7 @@ const report = {
     modelAdjustedMonthlyCost: 8,
     cacheSavings: 1,
     batchSavings: 0.5,
+    routingSavings: 0,
     committedCapacitySavings: 1.3,
     optimizedMonthlyCost: 5.2,
     monthlySavings: 6.8,
