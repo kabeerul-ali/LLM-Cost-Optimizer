@@ -68,3 +68,8 @@ These reservations are conservative application-side estimates, not exact provid
 - [Amazon Bedrock inference profiles](https://docs.aws.amazon.com/bedrock/latest/userguide/inference-profiles-use.html)
 - [Amazon Bedrock supported inference profiles and Regions](https://docs.aws.amazon.com/bedrock/latest/userguide/inference-profiles-support.html)
 - [Amazon Bedrock pricing](https://aws.amazon.com/bedrock/pricing/)
+
+
+## Inferred-field transparency
+
+The extraction schema now requires an `inferredFields` array containing exact workload field names whose values were defaulted or inferred rather than stated by the user. The UI displays this list separately from review notes before calculation. Both Gemini and Claude Bedrock prompts instruct the model not to invent numeric values or exact model IDs and to mark defaults/inferences. A user must review and edit these fields before calculating. If the response omits the required marker list or fails Zod validation, the extraction is rejected and the manual form remains available.
