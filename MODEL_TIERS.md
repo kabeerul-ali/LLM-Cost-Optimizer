@@ -44,7 +44,7 @@ The current model recommendation is selected from the same provider only. The ex
 
 - Tier assignments are provisional product heuristics. They must be supported by task-specific evaluation before production recommendations.
 - The current selection rule uses the user's minimum quality tier; it does not claim that one model is objectively equivalent to another.
-- Task type is captured for later routing and evaluation, but this catalogue does not yet use task-specific benchmark scores to rank models.
+- Task type now controls a conservative routing scenario, but the split is a transparent assumption rather than a measured benchmark result.
 - A model tier does not guarantee that the model meets a workload's quality, latency, tool-use, or reliability requirements. Run representative evaluations before switching production traffic.
 - If an active recommendation costs more than the current deprecated baseline, the UI reports a net monthly cost increase rather than presenting it as savings.
 
@@ -89,3 +89,19 @@ The catalogue includes `deepseek-flash` (served by DeepSeek-V4.1-Flash-1214) and
 - DeepSeek's official API pricing page currently exposes two priced API model IDs: `deepseek-flash` and `deepseek-v4-pro`. Its 14 December 2026 changelog says earlier Flash variants were retired and routed to the current Flash model. The catalogue intentionally does not invent a third model or duplicate thinking modes as separate model IDs. Therefore the strict three-model-per-DeepSeek requirement is not yet met: https://api-docs.deepseek.com/quick_start/pricing/ and https://api-docs.deepseek.com/updates/
 - Groq's production catalogue publicly prices GPT-OSS 20B and 120B. Llama 3.1 8B and Llama 3.3 70B are listed as enterprise/contact-sales, so they cannot be included in a transparent per-token cost engine without a public rate. Together AI is the hosted open-weight provider with three selected priced models in this project: https://console.groq.com/docs/models
 - Tier labels remain heuristics. Official model pages establish identity, intended use, and pricing; they do not prove equivalent quality on this user's workload. Representative task benchmarks are still required before a production migration recommendation.
+
+
+## Task-aware routing assumptions
+
+When the selected model is above the economy tier and the user has not required frontier quality, the cost engine estimates that a portion of easy requests can use the cheapest active economy model from the same provider. The assumed easy-request shares are:
+
+| Task type | Assumed share routed to economy | Rationale (hypothesis, not a benchmark) |
+|---|---:|---|
+| Classification / extraction | 50% | Many short, schema-bound decisions may be suitable for a smaller model. |
+| Summarisation | 35% | Routine summaries may be handled by a smaller model after validation. |
+| Chat / support | 20% | A subset of simple or repetitive questions may be routed to a smaller model. |
+| RAG / Q&A | 15% | Simple retrieval-grounded questions may be routed down; complex synthesis stays on the selected model. |
+| Code generation | 10% | Only simple code assistance is assumed routable. |
+| Agentic / multi-step | 5% | Multi-step tasks are kept mostly on the selected model due to tool-use and reasoning risk. |
+
+Routing is disabled for a frontier quality requirement and when the selected model is already the provider economy model. It is applied only to the traffic share remaining after cache-read/write and Batch-eligible shares, to avoid counting the same traffic twice. It never crosses provider boundaries. These values must be replaced with evidence from representative prompts, task-specific acceptance criteria, and measured quality/latency before production use.
