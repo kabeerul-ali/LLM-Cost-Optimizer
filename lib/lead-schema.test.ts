@@ -59,6 +59,15 @@ describe("leadCaptureSchema", () => {
     expect(result.email).toBe("alex@example.com");
   });
 
+  it("accepts optional role and monthly LLM spend band", () => {
+    const result = leadCaptureSchema.safeParse({
+      ...validLead,
+      role: "Engineering Manager",
+      monthlySpendBand: "10k-50k",
+    });
+    expect(result.success).toBe(true);
+  });
+
   it("rejects an invalid email", () => {
     expect(leadCaptureSchema.safeParse({ ...validLead, email: "not-an-email" }).success).toBe(false);
   });
