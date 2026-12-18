@@ -31,10 +31,10 @@ describe("verified model catalogue", () => {
     const mistral = MODEL_OPTIONS.filter((model) => model.provider === "Mistral");
     expect(mistral.map((model) => model.id)).toEqual([
       "mistral-small-2603",
+      "mistral-large-4-0",
       "ministral-3b-2512",
       "ministral-8b-2512",
       "ministral-14b-2512",
-      "mistral-large-4-0",
     ]);
     expect(mistral.find((model) => model.id === "mistral-small-2603")?.pricing).toEqual({
       inputPerMillion: 0.15,
