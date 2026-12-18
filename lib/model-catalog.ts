@@ -85,4 +85,28 @@ export const MODEL_OPTIONS: ModelOption[] = [
       cachedInputPerMillion: 0.07,
     },
   },
+  {
+    provider: "Groq",
+    id: "openai/gpt-oss-20b",
+    label: "GPT-OSS 20B (Groq)",
+    qualityTier: "balanced",
+    lifecycle: "active",
+    pricing: {
+      inputPerMillion: 0.17,
+      outputPerMillion: 0.36,
+      cachedInputPerMillion: 0.09,
+    },
+  },
+  {
+    provider: "Groq",
+    id: "openai/gpt-oss-120b",
+    label: "GPT-OSS 120B (Groq)",
+    qualityTier: "frontier",
+    lifecycle: "active",
+    pricing: {
+      inputPerMillion: 0.33,
+      outputPerMillion: 0.71,
+      cachedInputPerMillion: 0.17,
+    },
+  },
 ];
