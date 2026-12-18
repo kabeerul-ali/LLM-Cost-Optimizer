@@ -27,6 +27,8 @@ const initialWorkload: Workload = {
   taskType: "chat",
   qualityRequirement: "balanced",
   repeatedPrefixPercent: 25,
+  cacheWritePercent: 0,
+  cacheWriteTtl: "5m",
   batchEligiblePercent: 10,
 };
 
@@ -102,6 +104,8 @@ export default function HomePage() {
           taskType: Workload["taskType"];
           qualityRequirement: Workload["qualityRequirement"];
           repeatedPrefixPercent: number;
+          cacheWritePercent?: number;
+          cacheWriteTtl?: "5m" | "1h";
           batchEligiblePercent: number;
           reviewNotes: string[];
         }>;
@@ -133,6 +137,8 @@ export default function HomePage() {
           taskType: item.taskType,
           qualityRequirement: item.qualityRequirement,
           repeatedPrefixPercent: item.repeatedPrefixPercent,
+          cacheWritePercent: item.cacheWritePercent ?? 0,
+          cacheWriteTtl: item.cacheWriteTtl ?? "5m",
           batchEligiblePercent: item.batchEligiblePercent,
         };
       });
@@ -319,12 +325,12 @@ export default function HomePage() {
                     const first = MODEL_OPTIONS.find((item) => item.provider === provider && item.lifecycle !== "deprecated")
                       ?? MODEL_OPTIONS.find((item) => item.provider === provider);
                     updateWorkload(workload.id, { provider, model: first?.id ?? "" });
-                  }}><option value="OpenAI">OpenAI</option><option value="Anthropic">Anthropic — catalogue pending</option><option value="Google">Google — catalogue pending</option><option value="Mistral">Mistral</option><option value="DeepSeek">DeepSeek — catalogue pending</option><option value="Groq">Groq</option><option value="Together">Together — catalogue pending</option></select></label>
+                  }}><option value="OpenAI">OpenAI</option><option value="Anthropic">Anthropic</option><option value="Google">Google — catalogue pending</option><option value="Mistral">Mistral</option><option value="DeepSeek">DeepSeek — catalogue pending</option><option value="Groq">Groq</option><option value="Together">Together — catalogue pending</option></select></label>
                   <label>Current model<select value={workload.model} onChange={(event) => updateWorkload(workload.id, { model: event.target.value })}><option value="">Select a verified model</option>{MODEL_OPTIONS.filter((item) => item.provider === workload.provider).map((item) => <option key={item.id} value={item.id}>{item.label}</option>)}</select></label>
                   <label>Requests / month<input type="number" min="0" value={workload.requestsPerMonth} onChange={(event) => updateWorkload(workload.id, { requestsPerMonth: Number(event.target.value) })} /></label>
                   <label>Input tokens / request<input type="number" min="0" value={workload.inputTokensPerRequest} onChange={(event) => updateWorkload(workload.id, { inputTokensPerRequest: Number(event.target.value) })} /></label>
                   <label>Output tokens / request<input type="number" min="0" value={workload.outputTokensPerRequest} onChange={(event) => updateWorkload(workload.id, { outputTokensPerRequest: Number(event.target.value) })} /></label>
-                  <label>Task type<select value={workload.taskType} onChange={(event) => updateWorkload(workload.id, { taskType: event.target.value as Workload["taskType"] })}><option value="chat">Chat / support</option><option value="classification">Classification / extraction</option><option value="summarization">Summarization</option><option value="code">Code generation</option><option value="rag">RAG / Q&amp;A</option><option value="agent">Agentic / multi-step</option></select></label><label>Quality requirement<select value={workload.qualityRequirement} onChange={(event) => updateWorkload(workload.id, { qualityRequirement: event.target.value as Workload["qualityRequirement"] })}><option value="frontier">Must stay frontier</option><option value="balanced">Balanced quality/cost</option><option value="lowest-cost">Cheapest that works</option></select></label><label>Estimated cache-hit share of input (%)<input type="number" min="0" max="100" step="1" aria-label="Estimated cache-hit share percentage (0 to 100)" value={workload.repeatedPrefixPercent} onChange={(event) => updateWorkload(workload.id, { repeatedPrefixPercent: Math.min(100, Math.max(0, Number(event.target.value) || 0)) })} /></label><label>Batch eligible (%)<input type="number" min="0" max="100" step="1" aria-label="Batch eligible percentage (0 to 100)" value={workload.batchEligiblePercent} onChange={(event) => updateWorkload(workload.id, { batchEligiblePercent: Math.min(100, Math.max(0, Number(event.target.value) || 0)) })} /></label>
+                  <label>Task type<select value={workload.taskType} onChange={(event) => updateWorkload(workload.id, { taskType: event.target.value as Workload["taskType"] })}><option value="chat">Chat / support</option><option value="classification">Classification / extraction</option><option value="summarization">Summarization</option><option value="code">Code generation</option><option value="rag">RAG / Q&amp;A</option><option value="agent">Agentic / multi-step</option></select></label><label>Quality requirement<select value={workload.qualityRequirement} onChange={(event) => updateWorkload(workload.id, { qualityRequirement: event.target.value as Workload["qualityRequirement"] })}><option value="frontier">Must stay frontier</option><option value="balanced">Balanced quality/cost</option><option value="lowest-cost">Cheapest that works</option></select></label><label>Estimated cache-read share of input (%)<input type="number" min="0" max="100" step="1" aria-label="Estimated cache-hit share percentage (0 to 100)" value={workload.repeatedPrefixPercent} onChange={(event) => updateWorkload(workload.id, { repeatedPrefixPercent: Math.min(100, Math.max(0, Number(event.target.value) || 0)) })} /></label>{workload.provider === "Anthropic" && <><label>Estimated cache-write share (%)<input type="number" min="0" max="100" step="1" aria-label="Estimated cache-write share percentage (0 to 100)" value={workload.cacheWritePercent ?? 0} onChange={(event) => updateWorkload(workload.id, { cacheWritePercent: Math.min(100, Math.max(0, Number(event.target.value) || 0)) })} /></label><label>Cache-write TTL<select value={workload.cacheWriteTtl ?? "5m"} onChange={(event) => updateWorkload(workload.id, { cacheWriteTtl: event.target.value as "5m" | "1h" })}><option value="5m">5 minutes (1.25× input)</option><option value="1h">1 hour (2× input)</option></select></label></>}<label>Batch eligible (%)<input type="number" min="0" max="100" step="1" aria-label="Batch eligible percentage (0 to 100)" value={workload.batchEligiblePercent} onChange={(event) => updateWorkload(workload.id, { batchEligiblePercent: Math.min(100, Math.max(0, Number(event.target.value) || 0)) })} /></label>
                 </div>
                 {aiReviewNotes[workload.id]?.length ? <div className="ai-review-notes"><strong>Review these extracted details</strong><ul>{aiReviewNotes[workload.id].map((note, noteIndex) => <li key={noteIndex}>{note}</li>)}</ul></div> : null}
               </article>
@@ -356,12 +362,12 @@ export default function HomePage() {
                   <small>Standard token cost before cache, Batch, and Meterline assumptions. Options are limited to active models meeting your quality requirement.</small>
                 </div>
                 <span>Model-adjusted cost: {formatUsd(item.modelAdjustedMonthlyCost)}</span>
-                <span>Cached input: −{formatUsd(item.cacheSavings)} · Batch: −{formatUsd(item.batchSavings)}</span>
+                <span>Prompt-cache net savings/cost: {item.cacheSavings >= 0 ? "−" : "+"}{formatUsd(Math.abs(item.cacheSavings))} · Batch: −{formatUsd(item.batchSavings)}</span>
                 <span>Committed capacity: −{formatUsd(item.committedCapacitySavings)}</span>
                 <strong>{item.monthlySavings >= 0 ? "Net monthly savings: " : "Net monthly cost increase: "}{formatUsd(Math.abs(item.monthlySavings))}</strong>
                 {item.notes.length > 0 && <ul>{item.notes.map((note, noteIndex) => <li key={noteIndex}>{note}</li>)}</ul>}
               </div>)}
-              <p className="disclaimer">Cached-input and batch savings use the selected model’s listed OpenAI rates. Batch-eligible requests are excluded from the cache estimate to prevent double-counting. The {OPTIMIZATION_ASSUMPTIONS.committedCapacityDiscountPercent}% Meterline committed-capacity discount is a hypothetical assignment scenario, not an OpenAI discount.</p>
+              <p className="disclaimer">Cached-input and batch savings use the selected model’s listed OpenAI rates. Anthropic Batch discounts are applied after cache pricing as documented by Anthropic. The {OPTIMIZATION_ASSUMPTIONS.committedCapacityDiscountPercent}% Meterline committed-capacity discount is a hypothetical assignment scenario, not an OpenAI discount.</p>
             </div>}
             {hasCalculated && optimization && <form className="lead-capture" onSubmit={submitLead}>
               <div className="lead-capture-heading"><strong>Get your shareable optimization report</strong><span>Save your results and get a public link you can share.</span></div>
@@ -374,7 +380,7 @@ export default function HomePage() {
               {leadReportUrl && <a className="lead-report-link" href={leadReportUrl} target="_blank" rel="noreferrer">Open public report <ArrowRight size={14} /></a>}
               <small>The public link shows workload and cost details, but excludes your name, email, and company. Anyone with the link can view it. If email is configured, the same link is included in your confirmation email.</small>
             </form>}
-            <p className="disclaimer">*OpenAI standard, cached-input, and Batch API rates are sourced from official pricing documentation. Deprecated models remain selectable only to calculate your existing baseline; they are excluded from recommendations. Model quality tiers are planning heuristics, not benchmark guarantees. Cache-hit share is an estimate you provide; real cache hits depend on eligible repeated prefixes and provider behavior. Meterline capacity savings are hypothetical.</p>
+            <p className="disclaimer">*Provider-specific standard, prompt-cache read/write, TTL, and Batch rates are sourced from official pricing documentation. Deprecated models remain selectable only to calculate your existing baseline; they are excluded from recommendations. Model quality tiers are planning heuristics, not benchmark guarantees. Cache-read and cache-write shares are estimates; actual billing depends on eligible prefixes, TTL, and provider behavior. Meterline capacity savings are hypothetical.</p>
           </aside>
         </div>
       </section>
