@@ -389,7 +389,8 @@ export function optimizeWorkloads(
       if (writeShare > 0 && cacheSavings > 0) notes.push("Prompt-cache read savings are offset by estimated cache-write charges using the selected TTL.");
       else if (writeShare > 0 && cacheSavings < 0) notes.push("Estimated cache-write charges exceed cache-read savings for the selected TTL; prompt caching increases this scenario's cost.");
       else if (cacheSavings > 0) notes.push("Cached-input savings use this provider's documented cached-token rate.");
-      if (batchSavings > 0) notes.push("Batch discount is applied after prompt-cache pricing, consistent with the provider's stacking rules.");
+      if (batchSavings > 0) notes.push("Batch discount is applied after prompt-cache pricing, consistent with provider stacking rules.");
+      if (routingSavings > 0) notes.push("Task-aware routing assumes a fixed easy-request share is served by the same provider economy model. It excludes cache and Batch shares and requires workload-specific quality validation.");
       if (committedCapacitySavings > 0) notes.push("Meterline committed-capacity discount is a separate hypothetical assignment scenario, not a provider discount.");
 
       return {
@@ -453,6 +454,9 @@ export function optimizeWorkloads(
       notes.push("Batch savings use this model's listed batch input/output rates on batch-eligible requests only.");
     } else if (workload.batchEligiblePercent > 0) {
       notes.push("No complete batch input/output rate pair is listed for this model, so no batch savings are estimated.");
+    }
+    if (routingSavings > 0) {
+      notes.push("Task-aware routing assumes a fixed easy-request share is served by the same provider economy model. It excludes cache and Batch shares and requires workload-specific quality validation.");
     }
     if (committedCapacitySavings > 0) {
       notes.push("Meterline committed-capacity discount is a separate hypothetical assignment scenario, not a provider discount.");
