@@ -95,20 +95,20 @@ export default function HomePage() {
     MODEL_OPTIONS.some((item) => item.provider === workload.provider && item.id === workload.model),
   );
   const results = useMemo(() => {
-    if (!isValid || !hasProviderCatalog) return [];
+    if (!hasCalculated || !isValid || !hasProviderCatalog) return [];
     return workloads.map((workload) => {
       const selected = MODEL_OPTIONS.find((item) => item.provider === workload.provider && item.id === workload.model);
       if (!selected) return null;
       return calculateProviderWorkloadCost(workload, selected.pricing);
     });
-  }, [workloads, isValid, hasProviderCatalog]);
+  }, [workloads, isValid, hasProviderCatalog, hasCalculated]);
 
   const monthlySpend = results.reduce((sum, item) => sum + (item?.monthlyTotal ?? 0), 0);
   const optimization = useMemo(
-    () => isValid && hasProviderCatalog
+    () => hasCalculated && isValid && hasProviderCatalog
       ? optimizeWorkloads(workloads, MODEL_OPTIONS, OPTIMIZATION_ASSUMPTIONS)
       : null,
-    [workloads, isValid, hasProviderCatalog],
+    [workloads, isValid, hasProviderCatalog, hasCalculated],
   );
   const suggestedSpend = optimization?.optimizedMonthlySpend ?? 0;
   const estimatedSavings = optimization?.monthlySavings ?? 0;
@@ -261,6 +261,7 @@ export default function HomePage() {
   }
 
   function updateWorkload(id: string, patch: Partial<Workload>) {
+    setHasCalculated(false);
     setLeadSaved(false);
     setLeadMessage("");
     setLeadReportUrl("");
@@ -270,6 +271,7 @@ export default function HomePage() {
   }
 
   function addWorkload() {
+    setHasCalculated(false);
     setLeadSaved(false);
     setLeadMessage("");
     setLeadReportUrl("");
@@ -285,6 +287,7 @@ export default function HomePage() {
   }
 
   function removeWorkload(id: string) {
+    setHasCalculated(false);
     setLeadSaved(false);
     setLeadMessage("");
     setLeadReportUrl("");
@@ -395,11 +398,11 @@ export default function HomePage() {
           </div>
 
           <aside className="results-column">
-            <div className="results-heading"><div className="eyebrow">YOUR BASELINE</div><h3>Cost snapshot</h3><p>Based on the workload details you&apos;ve entered.</p></div>
+            <div className="results-heading"><div className="eyebrow">YOUR BASELINE</div><h3>Cost snapshot</h3><p>{hasCalculated ? "Based on the workload details you reviewed." : "Review your workload details, then calculate to see costs."}</p></div>
             {!hasProviderCatalog && <div className="catalog-notice" role="status">Pricing catalogue pending for this provider. Cost estimates are paused until verified model prices are added.</div>}
-            <div className="metric-card"><span>Estimated monthly spend</span><strong>{formatUsd(monthlySpend)}</strong><small>Across {workloads.length} workload{workloads.length === 1 ? "" : "s"}</small></div>
-            <div className="metric-card muted-metric"><span>{estimatedSavings > 0 ? "Potential monthly savings*" : estimatedSavings < 0 ? "Estimated monthly cost increase*" : "No estimated monthly savings*"}</span><strong>{formatUsd(Math.abs(estimatedSavings))}</strong><small>{estimatedSavings > 0 ? "Scenario estimate across selected optimization levers" : estimatedSavings < 0 ? "The selected active-model scenario costs more than the current baseline" : "The selected scenario does not reduce estimated spend"}</small></div>
-            <div className="metric-row"><div><span>Current annual spend</span><strong>{formatUsd(monthlySpend * 12)}</strong></div><div><span>Optimized annual spend*</span><strong>{formatUsd(suggestedSpend * 12)}</strong></div></div>
+            <div className="metric-card"><span>Estimated monthly spend</span><strong>{hasCalculated ? formatUsd(monthlySpend) : "—"}</strong><small>Across {workloads.length} workload{workloads.length === 1 ? "" : "s"}</small></div>
+            <div className="metric-card muted-metric"><span>{estimatedSavings > 0 ? "Potential monthly savings*" : estimatedSavings < 0 ? "Estimated monthly cost increase*" : "No estimated monthly savings*"}</span><strong>{hasCalculated ? formatUsd(Math.abs(estimatedSavings)) : "—"}</strong><small>{estimatedSavings > 0 ? "Scenario estimate across selected optimization levers" : estimatedSavings < 0 ? "The selected active-model scenario costs more than the current baseline" : "The selected scenario does not reduce estimated spend"}</small></div>
+            <div className="metric-row"><div><span>Current annual spend</span><strong>{hasCalculated ? formatUsd(monthlySpend * 12) : "—"}</strong></div><div><span>Optimized annual spend*</span><strong>{hasCalculated ? formatUsd(suggestedSpend * 12) : "—"}</strong></div></div>
             <button className="calculate-button" onClick={() => { const parsed = workloadListSchema.safeParse(workloads); if (!parsed.success) { setValidationMessage(parsed.error.issues[0]?.message ?? "Please check workload values."); setHasCalculated(false); return; } setValidationMessage(""); setHasCalculated(true); }}>Review cost breakdown <ArrowRight size={16} /></button>{validationMessage && <div role="alert" className="inline-result">{validationMessage}</div>}
             {hasCalculated && optimization && <div className="optimization-breakdown">
               <div className="inline-result"><Check size={15} /> Scenario calculated. Deprecated models are retained for baseline pricing but excluded from new recommendations. Review each workload&apos;s model and net cost impact.</div>
