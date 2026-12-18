@@ -122,7 +122,7 @@ export default function HomePage() {
         );
         const notes = [...item.reviewNotes];
         if (!item.model) notes.push("Choose the exact current model before calculating costs.");
-        else if (matchingModel.lifecycle === "deprecated") notes.push("This current model is deprecated. It can be priced as your baseline, but it will not be recommended for a new deployment.");
+        else if (matchingModel?.lifecycle === "deprecated") notes.push("This current model is deprecated. It can be priced as your baseline, but it will not be recommended for a new deployment.");
         if (!matchingModel) notes.push("This provider/model is not in the verified pricing catalogue; cost calculations remain paused.");
         if (item.cacheWritePercent && item.provider !== "Anthropic") notes.push("Cache-write cost modeling is currently enabled only for Anthropic; cache-write share was reset to 0.");
         notesById[id] = [...new Set(notes)];
