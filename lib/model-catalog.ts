@@ -145,6 +145,7 @@ export const MODEL_OPTIONS: ModelOption[] = [
     label: "Gemini 3.8 Flash",
     qualityTier: "balanced",
     lifecycle: "active",
+    pricingNote: "Introductory pricing ends 31 December 2026; standard rates double on 1 January 2027. Refresh pricing before using this estimate after that date.",
     pricing: {
       // Introductory rates through 2026-12-31; Google doubles these on 2027-01-01.
       inputPerMillion: 0.75,
