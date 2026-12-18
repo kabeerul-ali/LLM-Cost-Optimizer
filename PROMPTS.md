@@ -44,3 +44,6 @@ The route parses JSON, normalizes common Markdown fences, rejects incomplete/inv
 ## Prompt iteration record
 
 Do not invent historical prompt failures. Add dated entries here when a real test input exposes a failure, including the input (remove personal/customer data), the incorrect extraction, the prompt/schema change, and the regression test added.
+
+## Inferred-field marker
+Every extracted workload includes a required `inferredFields` array. It lists exact field names whose values were defaulted or inferred rather than stated by the user. The client renders this list separately from review notes. The user must inspect and edit these values before selecting “Review cost breakdown”. The API rejects an extraction that omits or mis-types this field list.
