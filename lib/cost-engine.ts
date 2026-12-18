@@ -218,6 +218,53 @@ export function calculateProviderWorkloadCost(workload: Workload, pricing: Token
 }
 
 /**
+ * Estimates a candidate's complete post-provider-pricing cost before the
+ * hypothetical Meterline capacity discount. Used for ranking so the model
+ * recommendation reflects cache and Batch levers rather than list price alone.
+ */
+function estimateCandidateScenarioCost(workload: Workload, pricing: TokenPricing): number {
+  const standard = calculateWorkloadCost(workload, pricing).monthlyTotal;
+  const inputTokens = workload.requestsPerMonth * workload.inputTokensPerRequest;
+  const outputTokens = workload.requestsPerMonth * workload.outputTokensPerRequest;
+  const batchAvailable = pricing.batchInputPerMillion !== undefined && pricing.batchOutputPerMillion !== undefined;
+  const batchShare = batchAvailable ? workload.batchEligiblePercent / 100 : 0;
+  const cacheReadShare = workload.repeatedPrefixPercent / 100;
+  const cacheWriteShare = workload.cacheWritePercent ?? 0;
+  const specialStacking = pricing.batchStacksWithCache === true ||
+    pricing.cacheWrite5mPerMillion !== undefined || pricing.cacheWrite1hPerMillion !== undefined;
+
+  if (specialStacking) {
+    const uncachedShare = Math.max(0, 1 - cacheReadShare - cacheWriteShare / 100);
+    const writeShare = cacheWriteShare / 100;
+    const readRate = pricing.cachedInputPerMillion ?? pricing.inputPerMillion;
+    const writeRate = workload.cacheWriteTtl === "1h"
+      ? pricing.cacheWrite1hPerMillion ?? pricing.inputPerMillion
+      : pricing.cacheWrite5mPerMillion ?? pricing.inputPerMillion;
+    const cachedInputCost = inputTokens / MILLION * (
+      uncachedShare * pricing.inputPerMillion +
+      cacheReadShare * readRate +
+      writeShare * writeRate
+    );
+    const outputCost = outputTokens / MILLION * pricing.outputPerMillion;
+    const batchInputFactor = batchAvailable && pricing.inputPerMillion > 0
+      ? pricing.batchInputPerMillion! / pricing.inputPerMillion : 1;
+    const batchOutputFactor = batchAvailable && pricing.outputPerMillion > 0
+      ? pricing.batchOutputPerMillion! / pricing.outputPerMillion : 1;
+    return cachedInputCost * (1 - batchShare + batchShare * batchInputFactor) +
+      outputCost * (1 - batchShare + batchShare * batchOutputFactor);
+  }
+
+  const nonBatchShare = 1 - batchShare;
+  const cacheSavings = pricing.cachedInputPerMillion === undefined ? 0 :
+    inputTokens / MILLION * nonBatchShare * cacheReadShare *
+      (pricing.inputPerMillion - pricing.cachedInputPerMillion);
+  const batchSavings = batchShare === 0 ? 0 :
+    inputTokens / MILLION * batchShare * (pricing.inputPerMillion - pricing.batchInputPerMillion!) +
+    outputTokens / MILLION * batchShare * (pricing.outputPerMillion - pricing.batchOutputPerMillion!);
+  return Math.max(0, standard - cacheSavings - batchSavings);
+}
+
+/**
  * Applies provider-specific cache and Batch pricing. Legacy catalogues retain
  * their non-overlapping cache/Batch assumption; providers explicitly marked
  * batchStacksWithCache apply Batch after cached-input pricing. Meterline capacity
@@ -264,8 +311,9 @@ export function optimizeWorkloads(
       .map((model) => ({
         model,
         cost: calculateWorkloadCost({ ...workload, model: model.id }, model.pricing),
+        scenarioCost: estimateCandidateScenarioCost({ ...workload, model: model.id }, model.pricing),
       }))
-      .sort((a, b) => a.cost.monthlyTotal - b.cost.monthlyTotal);
+      .sort((a, b) => a.scenarioCost - b.scenarioCost);
     const selected = candidates[0];
     const modelAdjustedCost = selected.cost.monthlyTotal;
     const pricing = selected.model.pricing;
