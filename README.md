@@ -21,12 +21,14 @@ A workload-based LLM spend analysis tool. Users enter their current API workload
 - [x] Gemini-first plain-English workload intake with Zod validation and editable review
 - [x] Claude on Amazon Bedrock fallback when Gemini is unavailable or returns invalid extraction
 - [x] Server-side provider credentials, bounded timeouts/output, shared $5/day Redis budget reservations, and per-network limits
-- [x] AI extraction review notes and manual fallback when both providers are unavailable
-- [x] MongoDB Atlas lead capture with validated report snapshots and rate limiting
+- [x] AI extraction review notes, inferred-field markers, and manual fallback when both providers are unavailable
+- [x] MongoDB Atlas lead capture with validated report snapshots, rate limiting, optional role/spend band, call intent, and price-alert interest capture
 - [x] Resend transactional lead-summary email with delivery status and idempotency
 - [x] Opaque public report links with contact/company fields excluded from public pages
 - [x] Responsive shareable report pages with dynamic Open Graph/Twitter metadata and generated social preview images
-- [ ] CI, full test coverage, and production deployment
+- [x] GitHub Actions CI workflow configured for lint, type-check, tests, and build on main pushes/PRs
+- [ ] Green CI result for the latest feature-branch commit and remaining integration-test coverage
+- [ ] Production deployment and Lighthouse verification
 
 ## Getting started
 
@@ -65,7 +67,7 @@ The catalogue includes seven OpenAI entries (five active and two deprecated base
 
 ## Lead capture
 
-After calculating a workload scenario, users can submit their name, work email, and optional company. The server validates the contact details and report snapshot, rate-limits submissions (five per IP per hour), applies a honeypot check, and stores the record in the MongoDB Atlas `leads` collection. Raw IP addresses are not persisted. Configure `MONGODB_URI`, `MONGODB_DATABASE`, and the shared Upstash Redis variables before production use. When `RESEND_API_KEY` and `RESEND_FROM_EMAIL` are configured, the server sends a summary email after the lead is stored. Email failure does not discard the lead; the API returns a separate email status. Each saved report receives a cryptographically random URL-safe token. The public `/report/[id]` page retrieves only a validated report snapshot and intentionally excludes contact name, email, and company. Public links are bearer links: anyone who has the URL can view the workload names, model choices, cost breakdown, and recommendation notes. Links are not listed in search engines (`noindex`). Configure `APP_URL` to the deployed public base URL so the API returns canonical links and Resend emails contain the correct URL. Generated Open Graph images and report-specific social metadata provide a branded share preview.
+After reviewing and calculating a workload scenario, users can submit their name, work email, and optional company, role, and monthly spend band. High-savings users can request a Meterline call; users with less than $50/month estimated savings can register interest in price-change updates (automated alert delivery is not active yet). The server validates the contact details and report snapshot, rate-limits submissions (five per IP per hour), applies a honeypot check, and stores the record in the MongoDB Atlas `leads` collection. Raw IP addresses are not persisted. Configure `MONGODB_URI`, `MONGODB_DATABASE`, and the shared Upstash Redis variables before production use. When `RESEND_API_KEY` and `RESEND_FROM_EMAIL` are configured, the server sends a summary email after the lead is stored. Email failure does not discard the lead; the API returns a separate email status. Each saved report receives a cryptographically random URL-safe token. The public `/report/[id]` page retrieves only a validated report snapshot and intentionally excludes contact name, email, company, role, spend band, and follow-up preferences. Public links are bearer links: anyone who has the URL can view the workload names, model choices, cost breakdown, and recommendation notes. Links are not listed in search engines (`noindex`). Configure `APP_URL` to the deployed public base URL so the API returns canonical links and Resend emails contain the correct URL. Generated Open Graph images and report-specific social metadata provide a branded share preview.
 
 
 ## Assignment deliverables
@@ -84,3 +86,12 @@ After calculating a workload scenario, users can submit their name, work email, 
 - [METRICS.md](./METRICS.md)
 
 The README still needs three genuine product screenshots, a real demo-video URL, and the deployed URL before submission.
+
+
+## Evidence required before submission
+
+- [ ] Add at least three genuine screenshots of the deployed product.
+- [ ] Add a real demo-video URL.
+- [ ] Add the live deployed URL and confirm it is reachable.
+- [ ] Record Lighthouse mobile results: Performance 85+, Accessibility 90+, Best Practices 90+.
+- [ ] Confirm the latest CI checks are green.
