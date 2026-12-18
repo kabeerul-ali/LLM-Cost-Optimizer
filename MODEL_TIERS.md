@@ -8,33 +8,33 @@ The optimizer uses three quality labels: `economy`, `balanced`, and `frontier`. 
 
 | Provider | Model | Tier | API lifecycle | Recommendation eligibility | Official model / benchmark source |
 |---|---|---|---|---|---|
-| OpenAI | GPT-6 Luna | Economy | Active | Yes |
-| OpenAI | GPT-6.2 Sol | Balanced | Active | Yes |
-| OpenAI | GPT-6.3 Astra | Frontier | Active | Yes |
-| OpenAI | GPT-5.4 mini | Balanced | Active | Yes |
-| OpenAI | GPT-5.4 | Frontier | Active | Yes |
-| OpenAI | GPT-4o mini | Balanced | Deprecated | No — baseline only |
-| OpenAI | GPT-4o | Frontier | Deprecated | No — baseline only |
-| Mistral | Ministral 3 3B | Economy | Active | Yes |
-| Mistral | Ministral 3 8B | Balanced | Active | Yes |
-| Mistral | Ministral 3 14B | Balanced | Active | Yes |
-| Mistral | Mistral Small 4 | Balanced | Active | Yes |
-| Mistral | Mistral Large 4 | Frontier | Active | Yes |
-| Groq | GPT-OSS 20B | Balanced | Active | Yes |
-| Groq | GPT-OSS 120B | Frontier | Active | Yes |
-| Anthropic | Claude Haiku 5.5 | Economy | Active | Yes |
-| Anthropic | Claude Sonnet 5.5 | Balanced | Active | Yes |
-| Anthropic | Claude Opus 5.5 | Frontier | Active | Yes |
-| Google Gemini API | Gemini 3.5 Flash-Lite | Economy | Active | Yes |
-| Google Gemini API | Gemini 3.8 Flash | Balanced | Active | Yes |
-| Google Gemini API | Gemini 4 Hydrogen | Balanced | Active | Yes |
-| Google Gemini API | Gemini 4 Neon | Frontier | Active | Yes |
-| Google Gemini API | Gemini 4 Carbon | Frontier | Active | Yes |
-| DeepSeek API | DeepSeek V4.1 Flash | Economy | Active | Yes |
-| DeepSeek API | DeepSeek V4 Pro | Frontier | Active | Yes |
-| Together AI | MiniMax M3.1 Flash | Economy | Active | Yes |
-| Together AI | GLM-5.3 Flash | Balanced | Active | Yes |
-| Together AI | Kimi K3.1 Pro | Frontier | Active | Yes |
+| OpenAI | GPT-6 Luna | Economy | Active | Yes  [Official source](https://developers.openai.com/api/docs/models) |
+| OpenAI | GPT-6.2 Sol | Balanced | Active | Yes  [Official source](https://developers.openai.com/api/docs/models) |
+| OpenAI | GPT-6.3 Astra | Frontier | Active | Yes  [Official source](https://developers.openai.com/api/docs/models) |
+| OpenAI | GPT-5.4 mini | Balanced | Active | Yes  [Official source](https://developers.openai.com/api/docs/models/gpt-5.4-mini) |
+| OpenAI | GPT-5.4 | Frontier | Active | Yes  [Official source](https://developers.openai.com/api/docs/models/gpt-5.4) |
+| OpenAI | GPT-4o mini | Balanced | Deprecated | No — baseline only  [Official source](https://developers.openai.com/api/docs/models/gpt-4o-mini) |
+| OpenAI | GPT-4o | Frontier | Deprecated | No — baseline only  [Official source](https://developers.openai.com/api/docs/models/gpt-4o) |
+| Mistral | Ministral 3 3B | Economy | Active | Yes  [Official source](https://docs.mistral.ai/models/ministral-3-3b-25-12) |
+| Mistral | Ministral 3 8B | Balanced | Active | Yes  [Official source](https://docs.mistral.ai/models/ministral-3-8b-25-12) |
+| Mistral | Ministral 3 14B | Balanced | Active | Yes  [Official source](https://docs.mistral.ai/models/ministral-3-14b-25-12) |
+| Mistral | Mistral Small 4 | Balanced | Active | Yes  [Official source](https://docs.mistral.ai/models/mistral-small-4-0-26-03) |
+| Mistral | Mistral Large 4 | Frontier | Active | Yes  [Official source](https://docs.mistral.ai/models/mistral-large-4-0) |
+| Groq | GPT-OSS 20B | Balanced | Active | Yes  [Official source](https://console.groq.com/docs/model/openai/gpt-oss-20b) |
+| Groq | GPT-OSS 120B | Frontier | Active | Yes  [Official source](https://console.groq.com/docs/model/openai/gpt-oss-120b) |
+| Anthropic | Claude Haiku 5.5 | Economy | Active | Yes  [Official source](https://platform.claude.com/docs/en/models/haiku-5-5/overview) |
+| Anthropic | Claude Sonnet 5.5 | Balanced | Active | Yes  [Official source](https://platform.claude.com/docs/en/models/sonnet-5-5/overview) |
+| Anthropic | Claude Opus 5.5 | Frontier | Active | Yes  [Official source](https://platform.claude.com/docs/en/models/opus-5-5/overview) |
+| Google Gemini API | Gemini 3.5 Flash-Lite | Economy | Active | Yes  [Official source](https://ai.google.dev/gemini-api/docs/models) |
+| Google Gemini API | Gemini 3.8 Flash | Balanced | Active | Yes  [Official source](https://ai.google.dev/gemini-api/docs/models) |
+| Google Gemini API | Gemini 4 Hydrogen | Balanced | Active | Yes  [Official source](https://ai.google.dev/gemini-api/docs/models) |
+| Google Gemini API | Gemini 4 Neon | Frontier | Active | Yes  [Official source](https://ai.google.dev/gemini-api/docs/models) |
+| Google Gemini API | Gemini 4 Carbon | Frontier | Active | Yes  [Official source](https://ai.google.dev/gemini-api/docs/models) |
+| DeepSeek API | DeepSeek V4.1 Flash | Economy | Active | Yes  [Official source](https://api-docs.deepseek.com/quick_start/pricing/) |
+| DeepSeek API | DeepSeek V4 Pro | Frontier | Active | Yes  [Official source](https://api-docs.deepseek.com/quick_start/pricing/) |
+| Together AI | MiniMax M3.1 Flash | Economy | Active | Yes  [Official source](https://www.together.ai/pricing) |
+| Together AI | GLM-5.3 Flash | Balanced | Active | Yes  [Official source](https://www.together.ai/pricing) |
+| Together AI | Kimi K3.1 Pro | Frontier | Active | Yes  [Official source](https://www.together.ai/pricing) |
 
 The engine retains deprecated models in the catalogue so users can calculate the cost of an existing deployment. It excludes every model marked `deprecated` from recommendation candidates. A deprecated current model therefore receives an active-model alternative when one satisfies the selected minimum quality tier; if no active model meets the requirement, the optimizer returns a clear no-eligible-model error rather than recommending a deprecated model.
 
