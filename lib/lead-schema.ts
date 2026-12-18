@@ -7,6 +7,7 @@ const optimizationWorkloadSchema = z.object({
     label: z.string().min(1).max(160),
     qualityTier: z.enum(["frontier", "balanced", "economy"]),
     standardMonthlyCost: z.number().finite().min(0).max(1_000_000_000),
+    tradeoff: z.string().max(300).optional().default(""),
   })).max(3),
   workloadId: z.string().min(1).max(100),
   workloadName: z.string().min(1).max(120),
