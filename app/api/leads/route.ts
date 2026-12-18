@@ -76,6 +76,8 @@ export async function POST(request: NextRequest) {
       company: parsed.data.company,
       role: parsed.data.role,
       monthlySpendBand: parsed.data.monthlySpendBand,
+      requestMeterlineCall: parsed.data.requestMeterlineCall,
+      priceDropAlerts: parsed.data.priceDropAlerts,
       report: parsed.data.report,
       publicReportId,
       status: "captured",
