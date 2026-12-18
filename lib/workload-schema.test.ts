@@ -32,6 +32,14 @@ describe("workloadListSchema", () => {
     expect(workloadListSchema.safeParse([{ ...valid, provider: "Unknown" }]).success).toBe(false);
   });
 
+  it("rejects cache-read and cache-write shares above 100% combined", () => {
+    expect(workloadListSchema.safeParse([{ ...valid, repeatedPrefixPercent: 70, cacheWritePercent: 40 }]).success).toBe(false);
+  });
+
+  it("accepts an explicit Anthropic cache-write TTL", () => {
+    expect(workloadListSchema.safeParse([{ ...valid, provider: "Anthropic", model: "claude-sonnet-5-5", repeatedPrefixPercent: 30, cacheWritePercent: 20, cacheWriteTtl: "1h" }]).success).toBe(true);
+  });
+
   it("rejects empty workload lists", () => {
     expect(workloadListSchema.safeParse([]).success).toBe(false);
   });
