@@ -129,4 +129,19 @@ describe("verified model catalogue", () => {
     expect(deepseek.every((model) => model.pricingNote?.includes("peak-hour rates"))).toBe(true);
     expect(deepseek.every((model) => model.pricing.batchInputPerMillion === undefined)).toBe(true);
   });
+  it("includes selected Together AI serverless models with cached rates and no Batch discounts", () => {
+    const together = MODEL_OPTIONS.filter((model) => model.provider === "Together");
+    expect(together.map((model) => model.id)).toEqual([
+      "MiniMaxAI/MiniMax-M3.1-Flash",
+      "zai-org/GLM-5.3-Flash",
+      "moonshotai/Kimi-K3.1-Pro",
+    ]);
+    expect(together.map((model) => model.qualityTier)).toEqual(["economy", "balanced", "frontier"]);
+    expect(together.map((model) => model.pricing)).toEqual([
+      { inputPerMillion: 0.15, outputPerMillion: 0.6, cachedInputPerMillion: 0.015 },
+      { inputPerMillion: 0.15, outputPerMillion: 0.5, cachedInputPerMillion: 0.03 },
+      { inputPerMillion: 2, outputPerMillion: 10, cachedInputPerMillion: 0.2 },
+    ]);
+    expect(together.every((model) => model.pricing.batchInputPerMillion === undefined)).toBe(true);
+  });
 });
