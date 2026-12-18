@@ -61,6 +61,7 @@ export type RankedModelOption = {
   label: string;
   qualityTier: QualityTier;
   standardMonthlyCost: number;
+  tradeoff: string;
 };
 
 export type WorkloadOptimization = {
@@ -398,6 +399,9 @@ export function optimizeWorkloads(
         workloadId: workload.id,
         topModelOptions: candidates.slice(0, 3).map(({ model, cost }) => ({
           id: model.id, label: model.label, qualityTier: model.qualityTier, standardMonthlyCost: cost.monthlyTotal,
+          tradeoff: model.qualityTier === "economy" ? "Lowest estimated cost; validate task quality before switching." :
+            model.qualityTier === "balanced" ? "Middle ground between cost and capability; benchmark on your workload." :
+              "Higher-capability option; usually higher token cost.",
         })),
         workloadName: workload.name,
         currentModel: currentModel.label,
@@ -470,6 +474,9 @@ export function optimizeWorkloads(
         label: model.label,
         qualityTier: model.qualityTier,
         standardMonthlyCost: cost.monthlyTotal,
+        tradeoff: model.qualityTier === "economy" ? "Lowest estimated cost; validate task quality before switching." :
+          model.qualityTier === "balanced" ? "Middle ground between cost and capability; benchmark on your workload." :
+            "Higher-capability option; usually higher token cost.",
       })),
       workloadName: workload.name,
       currentModel: currentModel.label,
