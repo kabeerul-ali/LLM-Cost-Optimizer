@@ -2,6 +2,8 @@ export type TokenPricing = {
   inputPerMillion: number;
   outputPerMillion: number;
   cachedInputPerMillion?: number;
+  cacheWrite5mPerMillion?: number;
+  cacheWrite1hPerMillion?: number;
   batchInputPerMillion?: number;
   batchOutputPerMillion?: number;
 };
@@ -20,8 +22,12 @@ export type Workload = {
   outputTokensPerRequest: number;
   taskType: TaskType;
   qualityRequirement: QualityRequirement;
-  /** Estimated share of input tokens that receive a prompt-cache hit. */
+  /** Estimated share of input tokens served from an existing prompt cache. */
   repeatedPrefixPercent: number;
+  /** Estimated share of input tokens written to prompt cache during a request. */
+  cacheWritePercent?: number;
+  /** Prompt cache write TTL. Defaults to 5 minutes. */
+  cacheWriteTtl?: "5m" | "1h";
   batchEligiblePercent: number;
 };
 
@@ -98,6 +104,8 @@ function assertPricing(pricing: TokenPricing): void {
     pricing.inputPerMillion,
     pricing.outputPerMillion,
     pricing.cachedInputPerMillion,
+    pricing.cacheWrite5mPerMillion,
+    pricing.cacheWrite1hPerMillion,
     pricing.batchInputPerMillion,
     pricing.batchOutputPerMillion,
   ];
@@ -109,6 +117,12 @@ function assertPricing(pricing: TokenPricing): void {
     pricing.cachedInputPerMillion > pricing.inputPerMillion
   ) {
     throw new Error("Cached input price cannot exceed standard input price.");
+  }
+  if (pricing.cacheWrite5mPerMillion !== undefined && pricing.cacheWrite5mPerMillion < pricing.inputPerMillion) {
+    throw new Error("5-minute cache write price cannot be below standard input price.");
+  }
+  if (pricing.cacheWrite1hPerMillion !== undefined && pricing.cacheWrite1hPerMillion < pricing.inputPerMillion) {
+    throw new Error("1-hour cache write price cannot be below standard input price.");
   }
   if (
     pricing.batchInputPerMillion !== undefined &&
@@ -167,7 +181,11 @@ export function optimizeWorkloads(
 
   const optimized = workloads.map((workload): WorkloadOptimization => {
     assertPercent(workload.repeatedPrefixPercent, "Estimated cache-hit share");
+    assertPercent(workload.cacheWritePercent ?? 0, "Estimated cache-write share");
     assertPercent(workload.batchEligiblePercent, "Batch eligible share");
+    if (workload.repeatedPrefixPercent + (workload.cacheWritePercent ?? 0) > 100) {
+      throw new Error("Cache-read and cache-write shares cannot exceed 100% combined.");
+    }
 
     const providerModels = models.filter((model) => model.provider === workload.provider);
     const currentModel = providerModels.find((model) => model.id === workload.model);
@@ -209,14 +227,74 @@ export function optimizeWorkloads(
     const monthlyInputTokens = workload.requestsPerMonth * workload.inputTokensPerRequest;
     const monthlyOutputTokens = workload.requestsPerMonth * workload.outputTokensPerRequest;
 
-    const cacheSavings = pricing.cachedInputPerMillion === undefined
+    let cacheSavings = 0;
+    let batchSavings = 0;
+
+    if (pricing.cacheWrite5mPerMillion !== undefined || pricing.cacheWrite1hPerMillion !== undefined) {
+      // Cache reads and writes occupy distinct input-token shares. Anthropic's
+      // Batch modifier stacks with prompt-cache pricing, so apply it afterward.
+      const readShare = workload.repeatedPrefixPercent / 100;
+      const writeShare = (workload.cacheWritePercent ?? 0) / 100;
+      const uncachedShare = Math.max(0, 1 - readShare - writeShare);
+      const writeRate = workload.cacheWriteTtl === "1h"
+        ? pricing.cacheWrite1hPerMillion ?? pricing.inputPerMillion
+        : pricing.cacheWrite5mPerMillion ?? pricing.inputPerMillion;
+      const readRate = pricing.cachedInputPerMillion ?? pricing.inputPerMillion;
+      const adjustedInputCost = (monthlyInputTokens / MILLION) * (
+        uncachedShare * pricing.inputPerMillion + readShare * readRate + writeShare * writeRate
+      );
+      const standardInputCost = (monthlyInputTokens / MILLION) * pricing.inputPerMillion;
+      const adjustedBeforeBatch = adjustedInputCost + (monthlyOutputTokens / MILLION) * pricing.outputPerMillion;
+      cacheSavings = standardInputCost - adjustedInputCost;
+
+      if (batchShare > 0) {
+        const inputFactor = pricing.inputPerMillion > 0 ? pricing.batchInputPerMillion! / pricing.inputPerMillion : 1;
+        const outputFactor = pricing.outputPerMillion > 0 ? pricing.batchOutputPerMillion! / pricing.outputPerMillion : 1;
+        batchSavings = batchShare * (
+          adjustedInputCost * (1 - inputFactor) +
+          (monthlyOutputTokens / MILLION) * pricing.outputPerMillion * (1 - outputFactor)
+        );
+      }
+      const afterProviderPricing = Math.max(0, adjustedBeforeBatch - batchSavings);
+      const committedCapacitySavings = afterProviderPricing * (assumptions.committedCapacityDiscountPercent / 100);
+      const optimizedMonthlyCost = Math.max(0, afterProviderPricing - committedCapacitySavings);
+      const monthlySavings = currentCost.monthlyTotal - optimizedMonthlyCost;
+      const notes: string[] = [];
+      if (currentModel.lifecycle === "deprecated") notes.push("The current model is deprecated. The recommendation is selected only from active catalogue models.");
+      if (selected.model.id !== currentModel.id) notes.push(`Model option changed from ${currentModel.label} to ${selected.model.label}.`);
+      else notes.push("Current model is the lowest-cost active option in the supplied catalogue.");
+      if (cacheSavings > 0) notes.push("Prompt-cache read savings are offset by estimated cache-write charges using the selected TTL.");
+      else if (cacheSavings < 0) notes.push("Estimated cache-write charges exceed cache-read savings for the selected TTL; prompt caching increases this scenario's cost.");
+      if (batchSavings > 0) notes.push("Batch discount is applied after prompt-cache pricing, consistent with the provider's stacking rules.");
+      if (committedCapacitySavings > 0) notes.push("Meterline committed-capacity discount is a separate hypothetical assignment scenario, not a provider discount.");
+
+      return {
+        workloadId: workload.id,
+        topModelOptions: candidates.slice(0, 3).map(({ model, cost }) => ({
+          id: model.id, label: model.label, qualityTier: model.qualityTier, standardMonthlyCost: cost.monthlyTotal,
+        })),
+        workloadName: workload.name,
+        currentModel: currentModel.label,
+        recommendedModel: selected.model.label,
+        currentMonthlyCost: currentCost.monthlyTotal,
+        modelAdjustedMonthlyCost: modelAdjustedCost,
+        cacheSavings,
+        batchSavings,
+        committedCapacitySavings,
+        optimizedMonthlyCost,
+        monthlySavings,
+        savingsPercent: currentCost.monthlyTotal > 0 ? (monthlySavings / currentCost.monthlyTotal) * 100 : 0,
+        notes,
+      };
+    }
+
+    cacheSavings = pricing.cachedInputPerMillion === undefined
       ? 0
-      : (monthlyInputTokens / MILLION) *
-        nonBatchShare *
+      : (monthlyInputTokens / MILLION) * nonBatchShare *
         (workload.repeatedPrefixPercent / 100) *
         (pricing.inputPerMillion - pricing.cachedInputPerMillion);
 
-    const batchSavings = batchShare === 0
+    batchSavings = batchShare === 0
       ? 0
       : (monthlyInputTokens / MILLION) * batchShare *
           (pricing.inputPerMillion - pricing.batchInputPerMillion!) +
