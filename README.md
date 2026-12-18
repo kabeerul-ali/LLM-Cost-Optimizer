@@ -10,8 +10,8 @@ A workload-based LLM spend analysis tool. Users enter their current API workload
 - [x] Initial unit tests for cost calculations
 - [x] Provider-aware model matching (prevents cross-provider pricing)
 - [x] Quality-tier model selection in a configurable optimization engine
-- [x] Model-specific cached-input and Batch API pricing for the OpenAI sample catalogue
-- [x] Cache/batch overlap prevention and separate hypothetical Meterline capacity scenario
+- [x] Model-specific cached-input and Batch API pricing for OpenAI, plus cache-read/write TTL and stacked Batch pricing for Anthropic
+- [x] Provider-aware cache and Batch pricing with separate hypothetical Meterline capacity scenario
 - [x] Initial multi-provider catalogue for OpenAI, Mistral, Groq, and Anthropic
 - [ ] Additional provider catalogue (Google, DeepSeek, Together), quality benchmarks, and measured optimization eligibility
 - [x] Gemini-first plain-English workload intake with Zod validation and editable review
