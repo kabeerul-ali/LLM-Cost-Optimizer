@@ -101,7 +101,7 @@ const optimizationModel = (id: string, pricing: ModelOption["pricing"]): ModelOp
 describe("optimizeWorkloads pricing order", () => {
   it("does not apply cache savings to the batch-eligible share for non-stacking pricing", () => {
     const result = optimizeWorkloads(
-      [optimizationWorkload],
+      [{ ...optimizationWorkload, model: "baseline" }],
       [optimizationModel("baseline", {
         inputPerMillion: 1,
         outputPerMillion: 0,
@@ -120,7 +120,7 @@ describe("optimizeWorkloads pricing order", () => {
 
   it("ranks candidates by complete cache and Batch scenario rather than list price", () => {
     const result = optimizeWorkloads(
-      [{ ...optimizationWorkload, repeatedPrefixPercent: 80, batchEligiblePercent: 0 }],
+      [{ ...optimizationWorkload, model: "cheap-list", repeatedPrefixPercent: 80, batchEligiblePercent: 0 }],
       [
         optimizationModel("cheap-list", { inputPerMillion: 1, outputPerMillion: 0 }),
         optimizationModel("cache-efficient", {
@@ -136,7 +136,7 @@ describe("optimizeWorkloads pricing order", () => {
 
   it("applies committed capacity after provider pricing levers", () => {
     const result = optimizeWorkloads(
-      [{ ...optimizationWorkload, repeatedPrefixPercent: 0, batchEligiblePercent: 50 }],
+      [{ ...optimizationWorkload, model: "batch-model", repeatedPrefixPercent: 0, batchEligiblePercent: 50 }],
       [optimizationModel("batch-model", {
         inputPerMillion: 1,
         outputPerMillion: 0,
@@ -152,7 +152,7 @@ describe("optimizeWorkloads pricing order", () => {
 
   it("does not invent Batch savings when a complete Batch price pair is unavailable", () => {
     const result = optimizeWorkloads(
-      [{ ...optimizationWorkload, repeatedPrefixPercent: 0, batchEligiblePercent: 100 }],
+      [{ ...optimizationWorkload, model: "no-batch", repeatedPrefixPercent: 0, batchEligiblePercent: 100 }],
       [optimizationModel("no-batch", { inputPerMillion: 1, outputPerMillion: 0, batchInputPerMillion: 0.5 })],
       { committedCapacityDiscountPercent: 0 },
     );
@@ -200,7 +200,7 @@ describe("optimizeWorkloads pricing order", () => {
 
   it("does not recommend deprecated models", () => {
     const result = optimizeWorkloads(
-      [optimizationWorkload],
+      [{ ...optimizationWorkload, model: "old-cheap" }],
       [
         { ...optimizationModel("old-cheap", { inputPerMillion: 0.01, outputPerMillion: 0 }), lifecycle: "deprecated" },
         optimizationModel("active", { inputPerMillion: 1, outputPerMillion: 0 }),
