@@ -194,6 +194,38 @@ describe("optimizeWorkloads", () => {
     ], { committedCapacityDiscountPercent: 0 })).toThrow(/Cached input price cannot exceed/);
   });
 
+  it("models Anthropic cache reads, 5-minute writes, and stacked Batch discounts", () => {
+    const model: ModelOption = {
+      provider: "Anthropic", id: "claude-sonnet-5-5", label: "Claude Sonnet 5.5",
+      qualityTier: "balanced",
+      pricing: { inputPerMillion: 2, outputPerMillion: 10, cachedInputPerMillion: 0.1,
+        cacheWrite5mPerMillion: 2.5, cacheWrite1hPerMillion: 4,
+        batchInputPerMillion: 1, batchOutputPerMillion: 5 },
+    };
+    const input: Workload = { ...workload, provider: "Anthropic", model: "claude-sonnet-5-5",
+      requestsPerMonth: 1_000, inputTokensPerRequest: 1_000, outputTokensPerRequest: 500,
+      repeatedPrefixPercent: 30, cacheWritePercent: 20, cacheWriteTtl: "5m", batchEligiblePercent: 50 };
+    const result = optimizeWorkloads([input], [model], { committedCapacityDiscountPercent: 0 }).workloads[0];
+    expect(result.currentMonthlyCost).toBe(7);
+    expect(result.cacheSavings).toBeCloseTo(0.77);
+    expect(result.batchSavings).toBeCloseTo(3.115);
+    expect(result.optimizedMonthlyCost).toBeCloseTo(3.115);
+  });
+
+  it("models the higher 1-hour cache-write price", () => {
+    const model: ModelOption = { provider: "Anthropic", id: "claude-sonnet-5-5",
+      label: "Claude Sonnet 5.5", qualityTier: "balanced",
+      pricing: { inputPerMillion: 2, outputPerMillion: 10, cachedInputPerMillion: 0.1,
+        cacheWrite5mPerMillion: 2.5, cacheWrite1hPerMillion: 4 } };
+    const input: Workload = { ...workload, provider: "Anthropic", model: "claude-sonnet-5-5",
+      requestsPerMonth: 1_000, inputTokensPerRequest: 1_000, outputTokensPerRequest: 0,
+      repeatedPrefixPercent: 20, cacheWritePercent: 50, cacheWriteTtl: "1h", batchEligiblePercent: 0 };
+    const result = optimizeWorkloads([input], [model], { committedCapacityDiscountPercent: 0 }).workloads[0];
+    expect(result.cacheSavings).toBeCloseTo(-0.8);
+    expect(result.optimizedMonthlyCost).toBeCloseTo(2.8);
+    expect(result.notes.join(" ")).toContain("increases this scenario's cost");
+  });
+
   it("does not apply caching to the batch-eligible request share", () => {
     const result = optimizeWorkloads(
       [{ ...workload, batchEligiblePercent: 100 }],
