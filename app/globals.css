@@ -192,3 +192,7 @@ footer{min-height:85px;border-top:1px solid var(--line);display:flex;justify-con
 .meterline-offer>span,.price-alert-offer>span{font-size:11px;line-height:1.5;color:var(--muted)}
 .meterline-offer label,.price-alert-offer label{display:flex;align-items:flex-start;gap:8px;font-size:11px;color:var(--ink)}
 .meterline-offer input,.price-alert-offer input{width:auto;margin-top:2px}
+
+.ai-inferred-fields{display:grid;gap:4px;padding:10px 12px;margin-top:10px;border:1px dashed #d7b56d;border-radius:7px;background:#fffaf0}
+.ai-inferred-fields strong{font-size:10px;color:#795a1c}
+.ai-inferred-fields span{font-size:10px;line-height:1.5;color:#765f36;overflow-wrap:anywhere}
