@@ -6,5 +6,5 @@ export default tseslint.config(
   js.configs.recommended,
   ...tseslint.configs.recommended,
   { files: ["src/**/*.{ts,tsx}"], plugins: { "react-hooks": reactHooks }, rules: reactHooks.configs.recommended.rules },
-  { files: ["*.mjs"], languageOptions: { globals: { process: "readonly", URL: "readonly", fetch: "readonly", AbortSignal: "readonly", console: "readonly" } } },
+  { files: ["*.mjs", "netlify/edge-functions/*.js"], languageOptions: { globals: { process: "readonly", URL: "readonly", fetch: "readonly", AbortSignal: "readonly", console: "readonly", Intl: "readonly", Headers: "readonly", Response: "readonly", Request: "readonly", Netlify: "readonly" } } },
 );

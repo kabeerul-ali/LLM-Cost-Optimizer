@@ -70,7 +70,33 @@ describe("Express API", () => {
     expect(response.status).toBe(201);
     expect(await response.json()).toMatchObject({ success: true, leadId: "lead-id", emailStatus: "sent", reportUrl: `https://example.com/report/${token}` });
     expect(emailMock).toHaveBeenCalledTimes(1);
+    expect(emailMock.mock.calls[0][4]).toBe(`https://example.com/report/${token}`);
     expect(updateMock).toHaveBeenCalledWith("lead-id", "sent", "email-id");
+  });
+  it("uses the Netlify frontend origin rather than the incoming Render API host", async () => {
+    vi.stubEnv("NODE_ENV", "production");
+    vi.stubEnv("APP_URL", "https://my-meterwise.netlify.app/");
+    const response = await post("/api/leads", validLead);
+    expect(response.status).toBe(201);
+    const body = await response.json();
+    expect(body.reportUrl).toBe(`https://my-meterwise.netlify.app/report/${token}`);
+    expect(emailMock.mock.calls[0][4]).toBe(body.reportUrl);
+  });
+  it.each(["", "http://localhost:5173", "https://127.0.0.1", "https://example.com/report/", "javascript:alert(1)"])("does not create or email a broken production link when APP_URL is %s", async (value) => {
+    vi.stubEnv("NODE_ENV", "production");
+    vi.stubEnv("APP_URL", value);
+    const response = await post("/api/leads", validLead);
+    expect(response.status).toBe(503);
+    expect((await response.json()).error).toContain("APP_URL");
+    expect(saveMock).not.toHaveBeenCalled();
+    expect(emailMock).not.toHaveBeenCalled();
+  });
+  it("defaults to the Vite frontend in local development without trusting the API host", async () => {
+    vi.stubEnv("NODE_ENV", "development");
+    vi.stubEnv("APP_URL", "");
+    const response = await post("/api/leads", validLead);
+    expect(response.status).toBe(201);
+    expect((await response.json()).reportUrl).toBe(`http://127.0.0.1:5173/report/${token}`);
   });
   it("returns an existing report without sending a duplicate email", async () => {
     saveMock.mockResolvedValue({ duplicate: true, publicReportId: token });
@@ -118,6 +144,7 @@ describe("Express API", () => {
     const response = await fetch(origin + `/api/reports/${token}/og`);
     expect(response.status).toBe(200);
     expect(response.headers.get("content-type")).toContain("image/png");
+    expect(response.headers.get("cache-control")).toBe("no-store");
     const bytes = Buffer.from(await response.arrayBuffer());
     expect(bytes.readUInt32BE(16)).toBe(1200);
     expect(bytes.readUInt32BE(20)).toBe(630);

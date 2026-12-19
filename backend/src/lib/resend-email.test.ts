@@ -39,8 +39,15 @@ describe("sendLeadConfirmationEmail", () => {
     expect(body.text).toContain("Estimated monthly savings: $295.72");
     expect(body.text).toContain("https://meterwise.example/report/Abcdefghijklmnopqrstuvwxyz123456");
     expect(body.html).toContain('href="https://meterwise.example/report/Abcdefghijklmnopqrstuvwxyz123456"');
+    expect(body.html).toContain("copy this link into your browser");
+    expect(body.html).toContain("Anyone with this link");
   });
 
+  it("rejects unsafe email links without sending mail", async () => {
+    const fetcher = vi.fn<typeof fetch>();
+    await expect(sendLeadConfirmationEmail(lead, { RESEND_API_KEY: "re_test", RESEND_FROM_EMAIL: "reports@example.com" }, fetcher, "test", "javascript:alert(1)")).resolves.toEqual({ status: "failed" });
+    expect(fetcher).not.toHaveBeenCalled();
+  });
   it("reports provider failures without throwing", async () => {
     const fetcher = vi.fn<typeof fetch>().mockResolvedValue(new Response(JSON.stringify({ message: "Invalid API key" }), { status: 401 }));
     await expect(sendLeadConfirmationEmail(

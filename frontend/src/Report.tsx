@@ -1,3 +1,4 @@
+import ShareReportLink from "./ShareReportLink";
 import { apiUrl } from "./api";
 import { useEffect, useState } from "react";
 import { ArrowLeft, BarChart3, CheckCircle2, ExternalLink } from "lucide-react";
@@ -54,6 +55,8 @@ export default function Report({ id }: { id: string }) {
           <CheckCircle2 size={15} /> Saved report{saved.createdAt ? ` · ${new Date(saved.createdAt).toLocaleDateString("en-US", { year: "numeric", month: "long", day: "numeric" })}` : ""}
         </div>
       </section>
+
+      <ShareReportLink url={new URL(`/report/${encodeURIComponent(id)}`, window.location.origin).href} />
 
       <section className="public-report-metrics" aria-label="Cost summary">
         <article className="public-report-metric">

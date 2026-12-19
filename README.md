@@ -56,23 +56,24 @@ Use `backend/example.env` for server settings: `DATABASE_URL` (Neon), optionally
 
 Use `frontend/example.env` for public frontend settings. `VITE_API_URL` is the backend origin and must be set before the production build. `BACKEND_URL` optionally overrides the backend origin for server-side report metadata. `APP_URL` is the public frontend origin, and `PORT` controls the standalone production frontend server.
 
-## Deploy independently
+## Deploy independently: Netlify + Render
 
-Deploy two separate Node-compatible web services (for example on Render) using branch `feat/react-express-neon`. Neither build needs files outside its root directory.
+Use branch `feat/react-express-neon`. The frontend and backend have independent dependencies and build commands, and the backend remains API-only.
 
-| Setting | Backend service | Frontend service |
+| Setting | Render backend | Netlify frontend |
 |---|---|---|
-| Root directory | `backend` | `frontend` |
-| Build command | `npm ci && npm run build` | `npm ci && npm run build` |
-| Start command | `npm start` | `npm start` |
+| Root/base directory | `backend` | `frontend` (configured in root `netlify.toml`) |
+| Build command | `npm ci --include=dev && npm run build` | `npm ci --include=dev && npm run build` |
+| Start/publish | `npm start` | `dist` |
 | Health path | `/api/health` | `/` |
 
-1. Deploy backend with its environment variables. Use the host-provided `PORT`; configure `TRUST_PROXY_HOPS` to the actual trusted ingress proxy count, not a guessed number. Apply `npm run db:migrate` from the backend directory using the target Neon database.
-2. Deploy frontend with `VITE_API_URL=https://your-backend-host`, `APP_URL=https://your-frontend-host` (and `BACKEND_URL` if different). The frontend server serves its own Vite assets and injects crawler-readable report metadata fetched from the backend. Node hosting preserves share previews; a static-only host needs separate SPA rewrites and metadata handling.
-3. Set backend `APP_URL=https://your-frontend-host` and `CORS_ORIGINS=https://your-frontend-host` (no trailing slash). Redeploy backend. The shared report links and confirmation emails then point at the frontend. The frontend calls the backend directly across origins in production.
-4. Test the actual deployed URL, AI extraction, manual cost calculator, lead insert, Resend email, opened report link and its social preview image. Do not consider a deploy complete until those live checks pass.
+1. Create a free Render web service, or import the root `render.yaml` Blueprint. Choose the React/Express branch. Enter server-side values from `backend/example.env` in Render's environment settings. Keep AWS fallback variables server-side; configure `TRUST_PROXY_HOPS` only after confirming the actual ingress proxy count. Let Render supply `PORT`. Apply `npm run db:migrate` locally from the backend directory against the target Neon database before testing leads.
+2. Create a Netlify site from the same Git branch. The root `netlify.toml` sets the frontend base and static output, report deep-link rewrite, and report-only edge middleware. Set `VITE_API_URL=https://your-backend.onrender.com` in Netlify's environment (both Builds and Functions scopes, or all scopes). Optional `BACKEND_URL` overrides the edge runtime API origin; use the same backend URL. Optional Netlify `APP_URL` in Functions scope specifies the canonical frontend origin. No database or AI/email secrets belong in Netlify.
+3. Set Render `APP_URL=https://your-frontend.netlify.app` and `CORS_ORIGINS=https://your-frontend.netlify.app` (use your actual site/custom domain). Redeploy Render. The API will reject report saves in production when `APP_URL` is missing or invalid, rather than email a broken backend or localhost URL. Shared links and email point to the same Netlify `/report/{token}` route; the browser calls the Render API directly. A Netlify Edge Function renders crawler-readable Open Graph metadata from the public snapshot; the preview PNG comes from Render.
+4. Use a verified sending domain and authorized Resend API key in Render `RESEND_FROM_EMAIL` and `RESEND_API_KEY`. If using `onboarding@resend.dev`, Resend restricts testing recipients; use your own verified domain for real recipient delivery. Resend acceptance is not proof of inbox delivery: check its email logs. Disable click tracking in Resend Domains > selected domain > Configure if you want links not rewritten through a tracking redirect. The email includes a visible copyable link and the UI offers Copy link/Open report/native Share when supported. Re-submitting identical email/report data returns the existing URL without sending another email; use a new report for a fresh delivery test.
+5. Test the live API health, manual calculator, AI, lead save, received email, copy link, private/incognito report, and social preview. To see metadata, view the page HTML source for `og:title`, `og:url`, `og:image`; open the image URL directly. The free Render service can be cold after inactivity, so the first request/preview may be delayed or temporarily unavailable. Wake the service and retry before validating previews.
 
-For local production testing, run `npm run build` then `npm start` in each folder. Configure the backend production environment, including Upstash, before exercising live persistence or AI. Run migrations only against the intended database.
+For local testing use `npm run dev` in both folders and backend `APP_URL=http://127.0.0.1:5173` (or `http://localhost:5173`). Local links are only accessible on your own computer. The local standalone frontend `npm run build && npm start` remains available for testing metadata; use deployed HTTPS APP_URL for production-mode lead submission, and configure Upstash. Never expose credentials in frontend environment variables.
 
 ## Quality checks
 

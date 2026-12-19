@@ -5,17 +5,7 @@ import { handleLeads } from "./routes/leads";
 import { renderReportImage } from "./routes/report-og";
 import { findPublicReport } from "./lib/public-reports";
 import { isValidPublicReportId } from "./lib/public-report-id";
-
-function appOrigin(req: ExpressRequest): string {
-  const candidate = process.env.APP_URL?.trim();
-  if (candidate) {
-    try {
-      const url = new URL(candidate);
-      if (url.protocol === "http:" || url.protocol === "https:") return url.origin;
-    } catch { /* Use the local default for invalid configuration. */ }
-  }
-  return process.env.NODE_ENV === "production" ? `${req.protocol}://${req.get("host")}` : "http://127.0.0.1:5173";
-}
+import { allowedFrontendOrigins } from "./lib/app-origin";
 
 function toWebRequest(req: ExpressRequest): Request {
   const headers = new Headers();
@@ -23,7 +13,7 @@ function toWebRequest(req: ExpressRequest): Request {
     if (typeof value === "string") headers.set(name, value);
     else if (Array.isArray(value)) headers.set(name, value.join(", "));
   }
-  return new Request(new URL(req.originalUrl, appOrigin(req)), {
+  return new Request(new URL(req.originalUrl, "http://meterwise.internal"), {
     method: req.method,
     headers,
     body: typeof req.body === "string" ? req.body : "",
@@ -46,7 +36,7 @@ export function makeApp() {
   // Cross-origin API access is restricted to configured frontend origins.
   app.use("/api", (req, res, next) => {
     const origin = req.get("origin");
-    const allowed = (process.env.CORS_ORIGINS || process.env.APP_URL || "http://127.0.0.1:5173,http://localhost:5173").split(",").map(value => value.trim());
+    const allowed = allowedFrontendOrigins();
     res.vary("Origin");
     // Social preview images must be embeddable on the separate frontend.
     res.set("Cross-Origin-Resource-Policy", "cross-origin");

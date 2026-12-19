@@ -1,3 +1,4 @@
+import ShareReportLink from "./ShareReportLink";
 import { apiUrl } from "./api";
 import { useEffect, useMemo, useState, type FormEvent } from "react";
 import { workloadListSchema } from "@/lib/workload-schema";
@@ -252,13 +253,13 @@ export default function HomePage() {
       setLeadSaved(true);
       setLeadReportUrl(payload.reportUrl ?? "");
       setLeadMessage(payload.duplicate
-        ? "This report was already saved. No duplicate email was sent."
+        ? "This report was already saved. The same share link is available below; no duplicate email was sent."
         : payload.emailStatus === "sent"
-          ? "Your report is saved, and a summary email has been sent."
+          ? "Your report is saved. Your confirmation email has been accepted for sending."
           : payload.emailStatus === "not_configured"
             ? "Your report is saved. Email delivery is not configured yet."
             : payload.emailStatus === "failed"
-              ? "Your report is saved, but the confirmation email could not be sent. Please check the email settings."
+              ? "Your report is saved. The email could not be sent; you can still copy or open your report link below."
               : "Your report is saved. Email delivery status could not be confirmed.");
     } catch (error) {
       setLeadMessageIsError(true);
@@ -446,7 +447,7 @@ export default function HomePage() {
               <label>Monthly LLM spend <span className="optional-label">(optional)</span><select value={leadSpendBand} onChange={(event) => { setLeadSpendBand(event.target.value); setLeadSaved(false); setLeadReportUrl(""); }}><option value="">Select a spend range</option><option value="under-100">Under $100</option><option value="100-1k">$100-$1,000</option><option value="1k-10k">$1,000-$10,000</option><option value="10k-50k">$10,000-$50,000</option><option value="50k-plus">$50,000+</option></select></label>
               <button className="calculate-button" type="submit" disabled={leadSubmitting || leadSaved}>{leadSubmitting ? "Saving..." : leadSaved ? "Report details saved" : "Save my report"} <ArrowRight size={16} /></button>
               {leadMessage && <p className={leadMessageIsError ? "lead-status lead-status-error" : "lead-status"} role={leadMessageIsError ? "alert" : "status"}>{leadMessage}</p>}
-              {leadReportUrl && <a className="lead-report-link" href={leadReportUrl} target="_blank" rel="noreferrer">Open public report <ArrowRight size={14} /></a>}
+              {leadReportUrl && <ShareReportLink url={leadReportUrl} openLink />}
               <small>The public link shows workload and cost details, but excludes your name, email, and company. Anyone with the link can view it. If email is configured, the same link is included in your confirmation email.</small>
             </form>}
             <p className="disclaimer">*Provider-specific standard, prompt-cache read/write, TTL, and Batch rates are sourced from official pricing documentation. Deprecated models remain selectable only to calculate your existing baseline; they are excluded from recommendations. Model quality tiers are planning heuristics, not benchmark guarantees. Cache-read and cache-write shares are estimates; actual billing depends on eligible prefixes, TTL, and provider behavior. Meterline capacity savings are hypothetical.</p>

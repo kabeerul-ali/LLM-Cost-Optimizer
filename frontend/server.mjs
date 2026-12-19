@@ -2,22 +2,12 @@ import { createServer } from 'node:http';
 import { readFile } from 'node:fs/promises';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import { extname, resolve, sep } from 'node:path';
+import { fetchReportPreview, injectReportMetadata } from './report-metadata.mjs';
+export { reportMetadata } from './report-metadata.mjs';
 
 const dist = fileURLToPath(new URL('./dist/', import.meta.url));
 const defaultBackend = 'http://127.0.0.1:5000';
-const escapeHtml = value => String(value).replace(/[&<>"']/g, char => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[char]);
-const currency = new Intl.NumberFormat('en-US', { style: 'currency', currency: 'USD' });
 const types = { '.js': 'text/javascript; charset=utf-8', '.css': 'text/css; charset=utf-8', '.svg': 'image/svg+xml', '.png': 'image/png', '.ico': 'image/x-icon', '.woff2': 'font/woff2', '.map': 'application/json' };
-
-export function reportMetadata(id, savings, frontend, backend) {
-  const available = typeof savings === 'number' && Number.isFinite(savings);
-  const title = available ? 'LLM cost optimization report | Meterwise' : 'Report unavailable | Meterwise';
-  const description = available ? `Estimated monthly savings: ${currency.format(savings)}. Explore the workload-level breakdown.` : 'The requested report is unavailable.';
-  const page = new URL(`/report/${encodeURIComponent(id)}`, frontend).href;
-  const image = new URL(`/api/reports/${encodeURIComponent(id)}/og`, backend).href;
-  const meta = (name, value, property = false) => `<meta ${property ? 'property' : 'name'}="${name}" content="${escapeHtml(value)}">`;
-  return [meta('robots', 'noindex, nofollow'), meta('og:type', 'website', true), meta('og:title', title, true), meta('og:description', description, true), meta('og:url', page, true), meta('twitter:card', 'summary_large_image'), meta('twitter:title', title), meta('twitter:description', description), ...(available ? [meta('og:image', image, true), meta('og:image:width', '1200', true), meta('og:image:height', '630', true), meta('twitter:image', image)] : [])].join('\n');
-}
 
 export function makeServer({ backend = process.env.BACKEND_URL || process.env.VITE_API_URL || defaultBackend, frontend = process.env.APP_URL || 'http://127.0.0.1:5173', fetchReport = fetch, directory = dist } = {}) {
   const base = resolve(directory);
@@ -42,16 +32,11 @@ export function makeServer({ backend = process.env.BACKEND_URL || process.env.VI
       let status = 200;
       if (match) {
         const id = match[1];
-        let savings;
-        if (!/^[A-Za-z0-9_-]{32}$/.test(id)) status = 404;
-        else {
-          try {
-            const response = await fetchReport(new URL(`/api/reports/${id}`, backend), { signal: AbortSignal.timeout(6000) });
-            if (response.ok) savings = (await response.json()).report?.monthlySavings;
-            else status = response.status === 404 ? 404 : 503;
-          } catch { status = 503; }
-        }
-        html = html.replace('</head>', `${reportMetadata(id, savings, frontend, backend)}\n</head>`);
+        const preview = await fetchReportPreview(id, backend, fetchReport);
+        status = preview.status;
+        html = injectReportMetadata(html, id, preview.savings, frontend, backend);
+        res.setHeader('X-Robots-Tag', 'noindex, nofollow');
+        res.setHeader('Referrer-Policy', 'no-referrer');
       }
       send(status, 'text/html; charset=utf-8', html);
     } catch (error) {

@@ -13,8 +13,10 @@ function money(value: string | null): string {
 }
 
 export function renderReportImage(monthlySavings: string | null, annualSavings: string | null) {
-  const monthly = money(monthlySavings);
-  const annual = money(annualSavings);
+  const monthlyIncrease = Number(monthlySavings) < 0;
+  const annualIncrease = Number(annualSavings) < 0;
+  const monthly = money(monthlyIncrease ? String(Math.abs(Number(monthlySavings))) : monthlySavings);
+  const annual = money(annualIncrease ? String(Math.abs(Number(annualSavings))) : annualSavings);
 
   const element = createElement(
     "div",
@@ -40,11 +42,11 @@ export function renderReportImage(monthlySavings: string | null, annualSavings: 
       createElement("div", { style: { fontSize: 62, lineHeight: 1.05, fontWeight: 800, letterSpacing: -3 } }, "Your AI spend,\noptimized."),
       createElement("div", { style: { display: "flex", alignItems: "center", gap: 18, marginTop: 8 } },
         createElement("div", { style: { display: "flex", flexDirection: "column", gap: 7, padding: "17px 22px", background: "#e2f3ee", borderRadius: 10 } },
-          createElement("div", { style: { fontSize: 15, color: "#5b6b7b" } }, "EST. MONTHLY SAVINGS"),
-          createElement("div", { style: { fontSize: 42, fontWeight: 800, color: "#136e56" } }, monthly),
+          createElement("div", { style: { fontSize: 15, color: "#5b6b7b" } }, monthlyIncrease ? "EST. MONTHLY COST INCREASE" : "EST. MONTHLY SAVINGS"),
+          createElement("div", { style: { fontSize: 42, fontWeight: 800, color: monthlyIncrease ? "#9a3412" : "#136e56" } }, monthly),
         ),
         createElement("div", { style: { display: "flex", flexDirection: "column", gap: 7, padding: "17px 22px", background: "#ffffff", border: "1px solid #dce3eb", borderRadius: 10 } },
-          createElement("div", { style: { fontSize: 15, color: "#5b6b7b" } }, "EST. ANNUAL SAVINGS"),
+          createElement("div", { style: { fontSize: 15, color: "#5b6b7b" } }, annualIncrease ? "EST. ANNUAL COST INCREASE" : "EST. ANNUAL SAVINGS"),
           createElement("div", { style: { fontSize: 42, fontWeight: 800 } }, annual),
         ),
       ),
@@ -52,5 +54,8 @@ export function renderReportImage(monthlySavings: string | null, annualSavings: 
     createElement("div", { style: { borderTop: "1px solid #dce3eb", paddingTop: 20, fontSize: 17, color: "#506174" } }, "A shareable report by Meterwise · Clear numbers. Smarter AI spend."),
   );
 
-  return new ImageResponse(element, { width: 1200, height: 630 });
+  const response = new ImageResponse(element, { width: 1200, height: 630 });
+  response.headers.set("Cache-Control", "no-store");
+  response.headers.set("X-Robots-Tag", "noindex, nofollow");
+  return response;
 }

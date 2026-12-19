@@ -2,19 +2,8 @@ import { leadCaptureSchema } from "@/lib/lead-schema";
 import { saveLead, updateLeadEmailStatus } from "@/lib/lead-store";
 import { checkLeadRateLimit } from "@/lib/lead-rate-limit";
 import { sendLeadConfirmationEmail } from "@/lib/resend-email";
+import { publicAppOrigin } from "@/lib/app-origin";
 
-
-function makeReportUrl(request: Request, publicReportId: string): string {
-  const configuredBase = process.env.APP_URL?.trim();
-  const base = configuredBase || new URL(request.url).origin;
-  try {
-    const url = new URL(`/report/${publicReportId}`, base);
-    if (url.protocol !== "https:" && url.protocol !== "http:") throw new Error("Unsupported report URL protocol");
-    return url.toString();
-  } catch {
-    return new URL(`/report/${publicReportId}`, new URL(request.url).origin).toString();
-  }
-}
 
 export async function handleLeads(request: Request, ip: string) {
   const contentLength = Number(request.headers.get("content-length") ?? 0);
@@ -42,6 +31,11 @@ export async function handleLeads(request: Request, ip: string) {
   // Quietly accept honeypot submissions without storing them or revealing the check.
   if (parsed.data.fax_number) return Response.json({ success: true, discarded: true });
 
+  const frontendOrigin = publicAppOrigin();
+  if (!frontendOrigin) {
+    return Response.json({ error: "Public report links are not configured. Set APP_URL to the public frontend HTTPS origin before saving reports." }, { status: 503 });
+  }
+
   try {
     const limit = await checkLeadRateLimit(ip);
     if (!limit.allowed) {
@@ -52,7 +46,7 @@ export async function handleLeads(request: Request, ip: string) {
     }
 
     const saved = await saveLead(parsed.data);
-    const reportUrl = makeReportUrl(request, saved.publicReportId);
+    const reportUrl = new URL(`/report/${saved.publicReportId}`, frontendOrigin).href;
     if (saved.duplicate) {
       return Response.json({
         success: true,

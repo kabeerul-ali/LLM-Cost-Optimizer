@@ -220,3 +220,12 @@ footer .brand { font-size: 19px; }
   footer { flex-wrap: wrap; }
 }
 @media (prefers-reduced-motion: reduce) { html { scroll-behavior: auto; } }
+
+.report-share { display: grid; gap: 10px; padding: 14px; border: 1px solid #dce5df; border-radius: 10px; background: #f7faf8; margin: 12px 0; min-width: 0; }
+.report-share label { display: grid; gap: 5px; font-size: 13px; font-weight: 600; color: #244636; }
+.report-share-url { width: 100%; min-width: 0; border: 1px solid #cad8ce; border-radius: 6px; background: #fff; padding: 9px; color: #244636; font: inherit; font-weight: 400; }
+.report-share-actions { display: flex; align-items: center; flex-wrap: wrap; gap: 8px; }
+.report-share-button { display: inline-flex; align-items: center; gap: 7px; padding: 8px 12px; border: 1px solid #cad8ce; background: #fff; border-radius: 6px; text-decoration: none; font: inherit; font-size: 13px; font-weight: 600; color: #173d2c; cursor: pointer; }
+.report-share-button:hover { background: #e9f2ec; }
+.report-share-button:focus-visible { outline: 2px solid #387a57; outline-offset: 2px; }
+.report-share small { color: #345a45; }
