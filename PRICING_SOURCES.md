@@ -1,0 +1,56 @@
+# Pricing sources
+
+Last checked: 16 December 2026. Currency: USD. Unit: price per 1 million tokens (MTok), unless stated otherwise.
+
+## OpenAI API — implemented catalogue
+
+Official pricing source: https://developers.openai.com/api/docs/pricing?latest-pricing-expanded=true
+
+| API model ID | Standard input | Standard output | Cached input | Batch input | Batch output | Status |
+|---|---:|---:|---:|---:|---:|---|
+| `gpt-5.4-mini` | $0.75 | $4.50 | $0.075 | $0.375 | $2.25 | Active |
+| `gpt-5.4` | $2.50 | $15.00 | $0.25 | Not modelled | Not modelled | Active |
+| `gpt-4o` | $2.50 | $10.00 | $1.25 | $1.25 | $5.00 | Deprecated — baseline only |
+| `gpt-4o-mini` | $0.15 | $0.60 | $0.075 | $0.075 | $0.30 | Deprecated — baseline only |
+
+Model and lifecycle references:
+- GPT-5.4 mini: https://developers.openai.com/api/docs/models/gpt-5.4-mini
+- GPT-5.4: https://developers.openai.com/api/docs/models/gpt-5.4
+- GPT-4o: https://developers.openai.com/api/docs/models/gpt-4o
+- GPT-4o mini: https://developers.openai.com/api/docs/models/gpt-4o-mini
+- Deprecation schedule: https://developers.openai.com/api/docs/deprecations
+
+The application retains GPT-4o and GPT-4o mini for existing-workload baseline calculations, but the optimizer excludes deprecated models from all new recommendation candidates. GPT-5.4 mini and GPT-5.4 are the active models currently enabled in the executable catalogue. The GPT-5.4 mini Batch rates are listed separately in OpenAI's pricing table. GPT-5.4 Batch rates are not modelled because a corresponding model-specific Batch price is not included in the implemented catalogue.
+
+The standard input/output rates above are used for baseline spend. The catalogue also stores each model's cached-input rate and supported Batch API input/output rates. Batch prices are applied only to the batch-eligible request share. The estimated cache-hit share is applied only to non-batch requests, so the same request share cannot receive both discounts.
+
+## Other providers — research references, not yet enabled
+
+These sources are recorded for future catalogue expansion. They are intentionally not selectable in the app yet because provider-specific cache writes, cache storage/TTL, long-context, modality, regional pricing, and eligibility rules need additional explicit pricing dimensions and tests. The current engine supports standard input/output, cached-input, and batch input/output rates, but does not yet model every provider's full pricing structure.
+
+- Anthropic Claude API pricing: https://platform.claude.com/docs/en/about-claude/pricing
+- Google Gemini API pricing: https://ai.google.dev/gemini-api/docs/pricing
+- Google Cloud Vertex / Model Garden pricing (a different billing surface from the Gemini Developer API): https://cloud.google.com/model-garden/pricing
+- Mistral API pricing: https://docs.mistral.ai/inference/pricing
+- Mistral Batch processing: https://docs.mistral.ai/inference/batch-processing
+- DeepSeek API platform: https://www.deepseek.com/en/platform/
+
+Do not mix Gemini Developer API prices with Vertex AI prices. Do not treat cache-hit pricing as a flat percentage discount when the provider has cache writes, storage, TTL, or model-specific cache eligibility. Do not assume a universal committed-capacity discount.
+
+## Implemented optimization pricing
+
+- Cached input: the engine uses the selected model's listed cached-input rate. The user-entered cache-hit share is an estimate, not a guarantee that the provider will report that many cached tokens. Actual eligibility depends on stable repeated prefixes, minimum prefix length, cache lifetime, and request behavior.
+- Batch: the engine uses the selected model's listed Batch API input/output rates only when both are present. Batch eligibility is an estimate and assumes the workload can tolerate asynchronous completion within the Batch API window.
+- Double-counting protection: batch-eligible requests are priced in the batch bucket; cache savings apply only to the non-batch request share. The same request share cannot receive both savings estimates.
+- Model lifecycle: deprecated models may be priced as the current baseline, but are excluded from recommendation candidates. If the active recommendation increases model cost, the UI reports the net cost increase rather than labelling it savings.
+- Meterline committed capacity: the 20% figure is retained only as the assignment's hypothetical Meterline contract scenario. It is not an OpenAI discount or provider-published rate, and is applied separately after provider-specific savings.
+
+These are planning estimates. The application does not observe real usage-level cached token counts, cache writes, batch submissions, or service-level eligibility. Prices and lifecycle status can change; recheck the official pages before each release.
+
+## Maintenance procedure
+
+1. Open the official provider pricing page and model lifecycle page.
+2. Record exact API model ID, modality, standard input/output, cached input, cache-write/storage terms, batch rate, context thresholds, region, and status.
+3. Record the checked date and source URL for every model.
+4. Add a test for each price and provider/model pairing, including deprecated-model exclusion, cache/batch overlap, and missing rate dimensions.
+5. Recheck pricing and deprecations before each release; provider prices can change.
