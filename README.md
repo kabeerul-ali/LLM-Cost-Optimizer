@@ -95,3 +95,31 @@ The README still needs three genuine product screenshots, a real demo-video URL,
 - [ ] Add the live deployed URL and confirm it is reachable.
 - [ ] Record Lighthouse mobile results: Performance 85+, Accessibility 90+, Best Practices 90+.
 - [ ] Confirm the latest CI checks are green.
+
+
+## Decisions
+
+1. **Next.js App Router instead of a separate frontend and API server:** the UI, server-only intake/lead endpoints, public report pages, and social preview generation can be deployed as one TypeScript application. This reduces deployment surface area for the take-home while keeping provider credentials on the server.
+2. **Deterministic TypeScript for cost math instead of asking an LLM:** token prices, cache rules, Batch eligibility, routing assumptions, and committed-capacity discounts must be inspectable and testable. The LLM is restricted to extracting workload facts; Zod validates those facts before a user reviews them.
+3. **Manual entry remains available when AI is unavailable:** AI providers can time out, reject requests, return invalid JSON, or exhaust the shared budget. Manual workload entry therefore remains the fallback and does not depend on an AI key.
+4. **MongoDB Atlas for lead/report persistence:** the assignment permits an owned database. MongoDB stores the validated lead and report snapshot without requiring a separate Postgres service; the public report projection deliberately excludes contact fields.
+5. **Conservative, provider-specific pricing instead of filling catalogue gaps with guesses:** models are matched within their provider, unsupported prices pause estimates, and cache/Batch behavior is modeled only where a documented rate is available. Quality tiers and routing splits are labeled as hypotheses, not benchmark guarantees.
+
+## Deploy
+
+The application is designed for a Next.js-compatible host such as Netlify or Vercel.
+
+1. Push the feature branch to GitHub and import the repository in the hosting provider.
+2. Let the host detect Next.js and use `npm run build` as the production build command. Do not set a static export/publish directory; the app needs server routes for AI intake, lead capture, reports, and Open Graph images.
+3. Add the production environment variables from `.env.example` in the host's project settings. At minimum, configure `APP_URL`, `UPSTASH_REDIS_REST_URL`, `UPSTASH_REDIS_REST_TOKEN`, and `MONGODB_URI` / `MONGODB_DATABASE` for production lead capture and shared abuse protection. Add Gemini and Bedrock credentials for AI intake, and Resend credentials for transactional email.
+4. Set `APP_URL` to the exact deployed origin, redeploy, and test manual calculation, AI intake, lead persistence, email delivery, and a newly generated public report URL.
+5. Keep all credentials server-side. Never add them to `NEXT_PUBLIC_*` variables or commit them to the repository.
+
+A deployment is not considered complete until its URL is reachable and the above production flows have been tested. The live URL, three genuine screenshots, demo-video URL, and measured mobile Lighthouse scores must be added below before submission.
+
+## Submission evidence
+
+- **Live deployment:** pending — add the reachable production URL.
+- **Demo video:** pending — add a real walkthrough URL.
+- **Screenshots:** pending — add at least three genuine screenshots of the working product.
+- **Mobile Lighthouse:** pending — record Performance (85+), Accessibility (90+), and Best Practices (90+) from the deployed URL.
