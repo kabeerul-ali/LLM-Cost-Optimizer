@@ -1,9 +1,9 @@
 # Landing copy
 
 ## Hero
-**Headline:** Your AI bill has room to shrink.
-**Subheadline:** Compare model costs, uncover practical savings, and make every token work harder.
-**Primary CTA:** Optimize my spend
+**Headline:** Understand your LLM costs.
+**Subheadline:** Compare model prices, estimate caching and batch savings, and make informed decisions about your API spend.
+**Primary CTA:** Start cost analysis
 
 ## Social proof
 **Mocked social proof — illustrative only; not a real customer testimonial:**

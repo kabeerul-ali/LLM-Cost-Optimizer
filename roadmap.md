@@ -14,17 +14,17 @@
 - [ ] Confirm the product's target user: engineers, founders, and engineering leads paying for LLM API usage.
 - [ ] Define the main user journey: landing page → workload input / AI intake → review extracted values → calculate → results → save by email → share public report.
 - [ ] Choose and document the application name and product positioning.
-- [x] Choose the frontend framework and justify it in `ARCHITECTURE.md`. (Next.js + TypeScript selected; rationale documentation still needs to be completed.)
+- [x] Choose the frontend framework and justify it in `ARCHITECTURE.md`. (React/Vite + Express + TypeScript with Neon selected; see ARCHITECTURE.md.)
 - [x] Use TypeScript for application code.
 - [ ] Choose the backend and database architecture.
-- [ ] Recommended implementation: React/Next.js + TypeScript, server-side API routes or serverless functions, and PostgreSQL through a supported managed database.
+- [ ] Recommended implementation: React/Vite + TypeScript, Express API routes, and PostgreSQL through a supported managed database.
 - [ ] Choose a deployment provider from the assignment's permitted options and verify its current free-tier limits before relying on it.
 - [ ] Choose a transactional email provider and verify its free-tier eligibility, sending limits, and domain/sender requirements.
 - [ ] Decide how Gemini will be called server-side; never expose its key in browser code.
 - [ ] Keep the product usable when Gemini is unavailable: manual workload entry must always work.
 - [ ] Record architecture and product trade-offs in `ARCHITECTURE.md` and the README Decisions section.
 - [ ] Create the public GitHub repository and verify that the repository is accessible to reviewers.
-- [ ] Add a useful `.gitignore` and environment-variable example file such as `.env.example`.
+- [ ] Add a useful `.gitignore` and environment-variable example file such as `backend/example.env`.
 - [x] Establish consistent formatting, linting, type-checking, and test commands.
 - [ ] Use Conventional Commit messages for meaningful changes.
 

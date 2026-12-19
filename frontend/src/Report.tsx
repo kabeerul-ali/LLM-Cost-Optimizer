@@ -1,65 +1,36 @@
-import type { Metadata } from "next";
-import Link from "next/link";
-import { notFound } from "next/navigation";
+import { useEffect, useState } from "react";
 import { ArrowLeft, BarChart3, CheckCircle2, ExternalLink } from "lucide-react";
 import { formatUsd } from "@/lib/cost-engine";
-import { findPublicReport, type PublicReport } from "@/lib/public-reports";
+import type { ReportSnapshot } from "@/lib/lead-schema";
 
-export const dynamic = "force-dynamic";
+type ReportData = { report: ReportSnapshot; createdAt: string | null };
 
-type PageProps = { params: Promise<{ id: string }> };
+export default function Report({ id }: { id: string }) {
+  const [saved, setSaved] = useState<ReportData | null>(null);
+  const [state, setState] = useState<"loading" | "ready" | "missing" | "error">("loading");
 
-export async function generateMetadata({ params }: PageProps): Promise<Metadata> {
-  const { id } = await params;
-  try {
-    const saved = await findPublicReport(id);
-    if (!saved) return { title: "Report not found | Meterwise", robots: { index: false, follow: false } };
-    const savings = formatUsd(saved.report.monthlySavings);
-    let siteUrl: URL;
-    try {
-      siteUrl = new URL(process.env.APP_URL || "http://localhost:3000");
-      if (siteUrl.protocol !== "http:" && siteUrl.protocol !== "https:") throw new Error("APP_URL must use HTTP or HTTPS.");
-    } catch {
-      siteUrl = new URL("http://localhost:3000");
-    }
-    const reportPageUrl = new URL(`/report/${id}`, siteUrl).toString();
-    const image = new URL("/api/report-og", siteUrl);
-    image.searchParams.set("monthly", String(saved.report.monthlySavings));
-    image.searchParams.set("annual", String(saved.report.annualSavings));
-    const imageUrl = image.toString();
-    return {
-      title: "LLM Cost Optimization Report | Meterwise",
-      description: `A shared LLM cost analysis with estimated monthly savings of ${savings}. Estimates are based on the submitted workload and pricing assumptions.`,
-      robots: { index: false, follow: false },
-      openGraph: {
-        title: "Your LLM cost optimization report",
-        description: `Estimated monthly savings: ${savings}. View the workload-level breakdown.`,
-        type: "website",
-        url: reportPageUrl,
-        images: [{ url: imageUrl, width: 1200, height: 630, alt: "Meterwise LLM cost optimization report" }],
-      },
-      twitter: {
-        card: "summary_large_image",
-        title: "Your LLM cost optimization report",
-        description: `Estimated monthly savings: ${savings}.`,
-        images: [imageUrl],
-      },
-    };
-  } catch {
-    return { title: "Report | Meterwise", robots: { index: false, follow: false } };
+  useEffect(() => {
+    const controller = new AbortController();
+    document.title = "LLM cost report | Meterwise";
+    fetch(`/api/reports/${encodeURIComponent(id)}`, { signal: controller.signal })
+      .then(async (response) => {
+        if (response.status === 404) { setState("missing"); return; }
+        if (!response.ok) throw new Error("Report unavailable");
+        setSaved(await response.json() as ReportData);
+        setState("ready");
+      })
+      .catch(() => { if (!controller.signal.aborted) setState("error"); });
+    return () => controller.abort();
+  }, [id]);
+
+  if (state !== "ready" || !saved) {
+    return <main className="public-report-shell"><section className="public-report-missing">
+      <h1>{state === "loading" ? "Loading report…" : state === "missing" ? "Report not found" : "Report unavailable"}</h1>
+      {state === "missing" && <p>The report link may be incomplete or the report may no longer exist.</p>}
+      {state === "error" && <p>Please try again later.</p>}
+      <a className="primary-button" href="/">Open optimizer <ArrowLeft size={16} /></a>
+    </section></main>;
   }
-}
-
-export default async function PublicReportPage({ params }: PageProps) {
-  const { id } = await params;
-  let saved: PublicReport | null;
-  try {
-    saved = await findPublicReport(id);
-  } catch {
-    notFound();
-  }
-  if (!saved) notFound();
-
   const { report } = saved;
   const savingsIsPositive = report.monthlySavings > 0;
   const workloadResults = new Map(report.optimizationWorkloads.map((item) => [item.workloadId, item]));
@@ -67,19 +38,19 @@ export default async function PublicReportPage({ params }: PageProps) {
   return (
     <main className="public-report-shell">
       <header className="public-report-header">
-        <Link className="brand" href="/" aria-label="Meterwise home">
+        <a className="brand" href="/" aria-label="Meterwise home">
           <span className="brand-mark"><BarChart3 size={19} /></span>
           <span>meterwise<span className="brand-dot">.</span></span>
-        </Link>
-        <Link className="report-back-link" href="/"><ArrowLeft size={15} /> Open cost optimizer</Link>
+        </a>
+        <a className="report-back-link" href="/"><ArrowLeft size={15} /> Open cost optimizer</a>
       </header>
 
       <section className="public-report-hero">
-        <div className="eyebrow"><span className="pulse-dot" /> SHARED COST ANALYSIS</div>
-        <h1>LLM cost<br /><span>optimization report.</span></h1>
+        
+        <h1>LLM cost report</h1>
         <p>This report contains the workload and cost snapshot shared by its owner. Contact details and company information are not included.</p>
         <div className="public-report-date">
-          <CheckCircle2 size={15} /> Saved report{saved.createdAt ? ` · ${saved.createdAt.toLocaleDateString("en-US", { year: "numeric", month: "long", day: "numeric" })}` : ""}
+          <CheckCircle2 size={15} /> Saved report{saved.createdAt ? ` · ${new Date(saved.createdAt).toLocaleDateString("en-US", { year: "numeric", month: "long", day: "numeric" })}` : ""}
         </div>
       </section>
 
@@ -101,7 +72,7 @@ export default async function PublicReportPage({ params }: PageProps) {
 
       <section className="public-report-section">
         <div className="public-report-section-heading">
-          <div><div className="eyebrow">WORKLOAD BREAKDOWN</div><h2>Recommendations by workload</h2></div>
+          <div><h2>Recommendations by workload</h2></div>
           <span>{report.workloads.length} workload{report.workloads.length === 1 ? "" : "s"}</span>
         </div>
         <div className="public-report-workloads">
@@ -113,7 +84,7 @@ export default async function PublicReportPage({ params }: PageProps) {
                   <div><span className="public-report-provider">{workload.provider}</span><h3>{workload.name}</h3></div>
                   <span className="public-report-task">{workload.taskType}</span>
                 </div>
-                <div className="public-report-models">
+                <div className="public-report-cost-line"><span>{workload.requestsPerMonth.toLocaleString("en-US")} requests / month</span><span>{workload.inputTokensPerRequest.toLocaleString("en-US")} input tokens / request</span><span>{workload.outputTokensPerRequest.toLocaleString("en-US")} output tokens / request</span></div><div className="public-report-models">
                   <div><span>Current model</span><strong>{result?.currentModel ?? workload.model}</strong></div>
                   <div><span>Recommended model</span><strong>{result?.recommendedModel ?? "No recommendation"}</strong></div>
                 </div>
@@ -140,8 +111,8 @@ export default async function PublicReportPage({ params }: PageProps) {
       </section>
 
       <footer className="public-report-footer">
-        <Link className="brand" href="/"><span className="brand-mark"><BarChart3 size={17} /></span><span>meterwise<span className="brand-dot">.</span></span></Link>
-        <Link href="/">Analyze your own LLM spend <ExternalLink size={13} /></Link>
+        <a className="brand" href="/"><span className="brand-mark"><BarChart3 size={17} /></span><span>meterwise<span className="brand-dot">.</span></span></a>
+        <a href="/">Analyze your own LLM spend <ExternalLink size={13} /></a>
       </footer>
     </main>
   );

@@ -8,16 +8,16 @@ From the project root:
 
 ```bash
 # Windows PowerShell
-Copy-Item .env.example .env.local
+Copy-Item backend/example.env backend/.env
 
 # Windows CMD
-copy .env.example .env.local
+copy backend\example.env backend\.env
 
 # macOS / Linux
-cp .env.example .env.local
+cp backend/example.env backend/.env
 ```
 
-Next.js automatically loads `.env.local`. You can use `.env` too, but keep real credentials out of Git. The repository's `.gitignore` should keep local env files untracked.
+The Express backend loads `backend/.env` with dotenv; the frontend has no secret environment variables. The development proxy is fixed to port 5000. Keep credentials out of Git.
 
 After changing environment variables, stop and restart the dev server:
 
@@ -33,7 +33,7 @@ Gemini powers plain-English workload intake through a server-side API route. The
 2. Sign in with your Google account.
 3. Open the API key section: [Get API key](https://aistudio.google.com/app/apikey).
 4. Create an API key in a Google Cloud project (or select an eligible existing project).
-5. Copy the key and set it in `.env.local`:
+5. Copy the key and set it in `backend/.env`:
 
 ```env
 GEMINI_API_KEY=your_actual_key_here
@@ -51,7 +51,7 @@ Claude is used only when Gemini is unavailable or its output fails validation. T
 
 1. In the AWS console, enable access to the Claude model/inference profile for your account and Region.
 2. Create a Bedrock API key/token supported by the Bedrock Runtime Messages API.
-3. Set these values in `.env.local` (do not paste the token into source code or chat):
+3. Set these values in `backend/.env` (do not paste the token into source code or chat):
 
 ```env
 AWS_BEARER_TOKEN_BEDROCK=your_rotated_bedrock_token
@@ -60,7 +60,7 @@ AWS_MODEL_ID=au.anthropic.claude-opus-4-6-v1
 ```
 
 4. Verify the inference profile is available in `ap-southeast-2` for your AWS account. The application uses the model/profile ID exactly as configured.
-5. Restart the Next.js dev server after changing environment variables.
+5. Restart the Express dev server after changing environment variables.
 
 The Opus fallback may cost more than Gemini Flash. Set AWS Budgets and billing alerts, and check actual usage. The $0.50 reservation is only an app-side budget estimate—not a guaranteed maximum charge. See the [Bedrock Messages API docs](https://docs.aws.amazon.com/bedrock/latest/userguide/inference-messages-api.html) and [inference profile docs](https://docs.aws.amazon.com/bedrock/latest/userguide/inference-profiles-use.html).
 ## 4. Shared daily budget store — Upstash Redis
@@ -80,7 +80,7 @@ The application reserves $0.10 for a Gemini attempt and $0.50 for a Claude fallb
 Lead capture stores contact information in `public.leads` and each validated public report snapshot in `public.public_reports`. Both inserts are atomic. A unique constraint on the normalized email hash and report fingerprint prevents duplicates. The public report page selects only the snapshot and creation timestamp, never contact information. Anyone with the share URL can view the report; `noindex` is not access control.
 
 1. Open [Neon Console](https://console.neon.tech/) and select your project, branch and database.
-2. Choose **Connect**, then copy the pooled Postgres connection string into your existing `.env.local`:
+2. Choose **Connect**, then copy the pooled Postgres connection string into your existing `backend/.env`:
 
 ```env
 DATABASE_URL=postgresql://<role>:<password>@<endpoint>-pooler.<region>.aws.neon.tech/neondb?sslmode=require
@@ -105,7 +105,7 @@ After a lead is saved successfully in Neon, the server sends a confirmation emai
 
 1. Create/sign in to an account at [Resend](https://resend.com/).
 2. Open the API Keys page in the Resend dashboard and create a key.
-3. Add it to `.env.local`:
+3. Add it to `backend/.env`:
 
 ```env
 RESEND_API_KEY=re_your_actual_key_here
@@ -124,15 +124,15 @@ Do not use the placeholder domain as a real sender. Keep the API key server-side
 For local development, keep:
 
 ```env
-APP_URL=http://localhost:3000
+APP_URL=http://localhost:5173
 ```
 
 When deployed, set this to the exact public deployment origin, without a path, for example `https://meterwise.example`. The app uses it to create share links returned by the lead API and included in Resend emails. If it is not set locally, the request origin is used. Set the real production URL before deploying; do not leave `localhost` in production.
 
 ## 8. Security checklist
 
-- Never commit `.env` or `.env.local`.
-- Never add secret variables with a `NEXT_PUBLIC_` prefix. That prefix exposes values to browser code.
+- Never commit `backend/.env` or root `.env.local`.
+- Never add secret variables with a `VITE_` prefix. That prefix exposes values to browser code.
 - Never paste API keys into React components, screenshots, issue comments, or chat messages.
 - If a key is accidentally committed or shared, revoke/rotate it in the provider dashboard immediately.
 - Use separate development and production keys/projects when practical.

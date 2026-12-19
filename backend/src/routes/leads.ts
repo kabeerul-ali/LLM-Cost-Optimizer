@@ -1,56 +1,51 @@
-import { NextRequest, NextResponse } from "next/server";
 import { leadCaptureSchema } from "@/lib/lead-schema";
 import { saveLead, updateLeadEmailStatus } from "@/lib/lead-store";
 import { checkLeadRateLimit } from "@/lib/lead-rate-limit";
 import { sendLeadConfirmationEmail } from "@/lib/resend-email";
 
-export const runtime = "nodejs";
-export const dynamic = "force-dynamic";
 
-function makeReportUrl(request: NextRequest, publicReportId: string): string {
+function makeReportUrl(request: Request, publicReportId: string): string {
   const configuredBase = process.env.APP_URL?.trim();
-  const base = configuredBase || request.nextUrl.origin;
+  const base = configuredBase || new URL(request.url).origin;
   try {
     const url = new URL(`/report/${publicReportId}`, base);
     if (url.protocol !== "https:" && url.protocol !== "http:") throw new Error("Unsupported report URL protocol");
     return url.toString();
   } catch {
-    return new URL(`/report/${publicReportId}`, request.nextUrl.origin).toString();
+    return new URL(`/report/${publicReportId}`, new URL(request.url).origin).toString();
   }
 }
 
-export async function POST(request: NextRequest) {
+export async function handleLeads(request: Request, ip: string) {
   const contentLength = Number(request.headers.get("content-length") ?? 0);
   if (contentLength > 32_000) {
-    return NextResponse.json({ error: "Submission is too large." }, { status: 413 });
+    return Response.json({ error: "Submission is too large." }, { status: 413 });
   }
 
   let body: unknown;
   try {
     const raw = await request.text();
-    if (raw.length > 32_000) return NextResponse.json({ error: "Submission is too large." }, { status: 413 });
+    if (raw.length > 32_000) return Response.json({ error: "Submission is too large." }, { status: 413 });
     body = JSON.parse(raw);
   } catch {
-    return NextResponse.json({ error: "Request body must be valid JSON." }, { status: 400 });
+    return Response.json({ error: "Request body must be valid JSON." }, { status: 400 });
   }
 
   const parsed = leadCaptureSchema.safeParse(body);
   if (!parsed.success) {
-    return NextResponse.json(
+    return Response.json(
       { error: parsed.error.issues[0]?.message ?? "Please check your contact details and report." },
       { status: 400 },
     );
   }
 
   // Quietly accept honeypot submissions without storing them or revealing the check.
-  if (parsed.data.fax_number) return NextResponse.json({ success: true, discarded: true });
+  if (parsed.data.fax_number) return Response.json({ success: true, discarded: true });
 
-  const forwardedFor = request.headers.get("x-forwarded-for");
-  const ip = forwardedFor?.split(",")[0]?.trim() || "unknown";
   try {
     const limit = await checkLeadRateLimit(ip);
     if (!limit.allowed) {
-      return NextResponse.json(
+      return Response.json(
         { error: "Too many submissions. Please try again later." },
         { status: 429, headers: { "Retry-After": String(limit.retryAfterSeconds) } },
       );
@@ -59,7 +54,7 @@ export async function POST(request: NextRequest) {
     const saved = await saveLead(parsed.data);
     const reportUrl = makeReportUrl(request, saved.publicReportId);
     if (saved.duplicate) {
-      return NextResponse.json({
+      return Response.json({
         success: true,
         duplicate: true,
         emailStatus: "duplicate",
@@ -83,12 +78,12 @@ export async function POST(request: NextRequest) {
       console.error("Lead email status could not be persisted.");
     }
 
-    return NextResponse.json(
+    return Response.json(
       { success: true, leadId: saved.leadId, emailStatus, reportUrl },
       { status: 201 },
     );
   } catch {
-    return NextResponse.json(
+    return Response.json(
       { error: "Lead capture is temporarily unavailable. Your results are still available; please try again later." },
       { status: 503 },
     );

@@ -1,10 +1,10 @@
-# LLM Cost Optimizer
+# Meterwise — React + Express + Neon
 
 Meterwise is a free, no-login LLM cost optimizer for engineers and founders who want to understand and reduce production API spend. Users describe one or more workloads, review deterministic cost and savings estimates, compare eligible models, and optionally save a privacy-filtered shareable report. AI is used only to extract workload details; pricing calculations and recommendations remain deterministic and source-documented.
 
 ## Current implementation
 
-- [x] Initial Next.js + TypeScript application scaffold
+- [x] Separate React/Vite frontend and Express/Node.js TypeScript backend
 - [x] Responsive landing page and manual workload entry
 - [x] Deterministic input/output token cost calculator
 - [x] Initial unit tests for cost calculations
@@ -27,22 +27,30 @@ Meterwise is a free, no-login LLM cost optimizer for engineers and founders who 
 - [x] Opaque public report links with contact/company fields excluded from public pages
 - [x] Responsive shareable report pages with dynamic Open Graph/Twitter metadata and generated social preview images
 - [x] GitHub Actions CI workflow configured for lint, type-check, tests, and build on main pushes/PRs
-- [ ] Green CI result for the latest feature-branch commit and remaining integration-test coverage
+- [ ] Verify CI for latest React + Express commit; remaining external provider end-to-end tests
 - [ ] Production deployment and Lighthouse verification
 
 ## Getting started
 
-```bash
-npm install
+This is a separate React + Express variant; the original Next.js + Neon implementation remains on `feat/provider-model-catalogue`. It intentionally uses PostgreSQL rather than MongoDB because Neon is explicitly permitted in the brief. The two branches use the same schema; use a separate development database if you do not want to mix their reports.
+
+```powershell
+npm ci
+Copy-Item backend/example.env backend/.env
+# Fill backend/.env with your existing server-only credentials
+npm run db:migrate
 npm run dev
 ```
 
-Open http://localhost:3000. Manual calculations work without a database. To save leads and public reports, configure `DATABASE_URL` in `.env.local` and run `npm run db:migrate` once against that database before starting the server. The migration is additive and safe to rerun.
+The root workspace commands run both applications. For separate terminals: `npm run dev -w backend` and `npm run dev -w frontend`. To run the production application locally: `npm run build` then `npm start` (set APP_URL=http://localhost:5000 for this production-mode local test, and configure the shared Upstash guard).
+
+Open http://localhost:5173 (React). The backend runs at http://localhost:5000. Manual calculations work without a database. To save leads and public reports, configure `DATABASE_URL` in `backend/.env` and run `npm run db:migrate` once against that database before starting the server. The migration is additive and safe to rerun.
 
 ## Scripts
 
 - `npm run db:migrate` — initialize the Neon tables on the selected database (Node 22+, direct URL preferred)
-- `npm run dev` — local development
+- `npm run dev` — start Vite and Express together
+- `npm start` — serve built React frontend and API via Express (production safeguards enabled)
 - `npm run build` — production build
 - `npm run lint` — lint checks
 - `npm run typecheck` — TypeScript checks
@@ -50,7 +58,7 @@ Open http://localhost:3000. Manual calculations work without a database. To save
 
 ## Environment variables
 
-Manual workload entry does not require API keys. AI intake uses Gemini when `GEMINI_API_KEY` is configured, and can fall back to Claude when `AWS_BEARER_TOKEN_BEDROCK`, `AWS_REGION`, and `AWS_MODEL_ID` are configured. Production requires `UPSTASH_REDIS_REST_URL` and `UPSTASH_REDIS_REST_TOKEN` for shared AI-budget and lead-rate-limit guards. Lead capture also requires `DATABASE_URL` (the Neon connection string) and the database schema created with `npm run db:migrate`. Copy `.env.example` to `.env.local` and follow [`ENV_SETUP.md`](./ENV_SETUP.md). See [`AI_INTAKE.md`](./AI_INTAKE.md) for extraction flow, limits, and privacy caveats. Never put secret keys in client-side variables such as `NEXT_PUBLIC_*`.
+Manual workload entry does not require API keys. AI intake uses Gemini when `GEMINI_API_KEY` is configured, and can fall back to Claude when `AWS_BEARER_TOKEN_BEDROCK`, `AWS_REGION`, and `AWS_MODEL_ID` are configured. Production requires `UPSTASH_REDIS_REST_URL` and `UPSTASH_REDIS_REST_TOKEN` for shared AI-budget and lead-rate-limit guards. Lead capture also requires `DATABASE_URL` (the Neon connection string) and the database schema created with `npm run db:migrate`. Copy `backend/example.env` to `backend/.env` and follow [`ENV_SETUP.md`](./ENV_SETUP.md). See [`AI_INTAKE.md`](./AI_INTAKE.md) for extraction flow, limits, and privacy caveats. Never put secret keys in client-side variables such as `VITE_*`.
 
 ## Important pricing note
 
@@ -102,7 +110,7 @@ The README still needs three genuine product screenshots, a real demo-video URL,
 
 ## Decisions
 
-1. **Next.js App Router instead of a separate frontend and API server:** the UI, server-only intake/lead endpoints, public report pages, and social preview generation can be deployed as one TypeScript application. This reduces deployment surface area for the take-home while keeping provider credentials on the server.
+1. **React and Express with separate folders:** Vite provides the client application, Express owns the API, public report HTML metadata and image generation. The shared typed cost and validation modules live in backend/src/lib and only browser-safe modules are imported by React. Express serves the compiled frontend in production, so there is no cross-origin dependency.
 2. **Deterministic TypeScript for cost math instead of asking an LLM:** token prices, cache rules, Batch eligibility, routing assumptions, and committed-capacity discounts must be inspectable and testable. The LLM is restricted to extracting workload facts; Zod validates those facts before a user reviews them.
 3. **Manual entry remains available when AI is unavailable:** AI providers can time out, reject requests, return invalid JSON, or exhaust the shared budget. Manual workload entry therefore remains the fallback and does not depend on an AI key.
 4. **Neon PostgreSQL for lead/report persistence:** Neon is explicitly listed in the assignment. Separate tables isolate contact fields from public report reads; transactional inserts and a unique deduplication constraint preserve consistency.
@@ -110,13 +118,13 @@ The README still needs three genuine product screenshots, a real demo-video URL,
 
 ## Deploy
 
-The application is designed for a Next.js-compatible host such as Netlify or Vercel.
+Deploy this variant as a Node.js web service (for example, Render). Express serves the built React assets and API together; do not deploy only the frontend static files.
 
-1. Push the feature branch to GitHub and import the repository in the hosting provider.
-2. Let the host detect Next.js and use `npm run build` as the production build command. Do not set a static export/publish directory; the app needs server routes for AI intake, lead capture, reports, and Open Graph images.
-3. Add the production environment variables from `.env.example` in the host's project settings. At minimum, configure `APP_URL`, `UPSTASH_REDIS_REST_URL`, `UPSTASH_REDIS_REST_TOKEN`, and `DATABASE_URL` for production lead capture and shared abuse protection. Add Gemini and Bedrock credentials for AI intake, and Resend credentials for transactional email.
-4. Run `npm run db:migrate` from a trusted local terminal connected to the deployment database before the first deployment using Neon. Set `APP_URL` to the exact deployed origin, redeploy, and test manual calculation, AI intake, lead persistence, email delivery, and a newly generated public report URL.
-5. Keep all credentials server-side. Never add them to `NEXT_PUBLIC_*` variables or commit them to the repository.
+1. Import the `feat/react-express-neon` branch in a Node.js web service at the repository root.
+2. Use Node.js 22.12+; build command: `npm ci && npm run build`; start command: `npm start`. The host supplies PORT. Do not use a static-only hosting configuration.
+3. Add the production environment variables from `backend/example.env` in the host's project settings. At minimum, configure `APP_URL`, `UPSTASH_REDIS_REST_URL`, `UPSTASH_REDIS_REST_TOKEN`, and `DATABASE_URL` for production lead capture and shared abuse protection. Add Gemini and Bedrock credentials for AI intake, and Resend credentials for transactional email.
+4. Run `npm run db:migrate` from a trusted local terminal connected to the deployment database before the first deployment using Neon. The existing Neon schema is compatible. Set TRUST_PROXY_HOPS only to the actual number of trusted ingress proxy hops so per-IP limits cannot be bypassed. Set `APP_URL` to the exact deployed origin, redeploy, and test manual calculation, AI intake, lead persistence, email delivery, and a newly generated public report URL.
+5. Keep all credentials server-side. Never add them to `VITE_*` variables or commit them to the repository.
 
 A deployment is not considered complete until its URL is reachable and the above production flows have been tested. The live URL, three genuine screenshots, demo-video URL, and measured mobile Lighthouse scores must be added below before submission.
 

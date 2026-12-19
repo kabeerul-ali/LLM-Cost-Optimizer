@@ -1,9 +1,6 @@
-"use client";
-
 import { useEffect, useMemo, useState, type FormEvent } from "react";
-import Link from "next/link";
 import { workloadListSchema } from "@/lib/workload-schema";
-import { ArrowRight, BarChart3, Check, ChevronDown, CircleHelp, Cpu, Plus, Sparkles, Trash2, Wallet } from "lucide-react";
+import { ArrowRight, BarChart3, Check, ChevronDown, CircleHelp, Cpu, Plus, Trash2 } from "lucide-react";
 import {
   calculateProviderWorkloadCost,
   formatUsd,
@@ -309,10 +306,10 @@ export default function HomePage() {
   return (
     <main className="app-shell">
       <header className="topbar">
-        <Link className="brand" href="/" aria-label="LLM Cost Optimizer home">
+        <a className="brand" href="/" aria-label="LLM Cost Optimizer home">
           <span className="brand-mark"><BarChart3 size={19} /></span>
           <span>meterwise<span className="brand-dot">.</span></span>
-        </Link>
+        </a>
         <nav className="top-nav" aria-label="Main navigation">
           <a href="#optimizer">Optimizer</a>
           <a href="#how-it-works">How it works</a>
@@ -323,41 +320,28 @@ export default function HomePage() {
 
       <section className="hero">
         <div className="hero-copy">
-          <div className="eyebrow"><span className="pulse-dot" /> LLM SPEND INTELLIGENCE</div>
-          <h1>Your AI bill has<br /><span>room to shrink.</span></h1>
-          <p className="hero-description">
-            Find the hidden cost in your LLM stack. Compare models, uncover practical savings,
-            and make every token work harder.
-          </p>
-          <a className="primary-button" href="#optimizer">Optimize my spend <ArrowRight size={17} /></a>
-          <div className="hero-proof"><span><Check size={14} /> No account required</span><span><Check size={14} /> Estimates, not guesswork</span></div>
+          <h1>Understand your LLM costs.</h1>
+          <p className="hero-description">Compare model prices, estimate caching and batch savings, and make informed decisions about your API spend.</p>
+          <a className="primary-button" href="#optimizer">Start cost analysis <ArrowRight size={17} /></a>
+          <p className="hero-proof">Free to use. No account or provider credentials required.</p>
         </div>
-        <div className="hero-visual" aria-label="Illustrative AI spend overview">
-          <div className="visual-glow" />
-          <div className="visual-card">
-            <div className="visual-card-top"><span>MONTHLY AI SPEND</span><span className="live-label">● ESTIMATE</span></div>
-            <div className="visual-total">$2,840<span>.00</span></div>
-            <div className="visual-change"><span>↓ 32.4%</span> potential savings</div>
-            <div className="bar-chart">
-              {[72, 55, 82, 62, 91, 48, 68, 38, 58, 30, 47, 22].map((height, index) => (
-                <span key={index} style={{ height: `${height}%` }} />
-              ))}
-            </div>
-            <div className="visual-card-bottom"><span>Current usage</span><span>Optimized usage</span></div>
-          </div>
-          <div className="floating-chip chip-one"><Sparkles size={15} /> Smart model routing</div>
-          <div className="floating-chip chip-two"><Wallet size={15} /> Lower token costs</div>
+        <div className="hero-summary" aria-label="Illustrative example">
+          <div className="example-heading"><strong>Illustrative monthly cost</strong><span>Example only</span></div>
+          <div className="example-row"><span>Current spend</span><strong>$2,840</strong></div>
+          <div className="example-track"><div style={{width: "100%"}} /></div>
+          <div className="example-row"><span>Optimized spend</span><strong>$1,920</strong></div>
+          <div className="example-track optimized"><div style={{width: "67.6%"}} /></div>
+          <div className="example-saving"><span>Potential monthly savings</span><strong>$920</strong></div>
         </div>
       </section>
-
-      <section className="trust-strip">
-        <span>BUILT FOR TEAMS USING</span>
-        <strong>OpenAI</strong><strong>Anthropic</strong><strong>Google AI</strong><strong>Mistral</strong><strong>DeepSeek</strong><strong>Together AI</strong>
+      <section className="trust-strip" aria-label="Supported providers">
+        <span>Supported providers</span>
+        <strong>OpenAI</strong><strong>Anthropic</strong><strong>Google</strong><strong>Mistral</strong><strong>DeepSeek</strong><strong>Groq</strong><strong>Together AI</strong>
       </section>
 
       <section className="optimizer-section" id="optimizer">
         <div className="section-heading">
-          <div><div className="eyebrow">THE COST WORKSPACE</div><h2>Let&apos;s map your workload.</h2></div>
+          <div><h2>Workload calculator</h2></div>
           <p>Start with what you use today. You can add multiple workloads and adjust every number.</p>
         </div>
 
@@ -365,7 +349,7 @@ export default function HomePage() {
           <div className="workload-column">
             <div className="workspace-header"><div><Cpu size={18} /><strong>Your workloads</strong><span className="count-pill">{workloads.length}</span></div><span className="saved-label"><span /> Local draft</span></div>
             <div className="ai-intake-panel">
-              <div className="ai-intake-heading"><Sparkles size={17} /><div><strong>Describe workloads with AI</strong><span>Gemini turns plain English into editable workload fields.</span></div></div>
+              <div className="ai-intake-heading"><div><strong>Describe workloads with AI</strong><span>Describe your usage, then review and edit the extracted fields.</span></div></div>
               <textarea
                 aria-label="Describe your LLM workloads"
                 maxLength={5_000}
@@ -375,16 +359,16 @@ export default function HomePage() {
               />
               <div className="ai-intake-actions">
                 <button className="ai-extract-button" type="button" disabled={isExtracting || aiDescription.trim().length < 20} onClick={extractWithGemini}>
-                  <Sparkles size={15} /> {isExtracting ? "Extracting..." : "Extract workload details"}
+                  {isExtracting ? "Extracting..." : "Extract workload details"}
                 </button>
-                <span>Max 10 requests per network/day · shared $5/day budget. Sent to Google Gemini; do not include secrets or customer-identifiable data.</span>
+                <span>Max 10 requests per network/day · shared $5/day budget. Sent to Gemini or Claude. Do not include secrets or customer data.</span>
               </div>
               {aiMessage && <p className={aiMessageIsError ? "ai-status ai-status-error" : "ai-status"} role={aiMessageIsError ? "alert" : "status"}>{aiMessage}</p>}
             </div>
             {workloads.map((workload, index) => (
               <article className="workload-card" key={workload.id}>
                 <div className="workload-card-heading">
-                  <div className="workload-number">0{index + 1}</div>
+                  <span className="workload-number">{index + 1}</span>
                   <input className="workload-name" aria-label="Workload name" value={workload.name} onChange={(event) => updateWorkload(workload.id, { name: event.target.value })} />
                   {workloads.length > 1 && <button className="icon-button" aria-label="Remove workload" onClick={() => removeWorkload(workload.id)}><Trash2 size={16} /></button>}
                 </div>
@@ -410,7 +394,7 @@ export default function HomePage() {
           </div>
 
           <aside className="results-column">
-            <div className="results-heading"><div className="eyebrow">YOUR BASELINE</div><h3>Cost snapshot</h3><p>{hasCalculated ? "Based on the workload details you reviewed." : "Review your workload details, then calculate to see costs."}</p></div>
+            <div className="results-heading"><h3>Cost snapshot</h3><p>{hasCalculated ? "Based on the workload details you reviewed." : "Review your workload details, then calculate to see costs."}</p></div>
             {!hasProviderCatalog && <div className="catalog-notice" role="status">Pricing catalogue pending for this provider. Cost estimates are paused until verified model prices are added.</div>}
             <div className="metric-card"><span>Estimated monthly spend</span><strong>{hasCalculated ? formatUsd(monthlySpend) : "—"}</strong><small>Across {workloads.length} workload{workloads.length === 1 ? "" : "s"}</small></div>
             <div className="metric-card muted-metric"><span>Optimized monthly spend*</span><strong>{hasCalculated ? formatUsd(suggestedSpend) : "—"}</strong><small>After model downgrade, caching, Batch, routing, and the hypothetical capacity scenario</small></div>
@@ -471,17 +455,17 @@ export default function HomePage() {
       </section>
 
       <section className="how-section" id="how-it-works">
-        <div className="eyebrow">A CLEARER WAY TO OPTIMIZE</div><h2>From token usage to<br />a smarter AI bill.</h2>
+        <h2>How it works</h2>
         <div className="steps-grid">
-          <div><span>01</span><h3>Map your workloads</h3><p>Tell us which models you use, how often they run, and the size of each request.</p></div>
-          <div><span>02</span><h3>Find the cost leaks</h3><p>We compare model options and evaluate caching, batch processing, and routing opportunities.</p></div>
-          <div><span>03</span><h3>Make a better call</h3><p>See the trade-offs, estimated savings, and a transparent breakdown behind every number.</p></div>
+          <div><h3>Map your workloads</h3><p>Tell us which models you use, how often they run, and the size of each request.</p></div>
+          <div><h3>Find the cost leaks</h3><p>We compare model options and evaluate caching, batch processing, and routing opportunities.</p></div>
+          <div><h3>Make a better call</h3><p>See the trade-offs, estimated savings, and a transparent breakdown behind every number.</p></div>
         </div>
       </section>
 
-      <section className="faq-section" id="faq"><div><div className="eyebrow">GOOD TO KNOW</div><h2>Questions, answered.</h2></div><div className="faq-list"><details><summary>Is this a live connection to my LLM provider?<ChevronDown size={16} /></summary><p>No. The app does not connect to your OpenAI, Anthropic, or other LLM provider account. If you choose AI intake, your written workload description is sent to Google Gemini first. If Gemini is unavailable, it may be sent to Claude through Amazon Bedrock as a fallback. Do not include secrets or customer-identifiable information. The app does not request your LLM provider credentials.</p></details><details><summary>Are the savings guaranteed?<ChevronDown size={16} /></summary><p>No. They are estimates based on the inputs, model pricing, and assumptions shown. You should validate quality and real usage before switching production traffic.</p></details><details><summary>Do I need an account?<ChevronDown size={16} /></summary><p>No account is required to enter workloads and calculate a baseline.</p></details></div></section>
+      <section className="faq-section" id="faq"><div><h2>Frequently asked questions</h2></div><div className="faq-list"><details><summary>Is this a live connection to my LLM provider?<ChevronDown size={16} /></summary><p>No. The app does not connect to your OpenAI, Anthropic, or other LLM provider account. If you choose AI intake, your written workload description is sent to Google Gemini first. If Gemini is unavailable, it may be sent to Claude through Amazon Bedrock as a fallback. Do not include secrets or customer-identifiable information. The app does not request your LLM provider credentials.</p></details><details><summary>Is my data stored?<ChevronDown size={16} /></summary><p>Workload drafts stay in your browser. If you save a report, its snapshot and contact details are stored in the backend. Public report links do not contain contact fields.</p></details><details><summary>How accurate is this?<ChevronDown size={16} /></summary><p>Estimates use published token prices and your workload assumptions. Actual invoices depend on provider rules, traffic, and cache behavior.</p></details><details><summary>Are the savings guaranteed?<ChevronDown size={16} /></summary><p>No. They are estimates based on the inputs, model pricing, and assumptions shown. You should validate quality and real usage before switching production traffic.</p></details><details><summary>Do I need an account?<ChevronDown size={16} /></summary><p>No account is required to enter workloads and calculate a baseline.</p></details></div></section>
 
-      <footer><Link className="brand" href="/"><span className="brand-mark"><BarChart3 size={17} /></span><span>meterwise<span className="brand-dot">.</span></span></Link><span>Clear numbers. Smarter AI spend.</span><span>Built for the Meterline assignment.</span></footer>
+      <footer><a className="brand" href="/"><span className="brand-mark"><BarChart3 size={17} /></span><span>meterwise<span className="brand-dot">.</span></span></a><span>Cost estimates based on published provider prices.</span></footer>
     </main>
   );
 }

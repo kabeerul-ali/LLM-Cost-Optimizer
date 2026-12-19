@@ -1,4 +1,3 @@
-import { NextRequest, NextResponse } from "next/server";
 import {
   buildGeminiIntakePrompt,
   geminiIntakeResponseSchema,
@@ -6,8 +5,6 @@ import {
 } from "@/lib/gemini-intake";
 import { reserveAiBudget } from "@/lib/gemini-budget";
 
-export const runtime = "nodejs";
-export const dynamic = "force-dynamic";
 
 const GEMINI_MODEL = "gemini-3.8-flash";
 const MAX_OUTPUT_TOKENS = 768;
@@ -228,38 +225,36 @@ async function callClaudeBedrock(userText: string): Promise<ProviderResult> {
   }
 }
 
-export async function POST(request: NextRequest) {
+export async function handleIntake(request: Request, ip: string) {
   const contentLength = Number(request.headers.get("content-length") ?? 0);
   if (contentLength > 12_000) {
-    return NextResponse.json({ error: "Request body is too large." }, { status: 413 });
+    return Response.json({ error: "Request body is too large." }, { status: 413 });
   }
 
   let body: unknown;
   try {
     const rawBody = await request.text();
     if (rawBody.length > 12_000) {
-      return NextResponse.json({ error: "Request body is too large." }, { status: 413 });
+      return Response.json({ error: "Request body is too large." }, { status: 413 });
     }
     body = JSON.parse(rawBody);
   } catch {
-    return NextResponse.json({ error: "Request body must be valid JSON." }, { status: 400 });
+    return Response.json({ error: "Request body must be valid JSON." }, { status: 400 });
   }
 
   const input = intakeRequestSchema.safeParse(body);
   if (!input.success) {
-    return NextResponse.json(
+    return Response.json(
       { error: input.error.issues[0]?.message ?? "Please check your workload description." },
       { status: 400 },
     );
   }
 
-  const forwardedFor = request.headers.get("x-forwarded-for");
-  const ip = forwardedFor?.split(",")[0]?.trim() || "unknown";
   const geminiKey = process.env.GEMINI_API_KEY;
   const claudeConfigured = Boolean(getClaudeConfig());
 
   if (!geminiKey && !claudeConfigured) {
-    return NextResponse.json(
+    return Response.json(
       { error: "AI intake is not configured. Add Gemini or Claude Bedrock server-side credentials, or use manual entry." },
       { status: 503 },
     );
@@ -271,7 +266,7 @@ export async function POST(request: NextRequest) {
     try {
       geminiBudget = await reserveAiBudget(ip);
     } catch {
-      return NextResponse.json(
+      return Response.json(
         { error: "AI intake is temporarily disabled because the shared budget guard is unavailable. Manual entry still works." },
         { status: 503 },
       );
@@ -281,12 +276,12 @@ export async function POST(request: NextRequest) {
       const message = geminiBudget.reason === "ip-limit"
         ? "Daily AI provider-attempt limit reached for this network. Please use manual entry or try tomorrow."
         : "The shared $5 daily AI budget has been reserved. Please use manual entry or try tomorrow.";
-      return NextResponse.json({ error: message }, { status: 429 });
+      return Response.json({ error: message }, { status: 429 });
     }
 
     const gemini = await callGemini(geminiKey, input.data.text);
     if (gemini.ok) {
-      return NextResponse.json({
+      return Response.json({
         ...gemini.data,
         providerUsed: "gemini",
         fallbackUsed: false,
@@ -297,7 +292,7 @@ export async function POST(request: NextRequest) {
   }
 
   if (!claudeConfigured) {
-    return NextResponse.json(
+    return Response.json(
       { error: `${primaryFailure} Claude fallback is not configured; use manual entry or configure AWS Bedrock.` },
       { status: 502 },
     );
@@ -307,7 +302,7 @@ export async function POST(request: NextRequest) {
   try {
     claudeBudget = await reserveAiBudget(ip, process.env, new Date(), fetch, CLAUDE_RESERVATION_CENTS);
   } catch {
-    return NextResponse.json(
+    return Response.json(
       { error: `${primaryFailure} Claude fallback was not called because the shared budget guard is unavailable. Manual entry still works.` },
       { status: 503 },
     );
@@ -317,12 +312,12 @@ export async function POST(request: NextRequest) {
     const message = claudeBudget.reason === "ip-limit"
       ? "The daily AI request limit was reached before Claude fallback could run. Please use manual entry."
       : "The shared $5 daily AI budget does not have enough reserved capacity for Claude fallback. Please use manual entry.";
-    return NextResponse.json({ error: message }, { status: 429 });
+    return Response.json({ error: message }, { status: 429 });
   }
 
   const claude = await callClaudeBedrock(input.data.text);
   if (claude.ok) {
-    return NextResponse.json({
+    return Response.json({
       ...claude.data,
       providerUsed: "claude-bedrock",
       fallbackUsed: true,
@@ -331,7 +326,7 @@ export async function POST(request: NextRequest) {
     });
   }
 
-  return NextResponse.json(
+  return Response.json(
     {
       error: `Gemini failed (${primaryFailure}) and Claude fallback failed (${claude.error}). Please use manual entry and check both provider configurations.`,
     },

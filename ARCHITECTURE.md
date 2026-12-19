@@ -4,7 +4,7 @@
 Meterwise is a free, no-login LLM workload cost estimator for engineers and founders. It compares the user's current model with eligible models from the same provider and estimates pricing levers from published API rates.
 
 ## Stack decision
-- Next.js 15 App Router + React 19: one TypeScript application for the interactive UI, server routes, public report pages, and Open Graph image generation.
+- React 19 + Vite in frontend/: interactive form, cost summary and public report UI. Express 5 + Node.js in backend/: intake, lead persistence, report API and dynamic Open Graph images/HTML metadata. In production Express serves the compiled frontend; Vite proxies /api in development.
 - TypeScript: typed workload, model-pricing, and report contracts.
 - Zod: runtime validation for manual workloads, AI output, and lead submissions.
 - Neon PostgreSQL: stores submitted leads and public report snapshots in separate tables.
@@ -18,7 +18,7 @@ Neon is explicitly listed in the assignment. The driver uses parameterized serve
 ## System diagram
 ```mermaid
 flowchart TD
-  A[Visitor] --> B[Next.js workload form]
+  A[Visitor] --> B[React workload form]
   B --> C[Zod workload validation]
   B --> D[POST /api/gemini-intake]
   D --> E[Shared budget and rate guard]

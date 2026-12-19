@@ -28,7 +28,7 @@ AWS_REGION=ap-southeast-2
 AWS_MODEL_ID=au.anthropic.claude-opus-4-6-v1
 \`\`\`
 
-Do not prefix credentials with \`NEXT_PUBLIC_\`, return them in API responses, log them, or commit \`.env.local\`. If a token has been pasted into a chat, terminal recording, screenshot, or repository, rotate it in AWS and replace the local value.
+Do not prefix credentials with \`VITE_\`, return them in API responses, log them, or commit \`.env.local\`. If a token has been pasted into a chat, terminal recording, screenshot, or repository, rotate it in AWS and replace the local value.
 
 ## Spend protection
 
