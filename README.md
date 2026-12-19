@@ -1,6 +1,6 @@
 # LLM Cost Optimizer
 
-A workload-based LLM spend analysis tool. Users enter their current API workloads, estimate monthly spend, and explore ways to reduce costs while keeping task quality requirements in view.
+Meterwise is a free, no-login LLM cost optimizer for engineers and founders who want to understand and reduce production API spend. Users describe one or more workloads, review deterministic cost and savings estimates, compare eligible models, and optionally save a privacy-filtered shareable report. AI is used only to extract workload details; pricing calculations and recommendations remain deterministic and source-documented.
 
 ## Current implementation
 
