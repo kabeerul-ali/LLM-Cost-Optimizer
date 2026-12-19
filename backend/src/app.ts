@@ -1,16 +1,10 @@
 import express, { type Request as ExpressRequest, type Response as ExpressResponse } from "express";
 import helmet from "helmet";
-import { readFile } from "node:fs/promises";
-import { fileURLToPath } from "node:url";
 import { handleIntake } from "./routes/intake";
 import { handleLeads } from "./routes/leads";
 import { renderReportImage } from "./routes/report-og";
-import { findPublicReport, type PublicReport } from "./lib/public-reports";
+import { findPublicReport } from "./lib/public-reports";
 import { isValidPublicReportId } from "./lib/public-report-id";
-import { formatUsd } from "./lib/cost-engine";
-
-const frontendDir = fileURLToPath(new URL("../../frontend/dist/", import.meta.url));
-const htmlFile = fileURLToPath(new URL("../../frontend/dist/index.html", import.meta.url));
 
 function appOrigin(req: ExpressRequest): string {
   const candidate = process.env.APP_URL?.trim();
@@ -41,37 +35,7 @@ async function sendWebResponse(response: Response, res: ExpressResponse) {
   res.status(response.status).send(Buffer.from(await response.arrayBuffer()));
 }
 
-function escapeHtml(value: string) {
-  return value.replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c] ?? c));
-}
-
-export function reportMetadata(id: string, report: PublicReport | null, origin: string): string {
-  const title = report ? "LLM cost optimization report | Meterwise" : "Report not found | Meterwise";
-  const description = report
-    ? `Estimated monthly savings: ${formatUsd(report.report.monthlySavings)}. Explore the workload-level breakdown.`
-    : "The requested report is unavailable.";
-  const pageUrl = new URL(`/report/${encodeURIComponent(id)}`, origin).toString();
-  const ogUrl = new URL(`/api/reports/${encodeURIComponent(id)}/og`, origin).toString();
-  const tags = [
-    '<meta name="robots" content="noindex, nofollow">',
-    '<meta property="og:type" content="website">',
-    `<meta property="og:title" content="${escapeHtml(title)}">`,
-    `<meta property="og:description" content="${escapeHtml(description)}">`,
-    `<meta property="og:url" content="${escapeHtml(pageUrl)}">`,
-    '<meta name="twitter:card" content="summary_large_image">',
-    `<meta name="twitter:title" content="${escapeHtml(title)}">`,
-    `<meta name="twitter:description" content="${escapeHtml(description)}">`,
-  ];
-  if (report) tags.push(
-    `<meta property="og:image" content="${escapeHtml(ogUrl)}">`,
-    '<meta property="og:image:width" content="1200">',
-    '<meta property="og:image:height" content="630">',
-    `<meta name="twitter:image" content="${escapeHtml(ogUrl)}">`,
-  );
-  return tags.join("\n");
-}
-
-export function makeApp({ serveFrontend = false } = {}) {
+export function makeApp() {
   const app = express();
   app.disable("x-powered-by");
   const trustedHops = Number(process.env.TRUST_PROXY_HOPS || 0);
@@ -79,6 +43,22 @@ export function makeApp({ serveFrontend = false } = {}) {
   app.use(helmet({
     contentSecurityPolicy: { directives: { "img-src": ["'self'", "data:"], "style-src": ["'self'", "'unsafe-inline'"] } },
   }));
+  // Cross-origin API access is restricted to configured frontend origins.
+  app.use("/api", (req, res, next) => {
+    const origin = req.get("origin");
+    const allowed = (process.env.CORS_ORIGINS || process.env.APP_URL || "http://127.0.0.1:5173,http://localhost:5173").split(",").map(value => value.trim());
+    res.vary("Origin");
+    // Social preview images must be embeddable on the separate frontend.
+    res.set("Cross-Origin-Resource-Policy", "cross-origin");
+    if (origin && allowed.includes(origin)) {
+      res.set("Access-Control-Allow-Origin", origin);
+      res.set("Access-Control-Allow-Methods", "GET, POST, OPTIONS");
+      res.set("Access-Control-Allow-Headers", "Content-Type");
+      res.set("Access-Control-Expose-Headers", "Retry-After");
+    }
+    if (req.method === "OPTIONS") { res.sendStatus(origin && allowed.includes(origin) ? 204 : 403); return; }
+    next();
+  });
   app.get("/api/health", (_req, res) => res.json({ status: "ok" }));
   app.post("/api/gemini-intake", express.text({ type: "*/*", limit: 12_000 }), async (req, res) => {
     await sendWebResponse(await handleIntake(toWebRequest(req), req.ip || "unknown"), res);
@@ -112,25 +92,7 @@ export function makeApp({ serveFrontend = false } = {}) {
   });
   app.use("/api", (_req, res) => res.status(404).json({ error: "Endpoint not found." }));
 
-  // API-only is the default. Serving React from Express is reserved for an
-  // explicitly requested all-in-one deployment with crawlable social metadata.
-  if (serveFrontend) {
-    app.get("/report/:id", async (req, res) => {
-      let saved: PublicReport | null = null;
-      let status = 404;
-      try {
-        if (isValidPublicReportId(req.params.id)) saved = await findPublicReport(req.params.id);
-        if (saved) status = 200;
-      } catch { status = 503; }
-      const html = await readFile(htmlFile, "utf8");
-      res.status(status).set("Cache-Control", "no-store").type("html")
-        .send(html.replace("</head>", `${reportMetadata(req.params.id, saved, appOrigin(req))}\n</head>`));
-    });
-    app.use(express.static(frontendDir, { index: "index.html" }));
-    app.get("/", (_req, res) => res.sendFile(htmlFile));
-  } else {
-    app.get("/", (_req, res) => res.json({ service: "Meterwise API", status: "ok" }));
-  }
+  app.get("/", (_req, res) => res.json({ service: "Meterwise API", status: "ok" }));
   app.use((_req, res) => res.status(404).json({ error: "Endpoint not found." }));
   app.use((error: unknown, _req: ExpressRequest, res: ExpressResponse, _next: express.NextFunction) => {
     void _next;

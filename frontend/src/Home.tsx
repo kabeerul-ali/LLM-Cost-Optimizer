@@ -1,3 +1,4 @@
+import { apiUrl } from "./api";
 import { useEffect, useMemo, useState, type FormEvent } from "react";
 import { workloadListSchema } from "@/lib/workload-schema";
 import { ArrowRight, BarChart3, Check, ChevronDown, CircleHelp, Cpu, Plus, Trash2 } from "lucide-react";
@@ -139,7 +140,7 @@ export default function HomePage() {
     setAiMessage("");
     setAiMessageIsError(false);
     try {
-      const response = await fetch("/api/gemini-intake", {
+      const response = await fetch(apiUrl("/api/gemini-intake"), {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ text: aiDescription }),
@@ -223,7 +224,7 @@ export default function HomePage() {
     setLeadMessageIsError(false);
     setLeadReportUrl("");
     try {
-      const response = await fetch("/api/leads", {
+      const response = await fetch(apiUrl("/api/leads"), {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({

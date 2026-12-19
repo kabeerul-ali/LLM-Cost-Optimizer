@@ -11,7 +11,7 @@ vi.mock("./lib/resend-email", () => ({ sendLeadConfirmationEmail: emailMock }));
 vi.mock("./lib/lead-rate-limit", () => ({ checkLeadRateLimit: rateMock }));
 vi.mock("./lib/public-reports", () => ({ findPublicReport: reportMock }));
 
-import { makeApp, reportMetadata } from "./app";
+import { makeApp } from "./app";
 
 const token = "Abcdefghijklmnopqrstuvwxyz123456";
 const report = reportSnapshotSchema.parse(validLead.report);
@@ -123,12 +123,12 @@ describe("Express API", () => {
     expect(bytes.readUInt32BE(20)).toBe(630);
     expect(reportMock).toHaveBeenCalledWith(token);
   });
-  it("creates crawler-readable report metadata from the saved snapshot", () => {
-    const html = reportMetadata(token, stored, "https://example.com");
-    expect(html).toContain('name="robots" content="noindex, nofollow"');
-    expect(html).toContain('property="og:image"');
-    expect(html).toContain(`https://example.com/api/reports/${token}/og`);
-    expect(html).toContain('name="twitter:card" content="summary_large_image"');
-    expect(html).not.toContain(validLead.email);
+  it("allows only configured browser origins on preflight", async () => {
+    const allowed = await fetch(origin + "/api/leads", { method: "OPTIONS", headers: { Origin: "https://example.com", "Access-Control-Request-Method": "POST" } });
+    expect(allowed.status).toBe(204);
+    expect(allowed.headers.get("access-control-allow-origin")).toBe("https://example.com");
+    const rejected = await fetch(origin + "/api/leads", { method: "OPTIONS", headers: { Origin: "https://untrusted.example" } });
+    expect(rejected.status).toBe(403);
+    expect(rejected.headers.get("access-control-allow-origin")).toBeNull();
   });
 });

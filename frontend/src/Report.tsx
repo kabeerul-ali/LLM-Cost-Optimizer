@@ -1,3 +1,4 @@
+import { apiUrl } from "./api";
 import { useEffect, useState } from "react";
 import { ArrowLeft, BarChart3, CheckCircle2, ExternalLink } from "lucide-react";
 import { formatUsd } from "@/lib/cost-engine";
@@ -12,7 +13,7 @@ export default function Report({ id }: { id: string }) {
   useEffect(() => {
     const controller = new AbortController();
     document.title = "LLM cost report | Meterwise";
-    fetch(`/api/reports/${encodeURIComponent(id)}`, { signal: controller.signal })
+    fetch(apiUrl(`/api/reports/${encodeURIComponent(id)}`), { signal: controller.signal })
       .then(async (response) => {
         if (response.status === 404) { setState("missing"); return; }
         if (!response.ok) throw new Error("Report unavailable");
