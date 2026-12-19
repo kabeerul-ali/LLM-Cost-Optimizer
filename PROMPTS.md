@@ -96,28 +96,52 @@ The response is a strict JSON object. Unknown numeric values are represented as 
 
 ```json
 {
-  "workloads": [
-    {
-      "name": "string (1–120 characters)",
-      "provider": "OpenAI | Anthropic | Google | Mistral | DeepSeek | Groq | Together",
-      "model": "exact model ID or empty string",
-      "requestsPerMonth": "finite number, 0–1000000000",
-      "inputTokensPerRequest": "finite number, 0–10000000",
-      "outputTokensPerRequest": "finite number, 0–10000000",
-      "taskType": "chat | classification | summarization | code | rag | agent",
-      "qualityRequirement": "frontier | balanced | lowest-cost",
-      "repeatedPrefixPercent": "number, 0–100",
-      "cacheWritePercent": "optional number, 0–100",
-      "cacheWriteTtl": "optional 5m | 1h",
-      "batchEligiblePercent": "number, 0–100",
-      "reviewNotes": ["string, maximum 12 items; each at most 240 characters"],
-      "inferredFields": [
-        "provider | model | requestsPerMonth | inputTokensPerRequest | outputTokensPerRequest | taskType | qualityRequirement | repeatedPrefixPercent | cacheWritePercent | cacheWriteTtl | batchEligiblePercent"
-      ]
-    }
-  ],
-  "summary": "string, maximum 500 characters"
+  "type": "object",
+  "required": ["workloads", "summary"],
+  "properties": {
+    "workloads": {
+      "type": "array",
+      "minItems": 1,
+      "maxItems": 10,
+      "items": {
+        "type": "object",
+        "required": [
+          "name", "provider", "model", "requestsPerMonth",
+          "inputTokensPerRequest", "outputTokensPerRequest",
+          "taskType", "qualityRequirement", "repeatedPrefixPercent",
+          "batchEligiblePercent", "reviewNotes", "inferredFields"
+        ],
+        "properties": {
+          "name": { "type": "string" },
+          "provider": { "type": "string", "enum": ["OpenAI", "Anthropic", "Google", "Mistral", "DeepSeek", "Groq", "Together"] },
+          "model": { "type": "string" },
+          "requestsPerMonth": { "type": "number", "minimum": 0 },
+          "inputTokensPerRequest": { "type": "number", "minimum": 0 },
+          "outputTokensPerRequest": { "type": "number", "minimum": 0 },
+          "taskType": { "type": "string", "enum": ["chat", "classification", "summarization", "code", "rag", "agent"] },
+          "qualityRequirement": { "type": "string", "enum": ["frontier", "balanced", "lowest-cost"] },
+          "repeatedPrefixPercent": { "type": "number", "minimum": 0, "maximum": 100 },
+          "cacheWritePercent": { "type": "number", "minimum": 0, "maximum": 100 },
+          "cacheWriteTtl": { "type": "string", "enum": ["5m", "1h"] },
+          "batchEligiblePercent": { "type": "number", "minimum": 0, "maximum": 100 },
+          "reviewNotes": { "type": "array", "items": { "type": "string" } },
+          "inferredFields": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "enum": [
+                "provider", "model", "requestsPerMonth", "inputTokensPerRequest",
+                "outputTokensPerRequest", "taskType", "qualityRequirement",
+                "repeatedPrefixPercent", "cacheWritePercent", "cacheWriteTtl",
+                "batchEligiblePercent"
+              ]
+            }
+          }
+        }
+      }
+    },
+    "summary": { "type": "string" }
+  }
 }
 ```
-
 The response object and each workload object reject unknown keys. There must be 1–10 workloads. The sum of `repeatedPrefixPercent` and `cacheWritePercent` must not exceed 100. The JSON-schema declaration used for Gemini is `GEMINI_INTAKE_JSON_SCHEMA` in `lib/gemini-intake.ts`; Zod validation remains authoritative after parsing.
