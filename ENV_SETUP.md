@@ -124,7 +124,7 @@ Do not use the placeholder domain as a real sender. Keep the API key server-side
 For local development, keep:
 
 ```env
-APP_URL=http://localhost:5173
+APP_URL=http://127.0.0.1:5173
 ```
 
 When deployed, set this to the exact public deployment origin, without a path, for example `https://meterwise.example`. The app uses it to create share links returned by the lead API and included in Resend emails. If it is not set locally, the request origin is used. Set the real production URL before deploying; do not leave `localhost` in production.

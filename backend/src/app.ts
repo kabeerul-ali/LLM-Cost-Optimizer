@@ -20,7 +20,7 @@ function appOrigin(req: ExpressRequest): string {
       if (url.protocol === "http:" || url.protocol === "https:") return url.origin;
     } catch { /* Use the local default for invalid configuration. */ }
   }
-  return process.env.NODE_ENV === "production" ? `${req.protocol}://${req.get("host")}` : "http://localhost:5173";
+  return process.env.NODE_ENV === "production" ? `${req.protocol}://${req.get("host")}` : "http://127.0.0.1:5173";
 }
 
 function toWebRequest(req: ExpressRequest): Request {
