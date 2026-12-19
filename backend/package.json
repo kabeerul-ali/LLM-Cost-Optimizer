@@ -9,7 +9,8 @@
     "start": "node dist/server.js --production",
     "typecheck": "tsc --noEmit",
     "test": "vitest run",
-    "db:migrate": "node --env-file-if-exists=.env --env-file-if-exists=.env.local scripts/migrate.mjs"
+    "db:migrate": "node --env-file-if-exists=.env --env-file-if-exists=.env.local scripts/migrate.mjs",
+    "start:full": "node dist/server.js --production --serve-frontend"
   },
   "dependencies": {
     "@neondatabase/serverless": "^1.2.2",

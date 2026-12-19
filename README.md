@@ -42,7 +42,7 @@ npm run db:migrate
 npm run dev
 ```
 
-The root workspace commands run both applications. For separate terminals: `npm run dev -w backend` and `npm run dev -w frontend`. To run the production application locally: `npm run build` then `npm start` (set APP_URL=http://localhost:5000 for this production-mode local test, and configure the shared Upstash guard).
+The root development command runs both applications independently. For separate terminals, run `cd backend` and `npm run dev`, then in another terminal run `cd frontend` and `npm run dev`. The backend root returns JSON status even if the React production build exists. The frontend is available only on port 5173 by default. `npm start` inside backend runs the production API only. The optional root-level `npm start` serves both the UI and API for an all-in-one production deployment with crawlable report metadata. To run this full production application locally: `npm run build` then `npm start` (set APP_URL=http://localhost:5000 for this production-mode local test, and configure the shared Upstash guard).
 
 Open http://127.0.0.1:5173 (React). The backend runs at http://localhost:5000. Manual calculations work without a database. To save leads and public reports, configure `DATABASE_URL` in `backend/.env` and run `npm run db:migrate` once against that database before starting the server. The migration is additive and safe to rerun.
 

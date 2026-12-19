@@ -46,6 +46,13 @@ const post = async (path: string, data: unknown) => fetch(origin + path, {
 });
 
 describe("Express API", () => {
+  it("keeps the default backend API-only even when React has been built", async () => {
+    const root = await fetch(origin + "/");
+    expect(root.headers.get("content-type")).toContain("application/json");
+    expect(await root.json()).toEqual({ service: "Meterwise API", status: "ok" });
+    expect((await fetch(origin + "/report/invalid")).status).toBe(404);
+    expect((await fetch(origin + "/assets/test.js")).status).toBe(404);
+  });
   it("serves health checks", async () => {
     expect(await (await fetch(origin + "/api/health")).json()).toEqual({ status: "ok" });
   });

@@ -71,7 +71,7 @@ export function reportMetadata(id: string, report: PublicReport | null, origin: 
   return tags.join("\n");
 }
 
-export function makeApp() {
+export function makeApp({ serveFrontend = false } = {}) {
   const app = express();
   app.disable("x-powered-by");
   const trustedHops = Number(process.env.TRUST_PROXY_HOPS || 0);
@@ -112,22 +112,26 @@ export function makeApp() {
   });
   app.use("/api", (_req, res) => res.status(404).json({ error: "Endpoint not found." }));
 
-  // In production Express hosts the built React UI. This also renders social
-  // metadata on the initial HTML response, so social crawlers need no JavaScript.
-  app.get("/report/:id", async (req, res) => {
-    let saved: PublicReport | null = null;
-    let status = 404;
-    try {
-      if (isValidPublicReportId(req.params.id)) saved = await findPublicReport(req.params.id);
-      if (saved) status = 200;
-    } catch { status = 503; }
-    const html = await readFile(htmlFile, "utf8");
-    res.status(status).set("Cache-Control", "no-store").type("html")
-      .send(html.replace("</head>", `${reportMetadata(req.params.id, saved, appOrigin(req))}\n</head>`));
-  });
-  app.use(express.static(frontendDir, { index: "index.html" }));
-  app.get("/", (_req, res) => res.sendFile(htmlFile));
-  app.use((_req, res) => res.status(404).type("text").send("Page not found."));
+  // API-only is the default. Serving React from Express is reserved for an
+  // explicitly requested all-in-one deployment with crawlable social metadata.
+  if (serveFrontend) {
+    app.get("/report/:id", async (req, res) => {
+      let saved: PublicReport | null = null;
+      let status = 404;
+      try {
+        if (isValidPublicReportId(req.params.id)) saved = await findPublicReport(req.params.id);
+        if (saved) status = 200;
+      } catch { status = 503; }
+      const html = await readFile(htmlFile, "utf8");
+      res.status(status).set("Cache-Control", "no-store").type("html")
+        .send(html.replace("</head>", `${reportMetadata(req.params.id, saved, appOrigin(req))}\n</head>`));
+    });
+    app.use(express.static(frontendDir, { index: "index.html" }));
+    app.get("/", (_req, res) => res.sendFile(htmlFile));
+  } else {
+    app.get("/", (_req, res) => res.json({ service: "Meterwise API", status: "ok" }));
+  }
+  app.use((_req, res) => res.status(404).json({ error: "Endpoint not found." }));
   app.use((error: unknown, _req: ExpressRequest, res: ExpressResponse, _next: express.NextFunction) => {
     void _next;
     const status = error && typeof error === "object" && "status" in error && error.status === 413 ? 413 : 500;

@@ -4,7 +4,7 @@
 Meterwise is a free, no-login LLM workload cost estimator for engineers and founders. It compares the user's current model with eligible models from the same provider and estimates pricing levers from published API rates.
 
 ## Stack decision
-- React 19 + Vite in frontend/: interactive form, cost summary and public report UI. Express 5 + Node.js in backend/: intake, lead persistence, report API and dynamic Open Graph images/HTML metadata. In production Express serves the compiled frontend; Vite proxies /api in development.
+- React 19 + Vite in frontend/: interactive form, cost summary and public report UI. Express 5 + Node.js in backend/: intake, lead persistence, report API and dynamic Open Graph images/HTML metadata. Express is API-only by default; Vite proxies /api in development. An explicit all-in-one production start mode serves the compiled frontend and crawlable social metadata.
 - TypeScript: typed workload, model-pricing, and report contracts.
 - Zod: runtime validation for manual workloads, AI output, and lead submissions.
 - Neon PostgreSQL: stores submitted leads and public report snapshots in separate tables.
