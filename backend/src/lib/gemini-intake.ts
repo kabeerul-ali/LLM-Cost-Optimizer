@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { MODEL_OPTIONS, resolveCatalogueModel } from "./model-catalog";
 
 export const intakeRequestSchema = z.object({
   text: z.string().trim().min(20, "Please describe at least one workload in a little more detail.").max(5_000),
@@ -53,7 +54,7 @@ export const GEMINI_INTAKE_JSON_SCHEMA = {
         properties: {
           name: { type: "string", description: "Short descriptive workload name." },
           provider: { type: "string", enum: ["OpenAI", "Anthropic", "Google", "Mistral", "DeepSeek", "Groq", "Together"] },
-          model: { type: "string", description: "Exact model ID only when explicitly stated; otherwise empty string." },
+          model: { type: "string", description: "User-stated model identifier or display name; use exact catalogue ID on an unambiguous match; otherwise preserve the stated text or empty string if missing." },
           requestsPerMonth: { type: "number", minimum: 0 },
           inputTokensPerRequest: { type: "number", minimum: 0 },
           outputTokensPerRequest: { type: "number", minimum: 0 },
@@ -82,6 +83,22 @@ export const GEMINI_INTAKE_JSON_SCHEMA = {
   required: ["workloads", "summary"],
 };
 
+/** Both AI providers extract model text; application code owns pricing validation. */
+export function catalogueIntakeInstruction(): string {
+  const models = MODEL_OPTIONS.map(model => `${model.provider}: ${model.id} (${model.label})`).join("; ");
+  return `Copy the exact user-stated model ID or display name into model, even if unfamiliar to you. Do not reject or speculate about model availability from your training knowledge. The application validates the model against this local catalogue: ${models}. If the user explicitly names an unambiguous catalogue model, return its exact catalogue ID. Never substitute a different model or select one when the user did not name one.`;
+}
+
+export function normalizeIntakeModelIds(data: GeminiIntakeResponse): GeminiIntakeResponse {
+  return {
+    ...data,
+    workloads: data.workloads.map(workload => {
+      const match = resolveCatalogueModel(workload.provider, workload.model);
+      return { ...workload, model: match?.id ?? workload.model.trim() };
+    }),
+  };
+}
+
 export function buildGeminiIntakePrompt(userText: string): string {
   return [
     "You extract LLM API workload facts for a cost-estimation form.",
@@ -90,7 +107,8 @@ export function buildGeminiIntakePrompt(userText: string): string {
     "Never invent a numeric value. For an unknown numeric field use 0, add a concise reviewNotes entry naming the missing field, and include that field name in inferredFields.",
     "Return inferredFields as the exact field names whose values were defaulted or inferred rather than explicitly stated by the user. Do not include fields directly stated by the user.",
     "If provider is not stated, use OpenAI and add a review note that provider must be confirmed. If provider is stated, map only clear aliases to a supported provider enum. If it cannot be mapped confidently, use OpenAI and add a review note that the actual provider must be confirmed.",
-    "If exact model ID is not stated, return an empty model string and add a review note. Never guess a model.",
+    "If a model ID or display name is not stated, return an empty model string and add a review note. Never guess a model.",
+    catalogueIntakeInstruction(),
     "If task type is unclear, use chat and add a review note. Map task types to chat, classification, summarization, code, rag, or agent.",
     "If quality is not stated, use balanced and add a review note. Map quality to frontier, balanced, or lowest-cost.",
     "If cache-read share, cache-write share, or batch eligibility is not stated, use 0 and add a review note. If cache-write TTL is not stated, use 5m. Do not infer these percentages from repeated prompts or general statements.",

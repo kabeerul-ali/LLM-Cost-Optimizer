@@ -1,5 +1,7 @@
 import {
   buildGeminiIntakePrompt,
+  catalogueIntakeInstruction,
+  normalizeIntakeModelIds,
   geminiIntakeResponseSchema,
   intakeRequestSchema,
 } from "@/lib/gemini-intake";
@@ -108,7 +110,7 @@ function validateProviderJson(raw: string | null): ProviderResult {
     };
   }
 
-  return { ok: true, data: validated.data };
+  return { ok: true, data: normalizeIntakeModelIds(validated.data) };
 }
 
 async function callGemini(apiKey: string, userText: string): Promise<ProviderResult> {
@@ -189,7 +191,8 @@ async function callClaudeBedrock(userText: string): Promise<ProviderResult> {
             "Extract up to 10 distinct workloads. Do not calculate costs or recommend prices.",
             "Never invent numeric values or model IDs. For unknown numeric values use 0 and add a reviewNotes entry.",
             "Include inferredFields with exact field names for every value defaulted or inferred rather than explicitly stated. Do not include user-stated fields.",
-            "If provider is not stated, use OpenAI and add a review note. If model ID is not stated, return an empty string and add a review note.",
+            "If provider is not stated, use OpenAI and add a review note. If model ID or display name is not stated, return an empty string and add a review note.",
+            catalogueIntakeInstruction(),
             "If task type is unclear use chat; if quality is unclear use balanced; add review notes.",
             "If cache-read share, cache-write share, or batch eligibility is not stated, use 0 and add a review note. If cache-write TTL is not stated, use 5m.",
             "Return exactly one raw JSON object and nothing else: no Markdown fences, no explanation, no leading or trailing text.",

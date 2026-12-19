@@ -310,3 +310,19 @@ export const MODEL_OPTIONS: ModelOption[] = [
     pricing: { inputPerMillion: 2, outputPerMillion: 10, cachedInputPerMillion: 0.2 },
   },
 ];
+
+/** Resolve only unambiguous, provider-scoped catalogue identifiers or display names. */
+export function resolveCatalogueModel(provider: string, suppliedModel: string): ModelOption | undefined {
+  const query = suppliedModel.trim();
+  if (!query) return undefined;
+  const candidates = MODEL_OPTIONS.filter(model => model.provider === provider);
+  const exact = candidates.find(model => model.id === query);
+  if (exact) return exact;
+  const normalized = query.toLowerCase();
+  const matches = candidates.filter(model =>
+    model.id.toLowerCase() === normalized ||
+    model.label.toLowerCase() === normalized ||
+    model.label.replace(/ \(deprecated\)$/i, "").toLowerCase() === normalized,
+  );
+  return matches.length === 1 ? matches[0] : undefined;
+}

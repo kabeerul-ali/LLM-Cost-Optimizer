@@ -5,7 +5,7 @@ export const workloadSchema = z.object({
   id: z.string().min(1).max(100),
   name: z.string().trim().min(1).max(120),
   provider: z.enum(["OpenAI", "Anthropic", "Google", "Mistral", "DeepSeek", "Groq", "Together"]),
-  model: z.string().trim().min(1).max(160),
+  model: z.string().trim().min(1, "Please select your current model.").max(160),
   requestsPerMonth: z.number().finite().min(0).max(1_000_000_000),
   inputTokensPerRequest: z.number().finite().min(0).max(10_000_000),
   outputTokensPerRequest: z.number().finite().min(0).max(10_000_000),

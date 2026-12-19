@@ -8,7 +8,7 @@ import {
   optimizeWorkloads,
   type Workload,
 } from "@/lib/cost-engine";
-import { MODEL_OPTIONS } from "@/lib/model-catalog";
+import { MODEL_OPTIONS, resolveCatalogueModel } from "@/lib/model-catalog";
 
 const WORKLOAD_DRAFT_KEY = "meterwise:workload-draft:v1";
 
@@ -175,13 +175,11 @@ export default function HomePage() {
       const inferredById: Record<string, string[]> = {};
       const extracted = payload.workloads.map((item, index): Workload => {
         const id = `ai-workload-${Date.now()}-${index}`;
-        const matchingModel = MODEL_OPTIONS.find(
-          (model) => model.provider === item.provider && model.id === item.model,
-        );
+        const matchingModel = resolveCatalogueModel(item.provider, item.model);
         const notes = [...item.reviewNotes];
         if (!item.model) notes.push("Choose the exact current model before calculating costs.");
         else if (matchingModel?.lifecycle === "deprecated") notes.push("This current model is deprecated. It can be priced as your baseline, but it will not be recommended for a new deployment.");
-        if (!matchingModel) notes.push("This provider/model is not in the verified pricing catalogue; cost calculations remain paused.");
+        if (item.model && !matchingModel) notes.push(`Unmatched model: ${item.model}. Select the exact current model from the catalogue before calculating.`);
         if (item.cacheWritePercent && item.provider !== "Anthropic") notes.push("Cache-write cost modeling is currently enabled only for Anthropic; cache-write share was reset to 0.");
         notesById[id] = [...new Set(notes)];
         inferredById[id] = item.inferredFields;
@@ -272,6 +270,7 @@ export default function HomePage() {
 
   function updateWorkload(id: string, patch: Partial<Workload>) {
     setHasCalculated(false);
+    setValidationMessage("");
     setLeadSaved(false);
     setLeadMessage("");
     setLeadReportUrl("");
@@ -396,11 +395,11 @@ export default function HomePage() {
 
           <aside className="results-column">
             <div className="results-heading"><h3>Cost snapshot</h3><p>{hasCalculated ? "Based on the workload details you reviewed." : "Review your workload details, then calculate to see costs."}</p></div>
-            {!hasProviderCatalog && <div className="catalog-notice" role="status">Pricing catalogue pending for this provider. Cost estimates are paused until verified model prices are added.</div>}
+            {!hasProviderCatalog && <div className="catalog-notice" role="status">Select an available current model for every workload before calculating. Unlisted models cannot be priced.</div>}
             <div className="metric-card"><span>Estimated monthly spend</span><strong>{hasCalculated ? formatUsd(monthlySpend) : "—"}</strong><small>Across {workloads.length} workload{workloads.length === 1 ? "" : "s"}</small></div>
             <div className="metric-card muted-metric"><span>Optimized monthly spend*</span><strong>{hasCalculated ? formatUsd(suggestedSpend) : "—"}</strong><small>After model downgrade, caching, Batch, routing, and the hypothetical capacity scenario</small></div>
             <div className="metric-row"><div><span>Annual savings*</span><strong>{hasCalculated ? formatUsd(optimization?.annualSavings ?? 0) : "—"}</strong></div><div><span>Monthly savings*</span><strong>{hasCalculated ? formatUsd(estimatedSavings) : "—"}</strong></div></div>
-            <button className="calculate-button" onClick={() => { const parsed = workloadListSchema.safeParse(workloads); if (!parsed.success) { setValidationMessage(parsed.error.issues[0]?.message ?? "Please check workload values."); setHasCalculated(false); return; } setValidationMessage(""); setHasCalculated(true); }}>Review cost breakdown <ArrowRight size={16} /></button>{validationMessage && <div role="alert" className="inline-result">{validationMessage}</div>}
+            <button className="calculate-button" onClick={() => { if (!hasProviderCatalog) { setValidationMessage("Please select a current model from the catalogue for each workload."); setHasCalculated(false); return; } const parsed = workloadListSchema.safeParse(workloads); if (!parsed.success) { setValidationMessage(parsed.error.issues[0]?.message ?? "Please check workload values."); setHasCalculated(false); return; } setValidationMessage(""); setHasCalculated(true); }}>Review cost breakdown <ArrowRight size={16} /></button>{validationMessage && <div role="alert" className="inline-result">{validationMessage}</div>}
             {hasCalculated && optimization && <div className="optimization-breakdown">
               <div className="inline-result"><Check size={15} /> Scenario calculated. Deprecated models are retained for baseline pricing but excluded from new recommendations. Review each workload&apos;s model and net cost impact.</div>
               <div className="lever-chart" aria-label="Estimated savings contribution by optimization lever">

@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { MODEL_OPTIONS } from "./model-catalog";
+import { MODEL_OPTIONS, resolveCatalogueModel } from "./model-catalog";
 
 describe("verified model catalogue", () => {
   it("contains unique provider and model identifiers", () => {
@@ -151,5 +151,23 @@ describe("verified model catalogue", () => {
       { inputPerMillion: 2, outputPerMillion: 10, cachedInputPerMillion: 0.2 },
     ]);
     expect(together.every((model) => model.pricing.batchInputPerMillion === undefined)).toBe(true);
+  });
+});
+
+
+describe("catalogue model resolution", () => {
+  it("matches the reported uppercase GPT-5.4 extraction and preserves the canonical ID", () => {
+    expect(resolveCatalogueModel("OpenAI", " GPT-5.4 ")?.id).toBe("gpt-5.4");
+  });
+  it("matches exact display labels and retains case-sensitive canonical IDs", () => {
+    expect(resolveCatalogueModel("OpenAI", "GPT-5.4 mini")?.id).toBe("gpt-5.4-mini");
+    expect(resolveCatalogueModel("Anthropic", "Claude Sonnet 5.5")?.id).toBe("claude-sonnet-5-5");
+    expect(resolveCatalogueModel("Together", "minimaxai/minimax-m3.1-flash")?.id).toBe("MiniMaxAI/MiniMax-M3.1-Flash");
+  });
+  it("never guesses unknown, missing, partial or cross-provider models", () => {
+    expect(resolveCatalogueModel("OpenAI", "gpt-5")).toBeUndefined();
+    expect(resolveCatalogueModel("OpenAI", "")).toBeUndefined();
+    expect(resolveCatalogueModel("Anthropic", "GPT-5.4")).toBeUndefined();
+    expect(resolveCatalogueModel("Anthropic", "Claude Sonnet")).toBeUndefined();
   });
 });

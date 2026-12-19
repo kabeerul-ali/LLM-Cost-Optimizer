@@ -3,6 +3,8 @@ import {
   buildGeminiIntakePrompt,
   geminiIntakeResponseSchema,
   intakeRequestSchema,
+  normalizeIntakeModelIds,
+  catalogueIntakeInstruction,
 } from "./gemini-intake";
 
 describe("Gemini intake validation", () => {
@@ -61,5 +63,24 @@ describe("Gemini intake validation", () => {
     expect(prompt).toContain("Never guess a model");
     expect(prompt).toContain("inferredFields");
     expect(prompt).toContain("USER WORKLOAD DESCRIPTION:");
+  });
+});
+
+
+describe("intake model normalization", () => {
+  const base = { name: "Support chatbot", provider: "OpenAI" as const, model: "GPT-5.4", requestsPerMonth: 100000, inputTokensPerRequest: 1500, outputTokensPerRequest: 500, taskType: "chat" as const, qualityRequirement: "balanced" as const, repeatedPrefixPercent: 40, batchEligiblePercent: 25, reviewNotes: [], inferredFields: [] };
+  it("normalizes the AI output that caused the reported calculation failure", () => {
+    const result = normalizeIntakeModelIds({ summary: "", workloads: [base] });
+    expect(result.workloads[0].model).toBe("gpt-5.4");
+    expect(result.workloads[0].requestsPerMonth).toBe(100000);
+  });
+  it("leaves unknown and missing model information for user review", () => {
+    const result = normalizeIntakeModelIds({ summary: "", workloads: [{...base, model: "unknown-model"}, {...base, model: ""}, {...base, provider: "Anthropic"}] });
+    expect(result.workloads.map(w => w.model)).toEqual(["unknown-model", "", "GPT-5.4"]);
+  });
+  it("supplies the local catalogue to both extraction providers", () => {
+    expect(catalogueIntakeInstruction()).toContain("OpenAI: gpt-5.4 (GPT-5.4)");
+    expect(buildGeminiIntakePrompt("OpenAI GPT-5.4")).toContain(catalogueIntakeInstruction());
+    expect(catalogueIntakeInstruction()).toContain("Never substitute a different model");
   });
 });
