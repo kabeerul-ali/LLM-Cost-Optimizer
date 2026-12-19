@@ -1,7 +1,7 @@
 import ShareReportLink from "./ShareReportLink";
 import { apiUrl } from "./api";
 import { useEffect, useState } from "react";
-import { ArrowLeft, BarChart3, CheckCircle2, ExternalLink } from "lucide-react";
+import { ArrowLeft, CheckCircle2, ExternalLink } from "lucide-react";
 import { formatUsd } from "@/lib/cost-engine";
 import type { ReportSnapshot } from "@/lib/lead-schema";
 
@@ -13,15 +13,15 @@ export default function Report({ id }: { id: string }) {
 
   useEffect(() => {
     const controller = new AbortController();
-    document.title = "LLM cost report | Meterwise";
+    document.title = "LLM cost optimization report | Meterwise";
     fetch(apiUrl(`/api/reports/${encodeURIComponent(id)}`), { signal: controller.signal })
       .then(async (response) => {
-        if (response.status === 404) { setState("missing"); return; }
+        if (response.status === 404) { document.title = "Report unavailable | Meterwise"; setState("missing"); return; }
         if (!response.ok) throw new Error("Report unavailable");
         setSaved(await response.json() as ReportData);
         setState("ready");
       })
-      .catch(() => { if (!controller.signal.aborted) setState("error"); });
+      .catch(() => { if (!controller.signal.aborted) { document.title = "Report unavailable | Meterwise"; setState("error"); } });
     return () => controller.abort();
   }, [id]);
 
@@ -41,7 +41,7 @@ export default function Report({ id }: { id: string }) {
     <main className="public-report-shell">
       <header className="public-report-header">
         <a className="brand" href="/" aria-label="Meterwise home">
-          <span className="brand-mark"><BarChart3 size={19} /></span>
+          <img className="brand-mark" src="/brand.svg" alt="" width={32} height={32} />
           <span>meterwise<span className="brand-dot">.</span></span>
         </a>
         <a className="report-back-link" href="/"><ArrowLeft size={15} /> Open cost optimizer</a>
@@ -115,7 +115,7 @@ export default function Report({ id }: { id: string }) {
       </section>
 
       <footer className="public-report-footer">
-        <a className="brand" href="/"><span className="brand-mark"><BarChart3 size={17} /></span><span>meterwise<span className="brand-dot">.</span></span></a>
+        <a className="brand" href="/"><img className="brand-mark" src="/brand.svg" alt="" width={32} height={32} /><span>meterwise<span className="brand-dot">.</span></span></a>
         <a href="/">Analyze your own LLM spend <ExternalLink size={13} /></a>
       </footer>
     </main>

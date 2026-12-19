@@ -1,10 +1,11 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { mkdtemp, mkdir, writeFile, rm } from 'node:fs/promises';
+import { mkdtemp, mkdir, writeFile, rm, readFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { once } from 'node:events';
 import { makeServer, reportMetadata } from './server.mjs';
+import { injectHomeOrigin, injectReportMetadata, publicSiteOrigin } from './report-metadata.mjs';
 import { renderReportPage, config } from './netlify/edge-functions/report-preview.js';
 
 const id = 'Abcdefghijklmnopqrstuvwxyz123456';
@@ -21,12 +22,23 @@ test('independent production frontend serves UI, assets, public metadata and 404
   await mkdir(join(directory, 'assets'));
   await writeFile(join(directory, 'index.html'), '<html><head></head><body>Meterwise</body></html>');
   await writeFile(join(directory, 'assets/ui.js'), 'export {};');
+  await writeFile(join(directory, 'brand.svg'), '<svg/>');
+  await writeFile(join(directory, 'site.webmanifest'), '{}');
+  await writeFile(join(directory, 'social-card.png'), 'test image');
   const server = makeServer({ directory, frontend: 'https://app.example', backend: 'https://api.example', fetchReport: async () => ({ ok: true, json: async () => ({ report: { monthlySavings: 42 } }) }) });
   server.listen(0, '127.0.0.1'); await once(server, 'listening');
   const origin = `http://127.0.0.1:${server.address().port}`;
   try {
     assert.match(await (await fetch(origin)).text(), /Meterwise/);
     assert.equal((await fetch(origin + '/assets/ui.js')).status, 200);
+    const icon = await fetch(origin + '/brand.svg');
+    assert.equal(icon.status, 200);
+    assert.equal(icon.headers.get('content-type'), 'image/svg+xml');
+    assert.equal((await fetch(origin + '/site.webmanifest')).headers.get('content-type'), 'application/manifest+json');
+    const image = await fetch(origin + '/social-card.png', { method: 'HEAD' });
+    assert.equal(image.headers.get('content-type'), 'image/png');
+    assert.equal(await image.text(), '');
+    assert.equal((await fetch(origin + '/unlisted.json')).status, 404);
     const report = await fetch(origin + '/report/' + id);
     assert.equal(report.status, 200);
     assert.match(await report.text(), /\$42\.00/);
@@ -83,4 +95,39 @@ test('Netlify report HEAD returns correct status without serving HTML body', asy
   assert.equal(head.status, 200);
   assert.equal(await head.text(), '');
   assert.match(reportMetadata(id, -1, 'https://app.netlify.app', 'https://api.onrender.com'), /Estimated monthly cost increase: \$1\.00/);
+});
+
+
+test('homepage has one canonical URL and absolute social cards for the configured public origin', async () => {
+  const html = await readFile(new URL('./index.html', import.meta.url), 'utf8');
+  const home = injectHomeOrigin(html, 'https://meterwise.example');
+  const repeat = injectHomeOrigin(home, 'https://new.example');
+  assert.match(home, /rel="canonical" href="https:\/\/meterwise.example\/"/);
+  assert.ok(home.includes('https://meterwise.example/social-card.png'));
+  assert.equal((home.match(/https:\/\/meterwise.example\/social-card.png/g) || []).length, 2);
+  assert.equal((repeat.match(/rel="canonical"/g) || []).length, 1);
+  assert.equal((repeat.match(/property="og:url"/g) || []).length, 1);
+  assert.ok(!repeat.includes('https://meterwise.example'));
+  assert.equal(injectHomeOrigin(html, 'http://localhost:5173'), html);
+  for (const invalid of ['https://localhost', 'https://example.com/path', 'https://user:pass@example.com', 'https://example.com/?q=1']) {
+    assert.equal(publicSiteOrigin(invalid), null);
+  }
+});
+
+test('real homepage icons survive report injection while all home-specific metadata is removed', async () => {
+  const shell = injectHomeOrigin(await readFile(new URL('./index.html', import.meta.url), 'utf8'), 'https://app.example');
+  const result = injectReportMetadata(shell, id, 42, 'https://app.example', 'https://api.example');
+  assert.equal((result.match(/property="og:title"/g) || []).length, 1);
+  assert.equal((result.match(/name="description"/g) || []).length, 1);
+  assert.equal((result.match(/name="robots"/g) || []).length, 1);
+  assert.ok(result.includes('noindex, nofollow'));
+  assert.ok(result.includes('/brand.svg'));
+  assert.ok(result.includes('/site.webmanifest'));
+  assert.ok(result.includes('https://api.example/api/reports/' + id + '/og'));
+  assert.ok(!result.includes('/social-card.png'));
+  assert.ok(!result.includes('meterwise-home-schema'));
+  assert.ok(!result.includes('rel="canonical"'));
+  const missing = injectReportMetadata(shell, id, undefined, 'https://app.example', 'https://api.example');
+  assert.ok(!missing.includes('og:image'));
+  assert.ok(!missing.includes('/social-card.png'));
 });

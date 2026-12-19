@@ -4,7 +4,7 @@ import { estimateWorkloads } from "@/lib/live-estimate";
 import { apiUrl } from "./api";
 import { useEffect, useMemo, useState, type FormEvent } from "react";
 import { workloadListSchema } from "@/lib/workload-schema";
-import { ArrowRight, BarChart3, Check, ChevronDown, CircleHelp, Cpu, Plus, Trash2 } from "lucide-react";
+import { ArrowRight, Check, ChevronDown, CircleHelp, Cpu, Plus, Trash2 } from "lucide-react";
 import {
   formatUsd,
   type Workload,
@@ -306,7 +306,7 @@ export default function HomePage() {
     <main className="app-shell">
       <header className="topbar">
         <a className="brand" href="/" aria-label="LLM Cost Optimizer home">
-          <span className="brand-mark"><BarChart3 size={19} /></span>
+          <img className="brand-mark" src="/brand.svg" alt="" width={32} height={32} />
           <span>meterwise<span className="brand-dot">.</span></span>
         </a>
         <nav className="top-nav" aria-label="Main navigation">
@@ -458,7 +458,7 @@ export default function HomePage() {
 
       <section className="faq-section" id="faq"><div><h2>Frequently asked questions</h2></div><div className="faq-list"><details><summary>Is this a live connection to my LLM provider?<ChevronDown size={16} /></summary><p>No. The app does not connect to your OpenAI, Anthropic, or other LLM provider account. If you choose AI intake, your written workload description is sent to Google Gemini first. If Gemini is unavailable, it may be sent to Claude through Amazon Bedrock as a fallback. Do not include secrets or customer-identifiable information. The app does not request your LLM provider credentials.</p></details><details><summary>Is my data stored?<ChevronDown size={16} /></summary><p>Workload drafts stay in your browser. If you save a report, its snapshot and contact details are stored in the backend. Public report links do not contain contact fields.</p></details><details><summary>How accurate is this?<ChevronDown size={16} /></summary><p>Estimates use published token prices and your workload assumptions. Actual invoices depend on provider rules, traffic, and cache behavior.</p></details><details><summary>Are the savings guaranteed?<ChevronDown size={16} /></summary><p>No. They are estimates based on the inputs, model pricing, and assumptions shown. You should validate quality and real usage before switching production traffic.</p></details><details><summary>Do I need an account?<ChevronDown size={16} /></summary><p>No account is required to enter workloads and calculate a baseline.</p></details></div></section>
 
-      <footer><a className="brand" href="/"><span className="brand-mark"><BarChart3 size={17} /></span><span>meterwise<span className="brand-dot">.</span></span></a><span>Cost estimates based on published provider prices.</span></footer>
+      <footer><a className="brand" href="/"><img className="brand-mark" src="/brand.svg" alt="" width={32} height={32} /><span>meterwise<span className="brand-dot">.</span></span></a><span>Cost estimates based on published provider prices.</span></footer>
     </main>
   );
 }

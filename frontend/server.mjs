@@ -2,12 +2,14 @@ import { createServer } from 'node:http';
 import { readFile } from 'node:fs/promises';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import { extname, resolve, sep } from 'node:path';
-import { fetchReportPreview, injectReportMetadata } from './report-metadata.mjs';
+import { fetchReportPreview, injectReportMetadata, injectHomeOrigin } from './report-metadata.mjs';
 export { reportMetadata } from './report-metadata.mjs';
 
 const dist = fileURLToPath(new URL('./dist/', import.meta.url));
 const defaultBackend = 'http://127.0.0.1:5000';
-const types = { '.js': 'text/javascript; charset=utf-8', '.css': 'text/css; charset=utf-8', '.svg': 'image/svg+xml', '.png': 'image/png', '.ico': 'image/x-icon', '.woff2': 'font/woff2', '.map': 'application/json' };
+const types = { '.js': 'text/javascript; charset=utf-8', '.css': 'text/css; charset=utf-8', '.svg': 'image/svg+xml', '.png': 'image/png', '.ico': 'image/x-icon', '.woff2': 'font/woff2', '.map': 'application/json', '.webmanifest': 'application/manifest+json', '.txt': 'text/plain; charset=utf-8' };
+
+const publicFiles = new Set(['/brand.svg', '/favicon.ico', '/apple-touch-icon.png', '/icon-192.png', '/icon-512.png', '/social-card.png', '/site.webmanifest', '/robots.txt']);
 
 export function makeServer({ backend = process.env.BACKEND_URL || process.env.VITE_API_URL || defaultBackend, frontend = process.env.APP_URL || 'http://127.0.0.1:5173', fetchReport = fetch, directory = dist } = {}) {
   const base = resolve(directory);
@@ -26,6 +28,10 @@ export function makeServer({ backend = process.env.BACKEND_URL || process.env.VI
         send(200, types[extname(file)] || 'application/octet-stream', await readFile(file), 'public, max-age=31536000, immutable');
         return;
       }
+      if (publicFiles.has(pathname)) {
+        send(200, types[extname(pathname)], await readFile(resolve(base, '.' + pathname)), 'public, max-age=3600');
+        return;
+      }
       const match = pathname.match(/^\/report\/([^/]+)\/?$/);
       if (pathname !== '/' && !match) { send(404, 'text/plain', 'Not found'); return; }
       let html = await readFile(resolve(base, 'index.html'), 'utf8');
@@ -37,7 +43,7 @@ export function makeServer({ backend = process.env.BACKEND_URL || process.env.VI
         html = injectReportMetadata(html, id, preview.savings, frontend, backend);
         res.setHeader('X-Robots-Tag', 'noindex, nofollow');
         res.setHeader('Referrer-Policy', 'no-referrer');
-      }
+      } else { html = injectHomeOrigin(html, frontend); }
       send(status, 'text/html; charset=utf-8', html);
     } catch (error) {
       const status = error?.code === 'ENOENT' ? 404 : 500;
