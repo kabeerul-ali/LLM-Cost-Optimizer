@@ -23,9 +23,11 @@ services:
         sync: false
       - key: GEMINI_API_KEY
         sync: false
-      - key: RESEND_API_KEY
+      - key: BREVO_API_KEY
         sync: false
-      - key: RESEND_FROM_EMAIL
+      - key: BREVO_FROM_EMAIL
         sync: false
+      - key: BREVO_FROM_NAME
+        value: Meterwise
       # Add AWS_BEARER_TOKEN_BEDROCK, AWS_REGION and AWS_MODEL_ID in Render's Environment settings if using the Claude fallback.
       # Set TRUST_PROXY_HOPS only after verifying the host ingress proxy topology.

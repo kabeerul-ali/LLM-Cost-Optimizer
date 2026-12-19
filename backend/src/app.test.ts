@@ -7,7 +7,7 @@ const { saveMock, updateMock, emailMock, rateMock, reportMock } = vi.hoisted(() 
   saveMock: vi.fn(), updateMock: vi.fn(), emailMock: vi.fn(), rateMock: vi.fn(), reportMock: vi.fn(),
 }));
 vi.mock("./lib/lead-store", () => ({ saveLead: saveMock, updateLeadEmailStatus: updateMock }));
-vi.mock("./lib/resend-email", () => ({ sendLeadConfirmationEmail: emailMock }));
+vi.mock("./lib/brevo-email", () => ({ sendLeadConfirmationEmail: emailMock }));
 vi.mock("./lib/lead-rate-limit", () => ({ checkLeadRateLimit: rateMock }));
 vi.mock("./lib/public-reports", () => ({ findPublicReport: reportMock }));
 
@@ -70,6 +70,7 @@ describe("Express API", () => {
     expect(response.status).toBe(201);
     expect(await response.json()).toMatchObject({ success: true, leadId: "lead-id", emailStatus: "sent", reportUrl: `https://example.com/report/${token}` });
     expect(emailMock).toHaveBeenCalledTimes(1);
+    expect(emailMock.mock.calls[0][3]).toBe("lead-id");
     expect(emailMock.mock.calls[0][4]).toBe(`https://example.com/report/${token}`);
     expect(updateMock).toHaveBeenCalledWith("lead-id", "sent", "email-id");
   });

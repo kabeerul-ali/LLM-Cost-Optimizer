@@ -36,7 +36,7 @@ The project was built as a web development assignment and separates the **React 
 - **AI-assisted workload entry:** describe a workload in plain English, extract structured fields through Gemini, and use Claude on Amazon Bedrock as an optional fallback. Review inferred values and unknown model IDs before calculating.
 - **Local drafts:** restore workload inputs and AI review notes from browser storage.
 - **Shareable reports:** capture contact details with consent-related options, persist a cost snapshot and create a public report URL that excludes lead contact data.
-- **Email confirmation:** Resend can deliver the same report link and summary. Delivery failure does not discard an already saved report.
+- **Email confirmation:** Brevo can deliver the same report link and summary. Delivery failure does not discard an already saved report.
 - **Responsive, branded interface:** consistent navigation, live summary card, mobile-friendly inputs, favicon, home-screen icons and homepage/report-specific social sharing metadata.
 
 ## Technology stack
@@ -49,7 +49,7 @@ The project was built as a web development assignment and separates the **React 
 | Validation | Zod, shared workload and report contracts |
 | AI intake | Google Gemini API, optional Claude via Amazon Bedrock |
 | Abuse controls | Upstash Redis REST API, development-only in-memory fallback |
-| Email | Resend transactional email |
+| Email | Brevo transactional email |
 | Social previews | Open Graph, Twitter/X metadata, Netlify Edge Functions, @vercel/og |
 | Quality | ESLint, TypeScript, Vitest, Node.js test runner, GitHub Actions |
 | Hosting | Netlify (frontend), Render (backend), independently deployable |
@@ -65,7 +65,7 @@ flowchart LR
     A -->|Budget and rate limits| R[(Upstash Redis)]
     A -->|Primary extraction| G[Gemini API]
     A -. Optional fallback .-> B[Claude on Bedrock]
-    A -->|Confirmation email| E[Resend]
+    A -->|Confirmation email| E[Brevo]
     S[Social crawler] --> P[Netlify report edge function]
     P -->|Public report snapshot| A
     S -->|Report preview PNG| A
@@ -116,7 +116,7 @@ LLM-Cost-Optimizer/
 - Git
 - Node.js **22.12 or newer** and npm
 - A Neon database if you want to save reports
-- Optional: Gemini, AWS Bedrock, Resend and Upstash credentials
+- Optional: Gemini, AWS Bedrock, Brevo and Upstash credentials
 
 ### 1. Clone the repository
 
@@ -187,8 +187,9 @@ Create `backend/.env` from [backend/example.env](backend/example.env). Never com
 | `AWS_BEARER_TOKEN_BEDROCK` | Optional Claude fallback credential. |
 | `AWS_REGION`, `AWS_MODEL_ID` | Region and model/inference profile for the Bedrock fallback. |
 | `UPSTASH_REDIS_REST_URL`, `UPSTASH_REDIS_REST_TOKEN` | Required for production shared AI budget and lead rate limits. |
-| `RESEND_API_KEY` | Optional transactional email credential. |
-| `RESEND_FROM_EMAIL` | Authorized Resend sender; use a verified sending domain for public delivery. |
+| `BREVO_API_KEY` | Optional transactional email credential. |
+| `BREVO_FROM_EMAIL` | Plain sender email address verified in Brevo. Do not include a display name, angle brackets or literal quotes in the Render value. |
+| `BREVO_FROM_NAME` | Optional display name; defaults to Meterwise. |
 | `APP_URL` | Exact public frontend origin for shared reports and email links. |
 | `CORS_ORIGINS` | Comma-separated allowed frontend origins. |
 | `TRUST_PROXY_HOPS` | Number of trusted reverse-proxy hops; configure only after verifying the host topology. |
@@ -203,7 +204,17 @@ Create `frontend/.env` from [frontend/example.env](frontend/example.env) only wh
 | `APP_URL` | Public frontend origin for standalone/edge report metadata. |
 | `PORT` | Optional standalone production frontend server port (default 5173). |
 
-Variables prefixed with `VITE_` are public build-time configuration. **Never put database, AI, Redis or Resend credentials in them.**
+Variables prefixed with `VITE_` are public build-time configuration. **Never put database, AI, Redis or Brevo credentials in them.**
+
+### Brevo email setup
+
+1. Create a [Brevo account](https://app.brevo.com/) and add a sender in **Settings → Senders, Domains & Dedicated IPs**.
+2. Verify the sender email address. If you do not yet own a domain, Brevo may temporarily replace a public email sender domain with its authenticated transactional sending domain. This is a provider-controlled temporary measure, not a delivery guarantee. A verified custom sending domain is recommended for production deliverability.
+3. Enable transactional sending and create an API key from [Brevo settings](https://app.brevo.com/settings/keys/api).
+4. Set `BREVO_API_KEY`, `BREVO_FROM_EMAIL` and optionally `BREVO_FROM_NAME` in the backend environment. The sender email must be an address you verified in Brevo, not the recipient form or a display-name string.
+5. Deploy the backend and submit a fresh cost scenario. The application sends both plain text and the same branded HTML report via Brevo's HTTPS API, so no SMTP port is needed. Check Brevo's transactional logs for actual delivery.
+
+Migration from the earlier email provider: remove `RESEND_API_KEY` and `RESEND_FROM_EMAIL` from the backend environment. There is no provider fallback; only Brevo is used by the current application. Existing database records and saved report links are unchanged.
 
 ### Neon setup
 
@@ -287,7 +298,7 @@ The lead and report inserts occur in one transaction. A unique email/report fing
 
 Security and privacy measures include Zod request validation, bounded request bodies, parameterized SQL, Helmet headers, configured CORS origins, server-side integration credentials, a lead honeypot, per-network lead rate limits and atomic shared Redis AI reservations. A public link is an unlisted bearer link, **not authentication**: anyone possessing it can view the saved workload and cost data. Report pages carry noindex/nofollow directives and are not cached. Avoid including proprietary customer information or secrets in workload names or descriptions.
 
-The stored report is a schema-validated client snapshot, not a server-attested billing statement. Email delivery status records Resend acceptance/failure, not guaranteed inbox delivery. The AI description and draft may remain in browser local storage, and the description is sent to the configured AI provider only when extraction is requested.
+The stored report is a schema-validated client snapshot, not a server-attested billing statement. Email delivery status records Brevo acceptance/failure, not guaranteed inbox delivery. The AI description and draft may remain in browser local storage, and the description is sent to the configured AI provider only when extraction is requested.
 
 ## Testing
 
@@ -319,7 +330,7 @@ GitHub Actions runs these checks for both apps on pushes and pull requests to th
 | Select a missing model or invalid cache/batch share | Validation or a paused estimate; no invented pricing. |
 | Use AI extraction | Extracted fields are editable; uncertain or unknown inputs require review. |
 | Save a report with Neon configured | New public report link and lead record; no contact fields in the public report. |
-| Email correctly configured | Resend accepts a confirmation; open the received link and check provider delivery logs. |
+| Email correctly configured | Brevo accepts a confirmation; open the received link and check provider delivery logs. |
 | Email unavailable | The saved report remains accessible and can still be copied/shared. |
 | Repeat the same submission | Existing link returned without duplicate email. |
 | Navigate directly to a report | Report renders without visiting the homepage first. |
@@ -411,8 +422,8 @@ Validate deployment by viewing the **page source** (not only the browser DOM) an
 | AI output has unknown model or incomplete fields | Review extracted values and select an available model manually. |
 | AI returns 429 or 503 | Check the budget, per-network attempt limit, provider credentials and Upstash availability. Manual entry still works. |
 | Failed report submission | Verify Neon URL, migration, production shared Redis, APP_URL and CORS. |
-| Resend returns HTTP 403 | Check API key permissions, sender/domain verification and allowed recipients. Testing sender addresses can restrict recipient delivery. |
-| Email sent but absent from inbox | Check Resend logs, spam folder and recipient address. Provider acceptance is not a delivery guarantee. |
+| Brevo returns HTTP 401 or 403 | Check API key permissions, sender verification, transactional sending access and any API IP restrictions. Read the transactional logs or API error code. |
+| Email sent but absent from inbox | Check Brevo logs, spam folder and recipient address. Provider acceptance is not a delivery guarantee. |
 | Same report does not send a second email | Deduplication is intentional. Use a changed scenario for a fresh delivery test. |
 | Report link opens wrong host | Set backend APP_URL to the frontend origin (not Render), then redeploy. Old email links remain unchanged. |
 | Social preview has missing image | Verify HTTPS site/API origins, report edge function, backend availability and direct image URL; social crawlers may cache old metadata. |
@@ -423,5 +434,7 @@ Validate deployment by viewing the **page source** (not only the browser DOM) an
 Meterwise is a scenario estimator, not a live provider-billing integration. Model availability and pricing can change; quality tiers and task routing are planning heuristics that need workload-specific validation. Actual cache hits, TTL, batch usage and additional charges can differ from input assumptions. Google explicit-cache storage fees are not included; DeepSeek uses conservative catalogue peak-hour prices; the selected Together AI and DeepSeek models do not assume unlisted batch discounts. The hypothetical committed-capacity scenario is not a real provider offer.
 
 The checked-in main branch intentionally keeps a single README alongside the separate application folders and deployment configuration. Historical detailed assignment deliverables (pricing sources, model-tier rationale, prompts, architecture, tests, build log and submission templates) remain available on the [original Next.js + Neon assignment branch](https://github.com/kabeerul-ali/LLM-Cost-Optimizer/tree/feat/provider-model-catalogue); the React/Express revision [9749397](https://github.com/kabeerul-ali/LLM-Cost-Optimizer/tree/9749397d01367e29275b563699b5e8eff148b0f1) also retains prior documentation. If the evaluator requires individually named Markdown files, restore and update them for this architecture before submission.
+
+The current transactional email provider is Brevo, selected for a domain-free testing path. The assignment names Resend, Postmark, and SES as email provider options; Brevo delivers the same transactional report-link functionality but is not one of the named providers. Confirm evaluator acceptance if the provider list is interpreted strictly.
 
 Complete genuine customer interviews, actual deployed links, screenshots, demo video and measured performance/Lighthouse evidence as required by the assignment. Check the actual CI run for the final commit. No unverified interview results, performance scores, live URLs, or customer savings are claimed here.

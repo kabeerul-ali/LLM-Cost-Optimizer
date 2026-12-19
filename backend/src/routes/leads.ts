@@ -1,7 +1,7 @@
 import { leadCaptureSchema } from "@/lib/lead-schema";
 import { saveLead, updateLeadEmailStatus } from "@/lib/lead-store";
 import { checkLeadRateLimit } from "@/lib/lead-rate-limit";
-import { sendLeadConfirmationEmail } from "@/lib/resend-email";
+import { sendLeadConfirmationEmail } from "@/lib/brevo-email";
 import { publicAppOrigin } from "@/lib/app-origin";
 
 
@@ -62,7 +62,7 @@ export async function handleLeads(request: Request, ip: string) {
         parsed.data,
         process.env,
         fetch,
-        `lead-confirmation/${saved.leadId}`,
+        saved.leadId,
         reportUrl,
       );
       emailStatus = delivery.status;
