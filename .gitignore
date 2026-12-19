@@ -1,10 +1,10 @@
 node_modules/
-.next/
-out/
+dist/
 coverage/
 .env
 .env.*
 !.env.example
-.DS_Store
+*.tsbuildinfo
 *.log
-.env.local
+.DS_Store
+.netlify/
