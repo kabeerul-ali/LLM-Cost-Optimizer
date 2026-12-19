@@ -7,9 +7,9 @@
     "dev": "vite --host 127.0.0.1",
     "build": "vite build",
     "typecheck": "tsc --noEmit",
-    "lint": "eslint src server.mjs report-metadata.mjs server.test.mjs netlify/edge-functions",
+    "lint": "eslint src server.mjs report-metadata.mjs server.test.mjs live-estimate.test.mjs netlify/edge-functions",
     "start": "node --env-file-if-exists=.env --env-file-if-exists=.env.local server.mjs",
-    "test": "node --test server.test.mjs"
+    "test": "node --test server.test.mjs live-estimate.test.mjs"
   },
   "dependencies": {
     "lucide-react": "^0.468.0",

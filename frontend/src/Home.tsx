@@ -1,12 +1,12 @@
 import ShareReportLink from "./ShareReportLink";
+import LiveCostSummary from "./LiveCostSummary";
+import { estimateWorkloads } from "@/lib/live-estimate";
 import { apiUrl } from "./api";
 import { useEffect, useMemo, useState, type FormEvent } from "react";
 import { workloadListSchema } from "@/lib/workload-schema";
 import { ArrowRight, BarChart3, Check, ChevronDown, CircleHelp, Cpu, Plus, Trash2 } from "lucide-react";
 import {
-  calculateProviderWorkloadCost,
   formatUsd,
-  optimizeWorkloads,
   type Workload,
 } from "@/lib/cost-engine";
 import { MODEL_OPTIONS, resolveCatalogueModel } from "@/lib/model-catalog";
@@ -101,35 +101,28 @@ export default function HomePage() {
     }
   }, [draftHydrated, workloads, aiDescription, aiReviewNotes, aiInferredFields]);
 
-  const isValid = workloadListSchema.safeParse(workloads).success;
-  const hasProviderCatalog = workloads.every((workload) =>
-    MODEL_OPTIONS.some((item) => item.provider === workload.provider && item.id === workload.model),
-  );
-  const results = useMemo(() => {
-    if (!hasCalculated || !isValid || !hasProviderCatalog) return [];
-    return workloads.map((workload) => {
-      const selected = MODEL_OPTIONS.find((item) => item.provider === workload.provider && item.id === workload.model);
-      if (!selected) return null;
-      return calculateProviderWorkloadCost(workload, selected.pricing);
-    });
-  }, [workloads, isValid, hasProviderCatalog, hasCalculated]);
-
-  const monthlySpend = results.reduce((sum, item) => sum + (item?.monthlyTotal ?? 0), 0);
-  const optimization = useMemo(
-    () => hasCalculated && isValid && hasProviderCatalog
-      ? optimizeWorkloads(workloads, MODEL_OPTIONS, OPTIMIZATION_ASSUMPTIONS)
-      : null,
-    [workloads, isValid, hasProviderCatalog, hasCalculated],
-  );
-  const suggestedSpend = optimization?.optimizedMonthlySpend ?? 0;
-  const estimatedSavings = optimization?.monthlySavings ?? 0;
+  const liveEstimate = useMemo(() => estimateWorkloads(workloads, OPTIMIZATION_ASSUMPTIONS), [workloads]);
+  const preview = liveEstimate.summary;
+  const optimization = hasCalculated ? preview : null;
+  const hasCostIncrease = Boolean(preview && preview.monthlySavings < 0);
   const leverTotals = optimization ? [
-    { label: "Model downgrade", value: Math.max(0, optimization.workloads.reduce((sum, item) => sum + item.currentMonthlyCost - item.modelAdjustedMonthlyCost, 0)) },
-    { label: "Prompt caching", value: Math.max(0, optimization.workloads.reduce((sum, item) => sum + item.cacheSavings, 0)) },
-    { label: "Batch pricing", value: Math.max(0, optimization.workloads.reduce((sum, item) => sum + item.batchSavings, 0)) },
-    { label: "Task-aware routing", value: Math.max(0, optimization.workloads.reduce((sum, item) => sum + item.routingSavings, 0)) },
+    { label: "Model change", value: optimization.workloads.reduce((sum, item) => sum + item.currentMonthlyCost - item.modelAdjustedMonthlyCost, 0) },
+    { label: "Prompt caching", value: optimization.workloads.reduce((sum, item) => sum + item.cacheSavings, 0) },
+    { label: "Batch pricing", value: optimization.workloads.reduce((sum, item) => sum + item.batchSavings, 0) },
+    { label: "Task-aware routing", value: optimization.workloads.reduce((sum, item) => sum + item.routingSavings, 0) },
+    { label: "Capacity scenario", value: optimization.workloads.reduce((sum, item) => sum + item.committedCapacitySavings, 0) },
   ] : [];
-  const maxLeverValue = Math.max(1, ...leverTotals.map((item) => item.value));
+  const maxLeverValue = Math.max(1, ...leverTotals.map((item) => Math.abs(item.value)));
+
+  function reviewEstimate() {
+    if (!preview) {
+      setValidationMessage(liveEstimate.error ?? "Review your workload details.");
+      setHasCalculated(false);
+      return;
+    }
+    setValidationMessage("");
+    setHasCalculated(true);
+  }
 
   async function extractWithGemini() {
     if (aiDescription.trim().length < 20) {
@@ -201,6 +194,9 @@ export default function HomePage() {
         };
       });
       setWorkloads(extracted);
+      setLeadSaved(false);
+      setLeadMessage("");
+      setLeadReportUrl("");
       setAiReviewNotes(notesById);
       setAiInferredFields(inferredById);
       setHasCalculated(false);
@@ -282,6 +278,7 @@ export default function HomePage() {
 
   function addWorkload() {
     setHasCalculated(false);
+    setValidationMessage("");
     setLeadSaved(false);
     setLeadMessage("");
     setLeadReportUrl("");
@@ -298,6 +295,7 @@ export default function HomePage() {
 
   function removeWorkload(id: string) {
     setHasCalculated(false);
+    setValidationMessage("");
     setLeadSaved(false);
     setLeadMessage("");
     setLeadReportUrl("");
@@ -321,19 +319,12 @@ export default function HomePage() {
 
       <section className="hero">
         <div className="hero-copy">
-          <h1>Understand your LLM costs.</h1>
+          <h1>Understand your <span>LLM costs.</span></h1>
           <p className="hero-description">Compare model prices, estimate caching and batch savings, and make informed decisions about your API spend.</p>
           <a className="primary-button" href="#optimizer">Start cost analysis <ArrowRight size={17} /></a>
           <p className="hero-proof">Free to use. No account or provider credentials required.</p>
         </div>
-        <div className="hero-summary" aria-label="Illustrative example">
-          <div className="example-heading"><strong>Illustrative monthly cost</strong><span>Example only</span></div>
-          <div className="example-row"><span>Current spend</span><strong>$2,840</strong></div>
-          <div className="example-track"><div style={{width: "100%"}} /></div>
-          <div className="example-row"><span>Optimized spend</span><strong>$1,920</strong></div>
-          <div className="example-track optimized"><div style={{width: "67.6%"}} /></div>
-          <div className="example-saving"><span>Potential monthly savings</span><strong>$920</strong></div>
-        </div>
+        <LiveCostSummary summary={preview} error={liveEstimate.error} workloadCount={workloads.length} />
       </section>
       <section className="trust-strip" aria-label="Supported providers">
         <span>Supported providers</span>
@@ -395,12 +386,12 @@ export default function HomePage() {
           </div>
 
           <aside className="results-column">
-            <div className="results-heading"><h3>Cost snapshot</h3><p>{hasCalculated ? "Based on the workload details you reviewed." : "Review your workload details, then calculate to see costs."}</p></div>
-            {!hasProviderCatalog && <div className="catalog-notice" role="status">Select an available current model for every workload before calculating. Unlisted models cannot be priced.</div>}
-            <div className="metric-card"><span>Estimated monthly spend</span><strong>{hasCalculated ? formatUsd(monthlySpend) : "—"}</strong><small>Across {workloads.length} workload{workloads.length === 1 ? "" : "s"}</small></div>
-            <div className="metric-card muted-metric"><span>Optimized monthly spend*</span><strong>{hasCalculated ? formatUsd(suggestedSpend) : "—"}</strong><small>After model downgrade, caching, Batch, routing, and the hypothetical capacity scenario</small></div>
-            <div className="metric-row"><div><span>Annual savings*</span><strong>{hasCalculated ? formatUsd(optimization?.annualSavings ?? 0) : "—"}</strong></div><div><span>Monthly savings*</span><strong>{hasCalculated ? formatUsd(estimatedSavings) : "—"}</strong></div></div>
-            <button className="calculate-button" onClick={() => { if (!hasProviderCatalog) { setValidationMessage("Please select a current model from the catalogue for each workload."); setHasCalculated(false); return; } const parsed = workloadListSchema.safeParse(workloads); if (!parsed.success) { setValidationMessage(parsed.error.issues[0]?.message ?? "Please check workload values."); setHasCalculated(false); return; } setValidationMessage(""); setHasCalculated(true); }}>Review cost breakdown <ArrowRight size={16} /></button>{validationMessage && <div role="alert" className="inline-result">{validationMessage}</div>}
+            <div className="results-heading"><div className="results-heading-title"><h3>Cost snapshot</h3><span className="results-status">{optimization ? "Reviewed" : "Live preview"}</span></div><p>{optimization ? "Based on the workload details you reviewed." : "Updates as you edit. Review the breakdown before saving a report."}</p></div>
+            {!preview && <div className="catalog-notice" role="status">{liveEstimate.error}</div>}
+            <div className="metric-card"><span>Estimated monthly spend</span><strong data-testid="snapshot-current">{preview ? formatUsd(preview.currentMonthlySpend) : "—"}</strong><small>Across {workloads.length} workload{workloads.length === 1 ? "" : "s"}</small></div>
+            <div className="metric-card muted-metric"><span>Optimized monthly spend*</span><strong data-testid="snapshot-optimized">{preview ? formatUsd(preview.optimizedMonthlySpend) : "—"}</strong><small>After model selection, caching, Batch, routing and hypothetical capacity savings</small></div>
+            <div className={`metric-row${hasCostIncrease ? " is-increase" : ""}`}><div><span>{hasCostIncrease ? "Annual cost increase*" : "Annual savings*"}</span><strong>{preview ? formatUsd(Math.abs(preview.annualSavings)) : "—"}</strong></div><div><span>{hasCostIncrease ? "Monthly cost increase*" : "Monthly savings*"}</span><strong data-testid="snapshot-savings">{preview ? formatUsd(Math.abs(preview.monthlySavings)) : "—"}</strong></div></div>
+            <button className="calculate-button" onClick={reviewEstimate}>Review cost breakdown <ArrowRight size={16} /></button>{validationMessage && <div role="alert" className="inline-result validation-error">{validationMessage}</div>}
             {hasCalculated && optimization && <div className="optimization-breakdown">
               <div className="inline-result"><Check size={15} /> Scenario calculated. Deprecated models are retained for baseline pricing but excluded from new recommendations. Review each workload&apos;s model and net cost impact.</div>
               <div className="lever-chart" aria-label="Estimated savings contribution by optimization lever">
@@ -408,11 +399,11 @@ export default function HomePage() {
                 {leverTotals.map((lever) => (
                   <div key={lever.label} className="lever-chart-row">
                     <span>{lever.label}</span>
-                    <div className="lever-chart-track"><div className="lever-chart-fill" style={{ width: (lever.value / maxLeverValue * 100).toFixed(1) + "%" }} /></div>
-                    <strong>{formatUsd(lever.value)}</strong>
+                    <div className="lever-chart-track"><div className={`lever-chart-fill${lever.value < 0 ? " is-increase" : ""}`} style={{ width: (Math.abs(lever.value) / maxLeverValue * 100).toFixed(1) + "%" }} /></div>
+                    <strong>{lever.value < 0 ? `−${formatUsd(Math.abs(lever.value))}` : formatUsd(lever.value)}</strong>
                   </div>
                 ))}
-                <small>Model downgrade, caching, Batch, and routing are estimates; the engine applies them to non-overlapping traffic shares where required.</small>
+                <small>Positive amounts reduce costs; negative amounts increase them. Capacity savings are a hypothetical scenario.</small>
               </div>
               {optimization.workloads.map((item) => <div className="breakdown-item" key={item.workloadId}>
                 <strong>{item.workloadName}</strong>
@@ -428,7 +419,8 @@ export default function HomePage() {
                   <small>Standard token cost before cache, Batch, and Meterline assumptions. Options are limited to active models meeting your quality requirement.</small>
                 </div>
                 <span>Model-adjusted cost: {formatUsd(item.modelAdjustedMonthlyCost)}</span>
-                <span>Prompt-cache net savings/cost: {item.cacheSavings >= 0 ? "−" : "+"}{formatUsd(Math.abs(item.cacheSavings))} · Batch: −{formatUsd(item.batchSavings)}</span>\n                <span>Task-aware routing estimate: −{formatUsd(item.routingSavings)}</span>
+                <span>Prompt-cache net savings/cost: {item.cacheSavings >= 0 ? "−" : "+"}{formatUsd(Math.abs(item.cacheSavings))} · Batch: −{formatUsd(item.batchSavings)}</span>
+                <span>Task-aware routing estimate: −{formatUsd(item.routingSavings)}</span>
                 <span>Committed capacity: −{formatUsd(item.committedCapacitySavings)}</span>
                 <strong>{item.monthlySavings >= 0 ? "Net monthly savings: " : "Net monthly cost increase: "}{formatUsd(Math.abs(item.monthlySavings))}</strong>
                 {item.notes.length > 0 && <ul>{item.notes.map((note, noteIndex) => <li key={noteIndex}>{note}</li>)}</ul>}
