@@ -22,7 +22,7 @@ Meterwise is a free, no-login LLM cost optimizer for engineers and founders who 
 - [x] Claude on Amazon Bedrock fallback when Gemini is unavailable or returns invalid extraction
 - [x] Server-side provider credentials, bounded timeouts/output, shared $5/day Redis budget reservations, and per-network limits
 - [x] AI extraction review notes, inferred-field markers, and manual fallback when both providers are unavailable
-- [x] MongoDB Atlas lead capture with validated report snapshots, rate limiting, optional role/spend band, call intent, and price-alert interest capture
+- [x] Neon PostgreSQL lead capture with validated report snapshots, rate limiting, optional role/spend band, call intent, and price-alert interest capture
 - [x] Resend transactional lead-summary email with delivery status and idempotency
 - [x] Opaque public report links with contact/company fields excluded from public pages
 - [x] Responsive shareable report pages with dynamic Open Graph/Twitter metadata and generated social preview images
@@ -37,10 +37,11 @@ npm install
 npm run dev
 ```
 
-Open http://localhost:3000.
+Open http://localhost:3000. Manual calculations work without a database. To save leads and public reports, configure `DATABASE_URL` in `.env.local` and run `npm run db:migrate` once against that database before starting the server. The migration is additive and safe to rerun.
 
 ## Scripts
 
+- `npm run db:migrate` — initialize the Neon tables on the selected database (Node 22+, direct URL preferred)
 - `npm run dev` — local development
 - `npm run build` — production build
 - `npm run lint` — lint checks
@@ -49,7 +50,7 @@ Open http://localhost:3000.
 
 ## Environment variables
 
-Manual workload entry does not require API keys. AI intake uses Gemini when `GEMINI_API_KEY` is configured, and can fall back to Claude when `AWS_BEARER_TOKEN_BEDROCK`, `AWS_REGION`, and `AWS_MODEL_ID` are configured. Production requires `UPSTASH_REDIS_REST_URL` and `UPSTASH_REDIS_REST_TOKEN` for shared AI-budget and lead-rate-limit guards. Lead capture also requires `MONGODB_URI` (and optionally `MONGODB_DATABASE`). Copy `.env.example` to `.env.local` and follow [`ENV_SETUP.md`](./ENV_SETUP.md). See [`AI_INTAKE.md`](./AI_INTAKE.md) for extraction flow, limits, and privacy caveats. Never put secret keys in client-side variables such as `NEXT_PUBLIC_*`.
+Manual workload entry does not require API keys. AI intake uses Gemini when `GEMINI_API_KEY` is configured, and can fall back to Claude when `AWS_BEARER_TOKEN_BEDROCK`, `AWS_REGION`, and `AWS_MODEL_ID` are configured. Production requires `UPSTASH_REDIS_REST_URL` and `UPSTASH_REDIS_REST_TOKEN` for shared AI-budget and lead-rate-limit guards. Lead capture also requires `DATABASE_URL` (the Neon connection string) and the database schema created with `npm run db:migrate`. Copy `.env.example` to `.env.local` and follow [`ENV_SETUP.md`](./ENV_SETUP.md). See [`AI_INTAKE.md`](./AI_INTAKE.md) for extraction flow, limits, and privacy caveats. Never put secret keys in client-side variables such as `NEXT_PUBLIC_*`.
 
 ## Important pricing note
 
@@ -67,7 +68,9 @@ The catalogue includes seven OpenAI entries (five active and two deprecated base
 
 ## Lead capture
 
-After reviewing and calculating a workload scenario, users can submit their name, work email, and optional company, role, and monthly spend band. High-savings users can request a Meterline call; users with less than $50/month estimated savings can register interest in price-change updates (automated alert delivery is not active yet). The server validates the contact details and report snapshot, rate-limits submissions (five per IP per hour), applies a honeypot check, and stores the record in the MongoDB Atlas `leads` collection. Raw IP addresses are not persisted. Configure `MONGODB_URI`, `MONGODB_DATABASE`, and the shared Upstash Redis variables before production use. When `RESEND_API_KEY` and `RESEND_FROM_EMAIL` are configured, the server sends a summary email after the lead is stored. Email failure does not discard the lead; the API returns a separate email status. Each saved report receives a cryptographically random URL-safe token. The public `/report/[id]` page retrieves only a validated report snapshot and intentionally excludes contact name, email, company, role, spend band, and follow-up preferences. Public links are bearer links: anyone who has the URL can view the workload names, model choices, cost breakdown, and recommendation notes. Links are not listed in search engines (`noindex`). Configure `APP_URL` to the deployed public base URL so the API returns canonical links and Resend emails contain the correct URL. Generated Open Graph images and report-specific social metadata provide a branded share preview.
+After reviewing and calculating a workload scenario, users can submit their name, work email, and optional company, role, and monthly spend band. High-savings users can request a Meterline call; users with less than $50/month estimated savings can register interest in price-change updates (automated alert delivery is not active yet). The server validates the contact details and report snapshot, rate-limits submissions (five per IP per hour), applies a honeypot check, and atomically stores the contact in PostgreSQL `leads` and the public snapshot in `public_reports`. Raw IP addresses are not persisted. Configure `DATABASE_URL` and the shared Upstash Redis variables before production use. When `RESEND_API_KEY` and `RESEND_FROM_EMAIL` are configured, the server sends a summary email after the lead is stored. Email failure does not discard the lead; the API returns a separate email status. Each saved report receives a cryptographically random URL-safe token. The public `/report/[id]` page retrieves only a validated report snapshot and intentionally excludes contact name, email, company, role, spend band, and follow-up preferences. Public links are bearer links: anyone who has the URL can view the workload names, model choices, cost breakdown, and recommendation notes. Links are not listed in search engines (`noindex`). Configure `APP_URL` to the deployed public base URL so the API returns canonical links and Resend emails contain the correct URL. Generated Open Graph images and report-specific social metadata provide a branded share preview.
+
+**Existing data:** the previous MongoDB database is not deleted or imported by this migration. Reports created there will not resolve in the Neon-backed application until their snapshots and original tokens are explicitly imported. Keep the old database/backup if those links are important.
 
 
 ## Assignment deliverables
@@ -102,7 +105,7 @@ The README still needs three genuine product screenshots, a real demo-video URL,
 1. **Next.js App Router instead of a separate frontend and API server:** the UI, server-only intake/lead endpoints, public report pages, and social preview generation can be deployed as one TypeScript application. This reduces deployment surface area for the take-home while keeping provider credentials on the server.
 2. **Deterministic TypeScript for cost math instead of asking an LLM:** token prices, cache rules, Batch eligibility, routing assumptions, and committed-capacity discounts must be inspectable and testable. The LLM is restricted to extracting workload facts; Zod validates those facts before a user reviews them.
 3. **Manual entry remains available when AI is unavailable:** AI providers can time out, reject requests, return invalid JSON, or exhaust the shared budget. Manual workload entry therefore remains the fallback and does not depend on an AI key.
-4. **MongoDB Atlas for lead/report persistence:** the assignment permits an owned database. MongoDB stores the validated lead and report snapshot without requiring a separate Postgres service; the public report projection deliberately excludes contact fields.
+4. **Neon PostgreSQL for lead/report persistence:** Neon is explicitly listed in the assignment. Separate tables isolate contact fields from public report reads; transactional inserts and a unique deduplication constraint preserve consistency.
 5. **Conservative, provider-specific pricing instead of filling catalogue gaps with guesses:** models are matched within their provider, unsupported prices pause estimates, and cache/Batch behavior is modeled only where a documented rate is available. Quality tiers and routing splits are labeled as hypotheses, not benchmark guarantees.
 
 ## Deploy
@@ -111,8 +114,8 @@ The application is designed for a Next.js-compatible host such as Netlify or Ver
 
 1. Push the feature branch to GitHub and import the repository in the hosting provider.
 2. Let the host detect Next.js and use `npm run build` as the production build command. Do not set a static export/publish directory; the app needs server routes for AI intake, lead capture, reports, and Open Graph images.
-3. Add the production environment variables from `.env.example` in the host's project settings. At minimum, configure `APP_URL`, `UPSTASH_REDIS_REST_URL`, `UPSTASH_REDIS_REST_TOKEN`, and `MONGODB_URI` / `MONGODB_DATABASE` for production lead capture and shared abuse protection. Add Gemini and Bedrock credentials for AI intake, and Resend credentials for transactional email.
-4. Set `APP_URL` to the exact deployed origin, redeploy, and test manual calculation, AI intake, lead persistence, email delivery, and a newly generated public report URL.
+3. Add the production environment variables from `.env.example` in the host's project settings. At minimum, configure `APP_URL`, `UPSTASH_REDIS_REST_URL`, `UPSTASH_REDIS_REST_TOKEN`, and `DATABASE_URL` for production lead capture and shared abuse protection. Add Gemini and Bedrock credentials for AI intake, and Resend credentials for transactional email.
+4. Run `npm run db:migrate` from a trusted local terminal connected to the deployment database before the first deployment using Neon. Set `APP_URL` to the exact deployed origin, redeploy, and test manual calculation, AI intake, lead persistence, email delivery, and a newly generated public report URL.
 5. Keep all credentials server-side. Never add them to `NEXT_PUBLIC_*` variables or commit them to the repository.
 
 A deployment is not considered complete until its URL is reachable and the above production flows have been tested. The live URL, three genuine screenshots, demo-video URL, and measured mobile Lighthouse scores must be added below before submission.

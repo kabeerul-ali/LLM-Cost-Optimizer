@@ -7,13 +7,13 @@ Meterwise is a free, no-login LLM workload cost estimator for engineers and foun
 - Next.js 15 App Router + React 19: one TypeScript application for the interactive UI, server routes, public report pages, and Open Graph image generation.
 - TypeScript: typed workload, model-pricing, and report contracts.
 - Zod: runtime validation for manual workloads, AI output, and lead submissions.
-- MongoDB Atlas: stores submitted leads and report snapshots.
+- Neon PostgreSQL: stores submitted leads and public report snapshots in separate tables.
 - Upstash Redis REST: shared rate-limit and AI-budget counters in production.
 - Gemini API: primary plain-English intake; Claude through Amazon Bedrock is the configured fallback.
 - Resend: transactional report email.
 - Vitest, ESLint, TypeScript, GitHub Actions: automated quality checks.
 
-MongoDB is used as the project's own database choice. The assignment's database list is illustrative and also permits an owned database. The app does not require a database for manual cost estimation.
+Neon is explicitly listed in the assignment. The driver uses parameterized serverless HTTP SQL queries and transactions. The app does not require a database for manual cost estimation.
 
 ## System diagram
 ```mermaid
@@ -31,7 +31,7 @@ flowchart TD
   C --> I[Deterministic cost engine]
   I --> J[Results and model comparisons]
   J --> K[POST /api/leads]
-  K --> L[MongoDB Atlas]
+  K --> L[Neon PostgreSQL]
   K --> M[Resend]
   L --> N[Public /report/[id]]
   N --> O[Dynamic Open Graph image]
@@ -57,7 +57,7 @@ flowchart TD
 
 ## Scaling to 10,000 reports/day
 - Move report generation to a queue and use idempotent workers for email and report persistence.
-- Add MongoDB indexes and TTL/retention policies based on an explicit privacy policy.
+- Review PostgreSQL indexes and scheduled retention policies based on an explicit privacy policy.
 - Use Redis-backed distributed rate limits and budget reservations across all server instances.
 - Cache immutable model catalogue versions and attach a catalogue version to every saved report.
 - Add structured observability for intake provider latency, fallback rate, validation failures, database errors, and email status without logging raw workload descriptions or secrets.

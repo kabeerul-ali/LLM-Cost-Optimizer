@@ -18,7 +18,8 @@ The current Vitest suite is organized into these files:
 | `lib/lead-schema.test.ts` | Lead payload validation and report snapshot constraints |
 | `lib/lead-rate-limit.test.ts` | Local one-hour submission limit and rejection after the configured maximum |
 | `lib/public-report-id.test.ts` | Cryptographically random URL-safe public report IDs and malformed-ID rejection |
-| `lib/public-reports.test.ts` | Public report lookup and contact-field exclusion |
+| `lib/public-reports.test.ts` | Parameterized Neon report lookup and contact-field exclusion |
+| `lib/lead-store.test.ts` | Atomic insert requests, normalized-email deduplication, database errors and email-status updates (mocked driver) |
 | `lib/resend-email.test.ts` | Missing email configuration, Resend delivery handling, safe email content and idempotency behavior |
 
 ## Assignment coverage checklist

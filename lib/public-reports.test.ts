@@ -1,12 +1,8 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
-const { findOneMock } = vi.hoisted(() => ({ findOneMock: vi.fn() }));
+const { queryMock } = vi.hoisted(() => ({ queryMock: vi.fn() }));
 
-vi.mock("@/lib/mongodb", () => ({
-  getDatabase: vi.fn(async () => ({
-    collection: () => ({ findOne: findOneMock }),
-  })),
-}));
+vi.mock("@/lib/database", () => ({ getSql: () => queryMock }));
 
 import { findPublicReport } from "./public-reports";
 
@@ -48,35 +44,34 @@ const report = {
 };
 
 describe("findPublicReport", () => {
-  beforeEach(() => findOneMock.mockReset());
+  beforeEach(() => queryMock.mockReset());
 
   it("queries by opaque token and returns only the public report snapshot", async () => {
     const createdAt = new Date("2026-12-16T00:00:00.000Z");
-    findOneMock.mockResolvedValue({ report, createdAt, email: "private@example.com", company: "Private Co" });
+    queryMock.mockResolvedValue([{ report, created_at: createdAt.toISOString(), email: "private@example.com", company: "Private Co" }]);
 
     const result = await findPublicReport("Abcdefghijklmnopqrstuvwxyz123456");
 
-    expect(findOneMock).toHaveBeenCalledWith(
-      { publicReportId: "Abcdefghijklmnopqrstuvwxyz123456" },
-      { projection: { _id: 0, report: 1, createdAt: 1 } },
-    );
+    const [parts, token] = queryMock.mock.calls[0];
+    expect(parts.join("?")).toMatch(/SELECT report, created_at FROM public\.public_reports\s+WHERE public_report_id = \?/);
+    expect(token).toBe("Abcdefghijklmnopqrstuvwxyz123456");
     expect(result).toEqual({ report, createdAt });
     expect(result).not.toHaveProperty("email");
     expect(result).not.toHaveProperty("company");
   });
 
-  it("does not query MongoDB for malformed report identifiers", async () => {
+  it("does not query Neon for malformed report identifiers", async () => {
     await expect(findPublicReport("../private")).resolves.toBeNull();
-    expect(findOneMock).not.toHaveBeenCalled();
+    expect(queryMock).not.toHaveBeenCalled();
   });
 
   it("does not expose a malformed stored report snapshot", async () => {
-    findOneMock.mockResolvedValue({ report: { currentMonthlySpend: "not-a-number" } });
+    queryMock.mockResolvedValue([{ report: { currentMonthlySpend: "not-a-number" } }]);
     await expect(findPublicReport("Abcdefghijklmnopqrstuvwxyz123456")).resolves.toBeNull();
   });
 
   it("returns null when the token does not exist", async () => {
-    findOneMock.mockResolvedValue(null);
+    queryMock.mockResolvedValue([]);
     await expect(findPublicReport("Abcdefghijklmnopqrstuvwxyz123456")).resolves.toBeNull();
   });
 });

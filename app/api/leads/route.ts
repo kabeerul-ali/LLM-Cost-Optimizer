@@ -1,10 +1,8 @@
-import { createHash } from "node:crypto";
 import { NextRequest, NextResponse } from "next/server";
 import { leadCaptureSchema } from "@/lib/lead-schema";
-import { getDatabase } from "@/lib/mongodb";
+import { saveLead, updateLeadEmailStatus } from "@/lib/lead-store";
 import { checkLeadRateLimit } from "@/lib/lead-rate-limit";
 import { sendLeadConfirmationEmail } from "@/lib/resend-email";
-import { createPublicReportId } from "@/lib/public-report-id";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -58,98 +56,38 @@ export async function POST(request: NextRequest) {
       );
     }
 
-    const database = await getDatabase();
-    const email = parsed.data.email.toLowerCase();
-    const emailHash = createHash("sha256").update(email).digest("hex");
-    const now = new Date();
-    const reportFingerprint = createHash("sha256").update(JSON.stringify(parsed.data.report)).digest("hex");
-    const collection = database.collection("leads");
-    await collection.createIndex({ emailHash: 1, reportFingerprint: 1 }, { unique: true });
-    await collection.createIndex({ publicReportId: 1 }, { unique: true, sparse: true });
+    const saved = await saveLead(parsed.data);
+    const reportUrl = makeReportUrl(request, saved.publicReportId);
+    if (saved.duplicate) {
+      return NextResponse.json({
+        success: true,
+        duplicate: true,
+        emailStatus: "duplicate",
+        reportUrl,
+      });
+    }
 
-    const publicReportId = createPublicReportId();
-    const result = await collection.insertOne({
-      name: parsed.data.name,
-      email,
-      emailHash,
-      reportFingerprint,
-      company: parsed.data.company,
-      role: parsed.data.role,
-      monthlySpendBand: parsed.data.monthlySpendBand,
-      requestMeterlineCall: parsed.data.requestMeterlineCall,
-      priceDropAlerts: parsed.data.priceDropAlerts,
-      report: parsed.data.report,
-      publicReportId,
-      status: "captured",
-      emailStatus: "pending",
-      createdAt: now,
-      updatedAt: now,
-      source: "cost-optimizer",
-    });
-
-    const reportUrl = makeReportUrl(request, publicReportId);
     let emailStatus: "sent" | "not_configured" | "failed" | "unknown" = "unknown";
     try {
       const delivery = await sendLeadConfirmationEmail(
         parsed.data,
         process.env,
         fetch,
-        `lead-confirmation/${result.insertedId.toString()}`,
+        `lead-confirmation/${saved.leadId}`,
         reportUrl,
       );
       emailStatus = delivery.status;
-      await collection.updateOne(
-        { _id: result.insertedId },
-        {
-          $set: {
-            emailStatus,
-            ...(delivery.providerMessageId ? { emailMessageId: delivery.providerMessageId } : {}),
-            updatedAt: new Date(),
-          },
-        },
-      );
+      await updateLeadEmailStatus(saved.leadId, emailStatus, delivery.providerMessageId);
     } catch {
       // The lead is already safely stored. Email bookkeeping must not turn a saved lead into an API failure.
       console.error("Lead email status could not be persisted.");
     }
 
     return NextResponse.json(
-      { success: true, leadId: result.insertedId.toString(), emailStatus, reportUrl },
+      { success: true, leadId: saved.leadId, emailStatus, reportUrl },
       { status: 201 },
     );
-  } catch (error) {
-    if (error && typeof error === "object" && "code" in error && error.code === 11000) {
-      try {
-        const email = parsed.data.email.toLowerCase();
-        const emailHash = createHash("sha256").update(email).digest("hex");
-        const reportFingerprint = createHash("sha256").update(JSON.stringify(parsed.data.report)).digest("hex");
-        const collection = (await getDatabase()).collection("leads");
-        const existing = await collection.findOne({ emailHash, reportFingerprint });
-        if (existing) {
-          let publicReportId = typeof existing.publicReportId === "string" ? existing.publicReportId : "";
-          if (!publicReportId) {
-            const candidate = createPublicReportId();
-            await collection.updateOne(
-              { _id: existing._id, publicReportId: { $exists: false } },
-              { $set: { publicReportId: candidate, updatedAt: new Date() } },
-            );
-            const refreshed = await collection.findOne({ _id: existing._id });
-            publicReportId = typeof refreshed?.publicReportId === "string" ? refreshed.publicReportId : "";
-          }
-          if (publicReportId) {
-            return NextResponse.json({
-              success: true,
-              duplicate: true,
-              emailStatus: "duplicate",
-              reportUrl: makeReportUrl(request, publicReportId),
-            });
-          }
-        }
-      } catch {
-        // Fall through to the duplicate response without exposing database details.
-      }
-      return NextResponse.json({ success: true, duplicate: true, emailStatus: "duplicate" });
-    }
+  } catch {
     return NextResponse.json(
       { error: "Lead capture is temporarily unavailable. Your results are still available; please try again later." },
       { status: 503 },

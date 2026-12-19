@@ -539,14 +539,15 @@
 
 ### F. Lead capture, database, and email verification
 
-- [ ] Test successful lead creation and report snapshot persistence in MongoDB.
+- [ ] Test successful lead creation and report snapshot persistence in Neon PostgreSQL.
 - [ ] Test duplicate submissions and verify they do not cause unintended duplicate emails or records.
 - [ ] Test the configured lead rate limit (including the five-submissions-per-hour behavior, if that remains the implementation rule).
 - [ ] Test honeypot handling and verify spam submissions are safely rejected/ignored.
 - [ ] Test Resend success and failure paths; never show a success message when email delivery could not be initiated.
 - [ ] Verify saved report links are generated from the configured application base URL, not localhost.
 - [ ] Document what personal data is stored, why it is stored, retention duration, and how a user can request deletion.
-- [ ] Confirm the chosen MongoDB implementation satisfies the assignment's permitted database requirement; if the assignment strictly requires a different database, document the deviation or migrate before submission.
+- [x] Select Neon PostgreSQL, an explicitly listed database option.
+- [ ] Initialize the deployment database and verify a live lead/report round trip.
 
 ### G. Public report and social metadata verification
 
