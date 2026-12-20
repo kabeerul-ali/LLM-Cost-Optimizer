@@ -393,6 +393,7 @@ export default function HomePage() {
                   <SampleTokenEstimate onApply={(tokens) => updateWorkload(workload.id, { inputTokensPerRequest: tokens })} />
                 </details>
                 <p className="note-box">Cache-read share is the estimated percentage of input tokens billed at cached rates, not simply repeated text. Batch eligibility is the percentage of requests that can wait up to 24 hours. Committed capacity is a hypothetical 20% discount on remaining eligible spend, not a guaranteed offer.</p>
+                {(workload.provider === "DeepSeek" || workload.provider === "Groq") && <p className="note-box">This provider has only two selected publicly priced production text models. Some quality tiers may have no matching alternative; no unverified third model is assumed.</p>}
                 {aiInferredFields[workload.id]?.length ? <div className="ai-inferred-fields"><strong>AI-inferred or defaulted fields</strong><span>{aiInferredFields[workload.id].join(", ")}</span></div> : null}
                 {aiReviewNotes[workload.id]?.length ? <div className="ai-review-notes"><strong>Review these extracted details</strong><ul>{aiReviewNotes[workload.id].map((note, noteIndex) => <li key={noteIndex}>{note}</li>)}</ul></div> : null}
               </article>
