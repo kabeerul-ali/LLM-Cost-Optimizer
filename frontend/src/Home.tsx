@@ -388,6 +388,11 @@ export default function HomePage() {
                   <label>Output tokens / request<input type="number" min="0" value={workload.outputTokensPerRequest} onChange={(event) => updateWorkload(workload.id, { outputTokensPerRequest: Number(event.target.value) })} /></label>
                   <label>Task type<select value={workload.taskType} onChange={(event) => updateWorkload(workload.id, { taskType: event.target.value as Workload["taskType"] })}><option value="chat">Chat / support</option><option value="classification">Classification / extraction</option><option value="summarization">Summarization</option><option value="code">Code generation</option><option value="rag">RAG / Q&amp;A</option><option value="agent">Agentic / multi-step</option></select></label><label>Quality requirement<select value={workload.qualityRequirement} onChange={(event) => updateWorkload(workload.id, { qualityRequirement: event.target.value as Workload["qualityRequirement"] })}><option value="frontier">Must stay frontier</option><option value="balanced">Balanced quality/cost</option><option value="lowest-cost">Cheapest that works</option></select></label><label>Estimated cache-read share of input (%)<input type="number" min="0" max="100" step="1" aria-label="Estimated cache-read share percentage (0 to 100)" value={workload.repeatedPrefixPercent} onChange={(event) => updateWorkload(workload.id, { repeatedPrefixPercent: Math.min(100, Math.max(0, Number(event.target.value) || 0)) })} /></label>{workload.provider === "Anthropic" && <><label>Estimated cache-write share (%)<input type="number" min="0" max="100" step="1" aria-label="Estimated cache-write share percentage (0 to 100)" value={workload.cacheWritePercent ?? 0} onChange={(event) => updateWorkload(workload.id, { cacheWritePercent: Math.min(100, Math.max(0, Number(event.target.value) || 0)) })} /></label><label>Cache-write TTL<select value={workload.cacheWriteTtl ?? "5m"} onChange={(event) => updateWorkload(workload.id, { cacheWriteTtl: event.target.value as "5m" | "1h" })}><option value="5m">5 minutes (1.25× input)</option><option value="1h">1 hour (2× input)</option></select></label></>}<label>Batch eligible (%)<input type="number" min="0" max="100" step="1" aria-label="Batch eligible percentage (0 to 100)" value={workload.batchEligiblePercent} onChange={(event) => updateWorkload(workload.id, { batchEligiblePercent: Math.min(100, Math.max(0, Number(event.target.value) || 0)) })} /></label>
                 </div>
+                <details className="note-box">
+                  <summary>Estimate input tokens from a sample prompt</summary>
+                  <SampleTokenEstimate onApply={(tokens) => updateWorkload(workload.id, { inputTokensPerRequest: tokens })} />
+                </details>
+                <p className="note-box">Cache-read share is the estimated percentage of input tokens billed at cached rates, not simply repeated text. Batch eligibility is the percentage of requests that can wait up to 24 hours. Committed capacity is a hypothetical 20% discount on remaining eligible spend, not a guaranteed offer.</p>
                 {aiInferredFields[workload.id]?.length ? <div className="ai-inferred-fields"><strong>AI-inferred or defaulted fields</strong><span>{aiInferredFields[workload.id].join(", ")}</span></div> : null}
                 {aiReviewNotes[workload.id]?.length ? <div className="ai-review-notes"><strong>Review these extracted details</strong><ul>{aiReviewNotes[workload.id].map((note, noteIndex) => <li key={noteIndex}>{note}</li>)}</ul></div> : null}
               </article>
@@ -472,4 +477,16 @@ export default function HomePage() {
       <footer><a className="brand" href="/"><img className="brand-mark" src="/brand.svg" alt="" width={32} height={32} /><span>meterwise<span className="brand-dot">.</span></span></a><span>Cost estimates based on published provider prices.</span></footer>
     </main>
   );
+}
+
+function SampleTokenEstimate({ onApply }: { onApply: (tokens: number) => void }) {
+  const [sample, setSample] = useState("");
+  const tokens = Math.ceil(sample.trim().length / 4);
+  return <div>
+    <label>Sample prompt (include typical system instructions and context)
+      <textarea maxLength={20000} rows={3} value={sample} onChange={(event) => setSample(event.target.value)} placeholder="Paste a non-sensitive sample prompt" />
+    </label>
+    <p>Approximate input tokens: {tokens}. Uses roughly four characters per token for English prose; code, other languages and model tokenizers can differ substantially. Text stays in this component and is not sent to an API.</p>
+    <button type="button" disabled={!tokens} onClick={() => onApply(tokens)}>Use estimated input tokens</button>
+  </div>;
 }
