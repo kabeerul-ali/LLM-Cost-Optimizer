@@ -25,9 +25,11 @@ CI: [quality workflow](.github/workflows/ci.yml). The workflow also compares bro
 
 | Suite | Passed | Failed |
 | --- | ---: | ---: |
-| Backend (Vitest, 13 files) | 129 | 0 |
+| Backend (Vitest, 13 files) | 131 | 0 |
 | Frontend (Node test runner, 2 files) | 12 | 0 |
-| Total | 141 | 0 |
+| Total | 143 | 0 |
+
+Latest verified CI: [run 50589739921](https://github.com/kabeerul-ali/LLM-Cost-Optimizer/actions/runs/50589739921), including two additional tier-coverage tests.
 
 Both applications also passed TypeScript, ESLint and their production builds. The test inventory includes the two regression cases added in the final review (unsupported Ministral cache rates and extraction confirmation).
 
@@ -140,8 +142,10 @@ Run a single file from `backend/` using `npm test -- src/lib/cost-engine.test.ts
 - **Passed:** Neon lead persistence propagates database failure rather than reporting a saved lead
 - **Passed:** Neon lead persistence updates email status without modifying report data
 
-### [model-catalog.test.ts](backend/src/lib/model-catalog.test.ts) — 14 tests
+### [model-catalog.test.ts](backend/src/lib/model-catalog.test.ts) — 16 tests
 
+- **Passed:** active provider tier coverage covers all three planning tiers for the five full-coverage providers
+- **Passed:** active provider tier coverage preserves the documented two-tier limitations without inventing models
 - **Passed:** verified model catalogue contains unique provider and model identifiers
 - **Passed:** verified model catalogue contains finite non-negative token prices
 - **Passed:** verified model catalogue keeps deprecated OpenAI models for baseline pricing only
