@@ -2,19 +2,42 @@
 
 ![Meterwise brand and cost-optimization illustration](frontend/public/social-card.png)
 
-Meterwise is a full-stack web application for understanding and reducing estimated large language model (LLM) API expenditure. It turns token usage and workload requirements into a monthly cost estimate, compares suitable models from the same provider, and explains the potential impact of prompt caching, batch processing, task-aware routing and a hypothetical committed-capacity discount.
-
-The project was built as a web development assignment and separates the **React + Vite frontend** from the **Node.js + Express backend**, using **Neon PostgreSQL** for report and lead persistence. Manual cost analysis runs without provider credentials; AI-assisted entry, report storage and confirmation email are optional integrations for local development.
+Meterwise helps engineers, founders and teams paying for LLM APIs understand their monthly spend and compare potential savings before changing a production workload. It calculates model, caching, batch, routing and hypothetical committed-capacity scenarios, then lets users save and share a report without creating an account. The app separates a **React + Vite frontend** from a **Node.js + Express backend** with **Neon PostgreSQL**, and uses AI only to assist workload entry.
 
 [![CI](https://github.com/kabeerul-ali/LLM-Cost-Optimizer/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/kabeerul-ali/LLM-Cost-Optimizer/actions/workflows/ci.yml)
 
 **Developed by:** [Kabeerul Ali](https://github.com/kabeerul-ali)
 
+## Live demo
+
+| Resource | Link |
+| --- | --- |
+| Public application | [meterwise-optimizer.netlify.app](https://meterwise-optimizer.netlify.app/) |
+| Backend API | [llm-cost-optimizer-vej3.onrender.com](https://llm-cost-optimizer-vej3.onrender.com/) |
+| Backend health check | [/api/health](https://llm-cost-optimizer-vej3.onrender.com/api/health) |
+| Source code | [GitHub · main](https://github.com/kabeerul-ali/LLM-Cost-Optimizer/tree/main) |
+
+The links above are the deployed addresses supplied and tested during development. Free hosting can introduce a cold start; the manual calculator does not need the backend to calculate an estimate.
+
+### Try the application
+
+1. Open the live application and enter a monthly workload, or use the AI intake box.
+2. Select the provider/model, token counts, task, quality requirement and assumed cache/batch shares.
+3. Review the cost breakdown, model options and individual optimization levers.
+4. Save your report with your email address. Higher-savings users can request a Meterline follow-up; low-savings users can register interest in future price changes.
+5. Open or copy the generated public report URL and check the confirmation email.
+
+### Demo evidence
+
+The image above is the checked-in brand/social preview, **not an application screenshot**. The live application is available for interactive review. Three actual UI screenshots and a recorded demo video link have not yet been supplied; they are required submission evidence and should not be replaced with fabricated screenshots or a placeholder video URL.
+
 ## Contents
 
+- [Live demo](#live-demo)
 - [Features](#features)
 - [Technology stack](#technology-stack)
 - [Architecture](#architecture)
+- [Decisions](#decisions)
 - [Project structure](#project-structure)
 - [Getting started](#getting-started)
 - [Environment variables](#environment-variables)
@@ -22,6 +45,7 @@ The project was built as a web development assignment and separates the **React 
 - [API reference](#api-reference)
 - [Database and privacy](#database-and-privacy)
 - [Testing](#testing)
+- [Assignment checklist](#assignment-checklist)
 - [Deployment](#deployment)
 - [Branding, SEO and link previews](#branding-seo-and-link-previews)
 - [Troubleshooting](#troubleshooting)
@@ -36,7 +60,8 @@ The project was built as a web development assignment and separates the **React 
 - **AI-assisted workload entry:** describe a workload in plain English, extract structured fields through Gemini, and use Claude on Amazon Bedrock as an optional fallback. Review inferred values and unknown model IDs before calculating.
 - **Local drafts:** restore workload inputs and AI review notes from browser storage.
 - **Shareable reports:** capture contact details with consent-related options, persist a cost snapshot and create a public report URL that excludes lead contact data.
-- **Email confirmation:** Brevo can deliver the same report link and summary. Delivery failure does not discard an already saved report.
+- **Email confirmation:** Brevo sends the report link and summary through its transactional HTTPS API. Delivery failure does not discard an already saved report.
+- **Lead intent:** a follow-up request for savings over $1,000/month, and interest registration for future price alerts below $50/month; actual meeting booking and scheduled price-alert delivery are not implemented.
 - **Responsive, branded interface:** consistent navigation, live summary card, mobile-friendly inputs, favicon, home-screen icons and homepage/report-specific social sharing metadata.
 
 ## Technology stack
@@ -75,6 +100,29 @@ The browser performs cost calculations locally; manual analysis does not send wo
 
 A shared report deep link serves the frontend application and receives server-generated metadata from the public snapshot. The backend remains API-only: it does not render or serve the React UI.
 
+### Data flow and scaling
+
+1. The browser restores a draft from local storage and validates manually entered fields.
+2. For AI intake, the API checks the input length, per-network usage and shared budget before contacting Gemini or the optional Claude fallback. The response must satisfy the structured workload schema.
+3. Extracted and inferred fields remain editable. The current live snapshot can update immediately when they are valid; a separate explicit review is required to show the detailed breakdown and save a report. The stricter assignment requirement to pause all calculation until review remains to be addressed.
+4. The deterministic calculator applies the pricing catalogue and produces a scenario, not an invoice. The frontend submits a validated report snapshot and contact information to the API.
+5. The API stores the lead and public snapshot atomically in Neon, attempts a confirmation email, and returns the public URL even if email fails.
+6. The Netlify edge function reads the public snapshot for crawler metadata; the backend renders the preview image without lead contact data.
+
+To handle 10,000 saved reports per day, first measure database write latency, AI usage, preview generation latency, email acceptance and conversion rates. Keep static delivery on the CDN, use horizontally scalable stateless API instances, preserve a shared atomic budget/rate-limit store, tune PostgreSQL indexes and pooling, and move email retries to a durable queue with an idempotent worker. Generate/cache versioned preview images without exposing personal data, and apply retention and monitoring policies. These are scaling proposals, not features already deployed.
+
+## Decisions
+
+| Decision | Why we chose it | Trade-off |
+| --- | --- | --- |
+| React + Vite with a separate Express API instead of a single Next.js app | Independent frontend/backend development and deployment, a small static calculator, and a familiar component/API architecture. | Extra CORS, public-origin and edge-preview configuration; duplicated browser-safe modules require CI parity checks. |
+| Neon PostgreSQL instead of MongoDB | The lead-to-report relationship, atomic inserts and duplicate detection fit a relational schema; Neon is one of the database choices explicitly named in the brief. | Requires SQL migrations and careful database connection management. |
+| Deterministic estimates with an LLM only for intake | Repeatable, testable arithmetic and no AI cost for manual calculation. Structured extraction reduces form-filling effort. | Model suitability remains a heuristic, and incomplete or ambiguous extracted values need human review. |
+| Shared Redis budgets and fail-closed production limits | Multiple API instances must respect a common daily reservation counter; missing budget infrastructure must not allow unlimited AI requests. | Requires another service and can temporarily disable AI intake or lead capture if Redis is unavailable. |
+| Durable report storage before transactional email, using Brevo | Reports stay usable during email-provider outages; Brevo was chosen after the Resend test-domain restriction prevented general recipient delivery. | No secondary email-provider fallback; verified sender and IP configuration are required. Brevo is a documented deviation from the email providers specifically named in the assignment. |
+
+The common principle is to keep the calculator useful without demanding credentials or a signup, while making limitations and operational dependencies explicit.
+
 ## Project structure
 
 ```text
@@ -106,6 +154,7 @@ LLM-Cost-Optimizer/
 ├── .github/workflows/ci.yml
 ├── netlify.toml
 ├── render.yaml
+├── temp.js                       # Temporary local Brevo diagnostic
 └── README.md
 ```
 
@@ -212,7 +261,16 @@ Variables prefixed with `VITE_` are public build-time configuration. **Never put
 2. Verify the sender email address. If you do not yet own a domain, Brevo may temporarily replace a public email sender domain with its authenticated transactional sending domain. This is a provider-controlled temporary measure, not a delivery guarantee. A verified custom sending domain is recommended for production deliverability.
 3. Enable transactional sending and create an API key from [Brevo settings](https://app.brevo.com/settings/keys/api).
 4. Set `BREVO_API_KEY`, `BREVO_FROM_EMAIL` and optionally `BREVO_FROM_NAME` in the backend environment. The sender email must be an address you verified in Brevo, not the recipient form or a display-name string.
-5. Deploy the backend and submit a fresh cost scenario. The application sends both plain text and the same branded HTML report via Brevo's HTTPS API, so no SMTP port is needed. Check Brevo's transactional logs for actual delivery.
+5. If Brevo rejects an unrecognized IP, open [Authorized IPs](https://app.brevo.com/security/authorised_ips) and allow the trusted IP used for local testing. For Render, open the backend service's **Connect → Outbound** tab and add the listed outbound CIDR ranges to Brevo. Local and deployed requests have different source IPs. Keep IP restrictions enabled; shared Render IP ranges are not exclusive to this application.
+6. Deploy the backend and submit a fresh cost scenario. The application sends both plain text and the same branded HTML report via Brevo's HTTPS API, so no SMTP port is needed. Check Brevo's transactional logs for actual delivery.
+
+For local diagnosis, run this from the project root after setting the credentials in `backend/.env`:
+
+```powershell
+node temp.js
+```
+
+The temporary script checks authentication using `GET /v3/account`, then sends one email to the configured sender using `POST /v3/smtp/email`. It reports the HTTP status and provider error message without logging the API key. The expected successful responses are HTTP 200 and HTTP 201 with a message ID. A message ID confirms acceptance by Brevo, not inbox delivery. A separate application test on the live website is still necessary. See [Brevo IP authorization](https://developers.brevo.com/docs/ip-security) and [Render outbound addresses](https://render.com/docs/outbound-ip-addresses).
 
 Migration from the earlier email provider: remove `RESEND_API_KEY` and `RESEND_FROM_EMAIL` from the backend environment. There is no provider fallback; only Brevo is used by the current application. Existing database records and saved report links are unchanged.
 
@@ -259,6 +317,8 @@ The calculations are deterministic and separate from AI extraction. AI suggests 
 
 Base URL during development: `http://127.0.0.1:5000`.
 
+Public API base: [https://llm-cost-optimizer-vej3.onrender.com](https://llm-cost-optimizer-vej3.onrender.com/).
+
 | Method | Endpoint | Purpose |
 | --- | --- | --- |
 | GET | `/` | JSON service status |
@@ -301,6 +361,28 @@ Security and privacy measures include Zod request validation, bounded request bo
 The stored report is a schema-validated client snapshot, not a server-attested billing statement. Email delivery status records Brevo acceptance/failure, not guaranteed inbox delivery. The AI description and draft may remain in browser local storage, and the description is sent to the configured AI provider only when extraction is requested.
 
 ## Testing
+
+### Verified automated test run
+
+On 20 December 2026, the application test suites passed locally: **128 backend tests (13 files)** and **11 frontend tests**, for **139 passing tests**. The [CI run for revision 9ce670b](https://github.com/kabeerul-ali/LLM-Cost-Optimizer/actions/runs/50581527221) also passed. The workflow badge at the top tracks the current main branch; use the actual run for the final submitted commit as evidence. Local automated tests do not prove external provider delivery or Lighthouse scores.
+
+| Test file | Coverage |
+| --- | --- |
+| [cost-engine.test.ts](backend/src/lib/cost-engine.test.ts) | Token arithmetic, aggregation, invalid inputs, cache/Batch non-overlap and routing eligibility |
+| [optimization-engine.test.ts](backend/src/lib/optimization-engine.test.ts) | Model selection, quality constraints, provider pricing/stacking, capacity and savings |
+| [model-catalog.test.ts](backend/src/lib/model-catalog.test.ts) | Catalogue structure, provider coverage, lifecycle and pricing validation |
+| [workload-schema.test.ts](backend/src/lib/workload-schema.test.ts) | Validation of workload inputs and numerical constraints |
+| [gemini-intake.test.ts](backend/src/lib/gemini-intake.test.ts) | AI request and response schema, inferred fields and model normalization |
+| [gemini-budget.test.ts](backend/src/lib/gemini-budget.test.ts) | Budget reservation, rate limits and shared store failure behavior |
+| [lead-schema.test.ts](backend/src/lib/lead-schema.test.ts) | Lead and report validation |
+| [lead-rate-limit.test.ts](backend/src/lib/lead-rate-limit.test.ts) | Lead rate-limiting behavior |
+| [lead-store.test.ts](backend/src/lib/lead-store.test.ts) | Storage, deduplication and email-status updates |
+| [brevo-email.test.ts](backend/src/lib/brevo-email.test.ts) | Transactional email configuration, payload and error handling |
+| [public-report-id.test.ts](backend/src/lib/public-report-id.test.ts) | Public report ID generation and validation |
+| [public-reports.test.ts](backend/src/lib/public-reports.test.ts) | Public snapshot lookup and validation |
+| [app.test.ts](backend/src/app.test.ts) | API integration and middleware behavior |
+| [live-estimate.test.mjs](frontend/live-estimate.test.mjs) | Live summary, invalid inputs and estimator rendering |
+| [server.test.mjs](frontend/server.test.mjs) | Production UI server, report metadata, status codes and Netlify edge preview |
 
 Run the quality checks independently in both applications.
 
@@ -353,6 +435,34 @@ The result depends on the catalogue revision and scenario assumptions; do not co
 ## Deployment
 
 Deploy both applications from branch **main**; root configuration files are included.
+
+The current deployment uses these public origins:
+
+| Service | Public origin |
+| --- | --- |
+| Netlify frontend | `https://meterwise-optimizer.netlify.app` |
+| Render backend | `https://llm-cost-optimizer-vej3.onrender.com` |
+
+Use the matching values below for the deployed environment. They are public URLs, not secrets.
+
+**Render backend:**
+
+```dotenv
+APP_URL=https://meterwise-optimizer.netlify.app
+CORS_ORIGINS=https://meterwise-optimizer.netlify.app
+BREVO_FROM_NAME=Meterwise
+```
+
+Set the real Neon, Upstash, AI and Brevo credentials separately in Render's Environment settings. Verify your configured sender and any required IP authorizations. Do not copy secret values into the README or frontend.
+
+**Netlify frontend:**
+
+```dotenv
+VITE_API_URL=https://llm-cost-optimizer-vej3.onrender.com
+VITE_SITE_URL=https://meterwise-optimizer.netlify.app
+```
+
+If using the optional Netlify function-scope overrides, set `BACKEND_URL` to the Render origin and `APP_URL` to the Netlify origin.
 
 | Setting | Render backend | Netlify frontend |
 | --- | --- | --- |
@@ -422,12 +532,46 @@ Validate deployment by viewing the **page source** (not only the browser DOM) an
 | AI output has unknown model or incomplete fields | Review extracted values and select an available model manually. |
 | AI returns 429 or 503 | Check the budget, per-network attempt limit, provider credentials and Upstash availability. Manual entry still works. |
 | Failed report submission | Verify Neon URL, migration, production shared Redis, APP_URL and CORS. |
-| Brevo returns HTTP 401 or 403 | Check API key permissions, sender verification, transactional sending access and any API IP restrictions. Read the transactional logs or API error code. |
+| Brevo returns HTTP 401 / `Key not found` | Copy the complete API key from Brevo API keys settings, not an SMTP key or truncated value. |
+| Brevo returns HTTP 401 / unrecognised IP | Allow the current trusted local IP or Render outbound ranges in Brevo Authorized IPs; the key may already be correct. |
+| Invalid control characters in an API header | Check the environment variable for pasted line breaks, spaces or literal quotes; use the local diagnostic without printing the key. |
+| Brevo returns HTTP 403 | Check sender verification, transactional sending access and provider restrictions. Read the Brevo logs. |
 | Email sent but absent from inbox | Check Brevo logs, spam folder and recipient address. Provider acceptance is not a delivery guarantee. |
 | Same report does not send a second email | Deduplication is intentional. Use a changed scenario for a fresh delivery test. |
 | Report link opens wrong host | Set backend APP_URL to the frontend origin (not Render), then redeploy. Old email links remain unchanged. |
 | Social preview has missing image | Verify HTTPS site/API origins, report edge function, backend availability and direct image URL; social crawlers may cache old metadata. |
 | Browser still shows old icon | Hard refresh or open a private window; browser favicon caches can persist. |
+
+## Assignment checklist
+
+The six MVP areas are implemented in code. Completion of the code is distinct from completion of the submission requirements.
+
+| Area | Current evidence / remaining work |
+| --- | --- |
+| Workload input | Seven providers, multiple workloads and persisted drafts. DeepSeek and Groq do not yet have three distinct quality tiers in the catalogue; current model availability and prices need source verification. |
+| AI intake | Schema-validated Gemini / optional Claude extraction, editable fields and manual fallback. Retest production with shared Redis; pause all AI-derived live math until explicit review for strict compliance. |
+| Cost engine | Deterministic, provider-specific caching/Batch, task-aware routing and capacity estimates with regression tests. Quality tiers are general planning heuristics rather than validated per-task benchmark classifications. |
+| Results | Numeric and chart breakdowns, up to three eligible alternatives, high-savings follow-up and low-savings alert-interest signup. No automated meeting booking or alert delivery is claimed. |
+| Lead capture & abuse controls | Neon persistence and deduplication, Brevo integration, input caps and shared reservation budget. Sender verification was reported complete; repeat a fresh live delivery test and validate worst-case real provider costs against the $5/day requirement. |
+| Shareable results | Public URLs and OG/Twitter preview code; verify a live report with a crawler and inspect the image and privacy fields. |
+| Engineering | Public repository, independent builds, 139 passing tests and verified CI run. Check the final commit's CI. |
+| Deployment | Netlify frontend and Render API links above; test availability and evidence at the time of submission. |
+| Mobile Lighthouse | Required thresholds: Performance ≥85, Accessibility ≥90, Best Practices ≥90. No measured scores are available in this README. |
+
+### Required submission evidence
+
+The brief specifies exact root filenames and formats. This repository intentionally retains a single README at the owner's request, so the following separate files are **not present on main** and the submission is **not strictly format-compliant**, even where equivalent content is summarized here:
+
+- `ARCHITECTURE.md`, `TESTS.md`, `PROMPTS.md`, `PRICING_SOURCES.md`, `MODEL_TIERS.md`
+- `BUILD_LOG.md`, `RETRO.md`
+- `GTM.md`, `UNIT_ECONOMICS.md`, `CUSTOMER_CONVERSATIONS.md`, `LANDING_COPY.md`, `METRICS.md`
+
+Prior drafts and technical documentation remain on the historical branch linked below. The following evidence needs the developer's real participation and cannot be inferred from the source code:
+
+- Three actual application screenshots and a demo video URL.
+- Six honest, dated build-log entries and the developer's retrospective, including AI-tool disclosure, plus verification of commits on five distinct days **within the actual assignment window**.
+- Three real customer conversations with permitted notes and direct quotations.
+- Measured Lighthouse results, live AI/email delivery checks, current source-backed model prices and task-specific quality evidence.
 
 ## Limitations and assignment evidence
 
@@ -437,4 +581,4 @@ The checked-in main branch intentionally keeps a single README alongside the sep
 
 The current transactional email provider is Brevo, selected for a domain-free testing path. The assignment names Resend, Postmark, and SES as email provider options; Brevo delivers the same transactional report-link functionality but is not one of the named providers. Confirm evaluator acceptance if the provider list is interpreted strictly.
 
-Complete genuine customer interviews, actual deployed links, screenshots, demo video and measured performance/Lighthouse evidence as required by the assignment. Check the actual CI run for the final commit. No unverified interview results, performance scores, live URLs, or customer savings are claimed here.
+No fictional customer interviews, fabricated usage metrics, manufactured build-log dates, or unmeasured performance scores are claimed. The assignment checklist above records what has actually been evidenced and what remains.
