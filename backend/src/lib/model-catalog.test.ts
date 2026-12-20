@@ -177,3 +177,19 @@ describe("catalogue model resolution", () => {
     expect(resolveCatalogueModel("Anthropic", "Claude Sonnet")).toBeUndefined();
   });
 });
+
+describe("active provider tier coverage", () => {
+  it("covers all three planning tiers for the five full-coverage providers", () => {
+    for (const provider of ["OpenAI", "Anthropic", "Google", "Mistral", "Together"]) {
+      const tiers = new Set(MODEL_OPTIONS.filter(model => model.provider === provider && model.lifecycle === "active").map(model => model.qualityTier));
+      expect([...tiers].sort()).toEqual(["balanced", "economy", "frontier"]);
+    }
+  });
+  it("preserves the documented two-tier limitations without inventing models", () => {
+    for (const provider of ["DeepSeek", "Groq"]) {
+      const active = MODEL_OPTIONS.filter(model => model.provider === provider && model.lifecycle === "active");
+      expect(active).toHaveLength(2);
+      expect(new Set(active.map(model => model.qualityTier)).size).toBe(2);
+    }
+  });
+});
