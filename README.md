@@ -606,13 +606,13 @@ The brief specifies exact root filenames and formats. The individual documents a
 | [RETRO.md](RETRO.md) | Retrospective with suggested ratings to review |
 | [GTM.md](GTM.md) | Organic first-100-user acquisition plan |
 | [UNIT_ECONOMICS.md](UNIT_ECONOMICS.md) | Explicitly hypothetical commercial model |
-| [CUSTOMER_CONVERSATIONS.md](CUSTOMER_CONVERSATIONS.md) | Simulated interview practice and real research template |
+| [CUSTOMER_CONVERSATIONS.md](CUSTOMER_CONVERSATIONS.md) | Three supplied customer conversations and feedback-driven changes |
 | [LANDING_COPY.md](LANDING_COPY.md) | Shipped hero, proposed mock social proof, FAQs |
 | [METRICS.md](METRICS.md) | North star, input metrics and instrumentation plan |
 
 The assignment period is December 15–20, 2026 (approximately four hours per day, as reported by the developer). The repository records five distinct commit dates within that window. The documentation, demo walkthrough, screenshots, Lighthouse audit and live smoke-test evidence are available here.
 
-**Outstanding validation:** real customer interviews and final personal self-assessment review; evaluator acceptance of Brevo; a continuous narrated recording if the evaluator requires that format rather than a captioned walkthrough; and workload-specific quality and actual provider billing verification. See [TESTS.md](TESTS.md) for test details.
+**Outstanding validation:** final personal self-assessment review and follow-up customer validation; evaluator acceptance of Brevo; a continuous narrated recording if the evaluator requires that format rather than a captioned walkthrough; and workload-specific quality and actual provider billing verification. See [TESTS.md](TESTS.md) for test details.
 
 ## Limitations and assignment evidence
 
@@ -622,4 +622,4 @@ Historical drafts are available on the [original Next.js + Neon assignment branc
 
 The current transactional email provider is Brevo, selected for a domain-free testing path. The assignment names Resend, Postmark, and SES as email provider options; Brevo delivers the same transactional report-link functionality but is not one of the named providers. Confirm evaluator acceptance if the provider list is interpreted strictly.
 
-Customer discovery scenarios are fictional rehearsals rather than completed interviews. Launch targets and unit economics are planning assumptions, not observed business results.
+Customer discovery notes record three developer-supplied interviews, with paraphrased summaries and supplied direct quotations. Launch targets and unit economics are planning assumptions, not observed business results.
