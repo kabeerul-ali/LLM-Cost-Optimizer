@@ -29,7 +29,17 @@ The links above are the deployed addresses supplied and tested during developmen
 
 ### Demo evidence
 
-The image above is the checked-in brand/social preview, **not an application screenshot**. The live application is available for interactive review. Three actual UI screenshots and a recorded demo video link have not yet been supplied; they are required submission evidence and should not be replaced with fabricated screenshots or a placeholder video URL.
+The image above is the checked-in brand/social preview, not a UI screenshot. These two genuine deployed application screenshots were extracted from the developer’s presentation (captured 20 December 2026). Figures shown are example workload estimates, not realized savings.
+
+**Landing page and live estimate**
+
+![Meterwise landing page with live cost estimate](docs/screenshots/landing.jpeg)
+
+**Workload calculator and cost snapshot**
+
+![Meterwise workload input and cost preview](docs/screenshots/calculator.jpeg)
+
+A third independent screenshot (preferably the detailed results or public report) and a recorded demo video link are still needed to satisfy the submission requirements. The live application is available for interactive review.
 
 ## Contents
 
@@ -560,25 +570,36 @@ The six MVP areas are implemented in code. Completion of the code is distinct fr
 
 ### Required submission evidence
 
-The brief specifies exact root filenames and formats. This repository intentionally retains a single README at the owner's request, so the following separate files are **not present on main** and the submission is **not strictly format-compliant**, even where equivalent content is summarized here:
+The brief specifies exact root filenames and formats. The individual documents are restored for the current React/Express main branch:
 
-- `ARCHITECTURE.md`, `TESTS.md`, `PROMPTS.md`, `PRICING_SOURCES.md`, `MODEL_TIERS.md`
-- `BUILD_LOG.md`, `RETRO.md`
-- `GTM.md`, `UNIT_ECONOMICS.md`, `CUSTOMER_CONVERSATIONS.md`, `LANDING_COPY.md`, `METRICS.md`
+| Document | Contents |
+| --- | --- |
+| [ARCHITECTURE.md](ARCHITECTURE.md) | System design and trade-offs |
+| [TESTS.md](TESTS.md) | All 139 tests and execution instructions |
+| [PROMPTS.md](PROMPTS.md) | Runtime intake prompts, schema and evolution |
+| [PRICING_SOURCES.md](PRICING_SOURCES.md) | Per-model rates, official sources, verification gaps |
+| [MODEL_TIERS.md](MODEL_TIERS.md) | Model and task quality assumptions |
+| [BUILD_LOG.md](BUILD_LOG.md) | Six-day reconstruction and developer-reported hours |
+| [RETRO.md](RETRO.md) | Retrospective with suggested ratings to review |
+| [GTM.md](GTM.md) | Organic first-100-user acquisition plan |
+| [UNIT_ECONOMICS.md](UNIT_ECONOMICS.md) | Explicitly hypothetical commercial model |
+| [CUSTOMER_CONVERSATIONS.md](CUSTOMER_CONVERSATIONS.md) | Simulated interview practice and real research template |
+| [LANDING_COPY.md](LANDING_COPY.md) | Shipped hero, proposed mock social proof, FAQs |
+| [METRICS.md](METRICS.md) | North star, input metrics and instrumentation plan |
 
-Prior drafts and technical documentation remain on the historical branch linked below. The following evidence needs the developer's real participation and cannot be inferred from the source code:
+The developer confirmed receiving the assignment on December 15, 2026 and working about four hours per day. Git records five distinct commit dates within the six-day window. The developer also reports preparing a presentation containing genuine screenshots and a project report. The following evidence still needs confirmation or completion:
 
-- Three actual application screenshots and a demo video URL.
-- Six honest, dated build-log entries and the developer's retrospective, including AI-tool disclosure, plus verification of commits on five distinct days **within the actual assignment window**.
-- Three real customer conversations with permitted notes and direct quotations.
+- One more genuine application screenshot (two embedded above) and a real demo video URL (not provided).
+- Review the reconstructed personal notes and suggested retrospective scores.
+- Three real customer conversations with permitted notes and direct quotations; simulated exercises are **not** a substitute.
 - Measured Lighthouse results, live AI/email delivery checks, current source-backed model prices and task-specific quality evidence.
 
 ## Limitations and assignment evidence
 
 Meterwise is a scenario estimator, not a live provider-billing integration. Model availability and pricing can change; quality tiers and task routing are planning heuristics that need workload-specific validation. Actual cache hits, TTL, batch usage and additional charges can differ from input assumptions. Google explicit-cache storage fees are not included; DeepSeek uses conservative catalogue peak-hour prices; the selected Together AI and DeepSeek models do not assume unlisted batch discounts. The hypothetical committed-capacity scenario is not a real provider offer.
 
-The checked-in main branch intentionally keeps a single README alongside the separate application folders and deployment configuration. Historical detailed assignment deliverables (pricing sources, model-tier rationale, prompts, architecture, tests, build log and submission templates) remain available on the [original Next.js + Neon assignment branch](https://github.com/kabeerul-ali/LLM-Cost-Optimizer/tree/feat/provider-model-catalogue); the React/Express revision [9749397](https://github.com/kabeerul-ali/LLM-Cost-Optimizer/tree/9749397d01367e29275b563699b5e8eff148b0f1) also retains prior documentation. If the evaluator requires individually named Markdown files, restore and update them for this architecture before submission.
+Historical drafts are available on the [original Next.js + Neon assignment branch](https://github.com/kabeerul-ali/LLM-Cost-Optimizer/tree/feat/provider-model-catalogue). The restored documents above describe the current React/Express implementation and explicitly distinguish verified evidence, proposals, and known gaps.
 
 The current transactional email provider is Brevo, selected for a domain-free testing path. The assignment names Resend, Postmark, and SES as email provider options; Brevo delivers the same transactional report-link functionality but is not one of the named providers. Confirm evaluator acceptance if the provider list is interpreted strictly.
 
-No fictional customer interviews, fabricated usage metrics, manufactured build-log dates, or unmeasured performance scores are claimed. The assignment checklist above records what has actually been evidenced and what remains.
+The simulated customer interviews are explicitly labeled fictional practice; no real customer interview, fabricated usage metric, manufactured build-log date, or unmeasured performance score is claimed. The assignment checklist above records what has actually been evidenced and what remains.
