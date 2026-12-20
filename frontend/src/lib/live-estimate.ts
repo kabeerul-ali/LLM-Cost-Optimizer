@@ -5,7 +5,8 @@ import { workloadListSchema } from "./workload-schema";
 export type LiveEstimate = { summary: OptimizationSummary; error: null } | { summary: null; error: string };
 
 /** One calculation feeds the live dashboard, reviewed breakdown and saved report. */
-export function estimateWorkloads(workloads: Workload[], assumptions: OptimizationAssumptions): LiveEstimate {
+export function estimateWorkloads(workloads: Workload[], assumptions: OptimizationAssumptions, reviewPending = false): LiveEstimate {
+  if (reviewPending) return { summary: null, error: "Review the extracted workload fields, then confirm them to calculate your costs." };
   const parsed = workloadListSchema.safeParse(workloads);
   if (!parsed.success) return { summary: null, error: parsed.error.issues[0]?.message ?? "Review your workload details." };
   if (workloads.some(workload => !MODEL_OPTIONS.some(model => model.id === workload.model && model.provider === workload.provider))) {

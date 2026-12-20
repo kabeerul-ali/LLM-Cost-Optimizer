@@ -25,11 +25,11 @@ CI: [quality workflow](.github/workflows/ci.yml). The workflow also compares bro
 
 | Suite | Passed | Failed |
 | --- | ---: | ---: |
-| Backend (Vitest, 13 files) | 128 | 0 |
-| Frontend (Node test runner, 2 files) | 11 | 0 |
-| Total | 139 | 0 |
+| Backend (Vitest, 13 files) | 129 | 0 |
+| Frontend (Node test runner, 2 files) | 12 | 0 |
+| Total | 141 | 0 |
 
-The backend test inventory below is generated from the actual Vitest JSON test report; frontend names are taken from the completed test run. A transient Vite dependency-scan closure warning appeared in the frontend test output; the process exited successfully with all 11 passing. No failed test or measured live-provider result is concealed.
+Both applications also passed TypeScript, ESLint and their production builds. The test inventory includes the two regression cases added in the final review (unsupported Ministral cache rates and extraction confirmation).
 
 ## Backend — every automated test
 
@@ -140,13 +140,14 @@ Run a single file from `backend/` using `npm test -- src/lib/cost-engine.test.ts
 - **Passed:** Neon lead persistence propagates database failure rather than reporting a saved lead
 - **Passed:** Neon lead persistence updates email status without modifying report data
 
-### [model-catalog.test.ts](backend/src/lib/model-catalog.test.ts) — 13 tests
+### [model-catalog.test.ts](backend/src/lib/model-catalog.test.ts) — 14 tests
 
 - **Passed:** verified model catalogue contains unique provider and model identifiers
 - **Passed:** verified model catalogue contains finite non-negative token prices
 - **Passed:** verified model catalogue keeps deprecated OpenAI models for baseline pricing only
 - **Passed:** verified model catalogue has active OpenAI recommendation candidates
 - **Passed:** verified model catalogue includes Mistral models with their documented API IDs and rates
+- **Passed:** verified model catalogue does not assume cached token discounts for Ministral models with unlisted rates
 - **Passed:** verified model catalogue includes Anthropic models with cache read, write TTL, and Batch prices
 - **Passed:** verified model catalogue includes Groq GPT-OSS models with documented IDs and token rates
 - **Passed:** verified model catalogue includes the verified Google Gemini Developer API catalogue and stacked discounts
@@ -212,6 +213,7 @@ From `frontend/`, run `node --test live-estimate.test.mjs` or `node --test serve
 - **Passed:** unknown, incomplete and invalid workloads pause the preview instead of showing stale amounts
 - **Passed:** zero workload and cost-increase bars have an honest denominator
 - **Passed:** hero renders actual estimator amounts and no illustrative or stale values
+- **Passed:** extracted workloads cannot produce live amounts until explicitly reviewed
 
 ### [server.test.mjs](frontend/server.test.mjs)
 
@@ -229,17 +231,19 @@ From `frontend/`, run `node --test live-estimate.test.mjs` or `node --test serve
 - AI response-validation minimum: covered by the gemini-intake suite, including invalid percentages/providers, range and shape validation, unknown model handling and the reported model alias regression.
 - Persistence, rate limit, email failure, report privacy and metadata have dedicated regression tests.
 
-## Manual acceptance tests still required on the deployed application
+## Live acceptance checks — 20 December 2026
 
 | Scenario | Expected result | Evidence |
 | --- | --- | --- |
-| Manual multi-workload input and page refresh | Valid estimate; draft restored | Developer reported core calculator working; repeat on final revision |
-| AI intake on valid description with Redis configured | Editable fields and review notes | Retest on live deployment |
+| Manual multi-workload input and page refresh | Valid estimate; draft restored | Changed 40,000 → 80,000 requests: baseline $400 → $800; multi-workload refresh still covered by regression checks |
+| AI intake on valid description with Redis configured | Editable fields and review notes | Passed through Claude Bedrock fallback: exact 80,000 requests, 2,000 input/500 output, model GPT-5.4 mini, 25% cache, 10% batch; budget remaining $4.40 |
 | Invalid AI response / unavailable provider | Clear error; manual entry still usable | Automated coverage; repeat live without intentionally using budget excessively |
-| Save a fresh report and open public URL | Stored report; no lead contact fields | Developer reported report save/link working |
-| Fresh confirmation email | Accepted by Brevo and received in inbox | Sender verification reported complete; live receipt still needs evidence |
+| Save a fresh report and open public URL | Stored report; no lead contact fields | Passed: [test report](https://meterwise-optimizer.netlify.app/report/w3EwqqTdO3BwI0ltcqU9kasno8C__2s6) shows $800.00 current, $180.05 optimized and $619.95 savings; no contact details |
+| Fresh confirmation email | Accepted by Brevo and received in inbox | Passed: provider accepted the email and the matching test message was observed in the inbox at 05:30:48 UTC |
 | Share report with a social crawler | Correct report-specific metadata and PNG | Mocked edge tests pass; live check pending |
-| Mobile Lighthouse | Performance ≥85, Accessibility ≥90, Best Practices ≥90 | Not measured in this run |
+| Mobile Lighthouse | Performance ≥85, Accessibility ≥90, Best Practices ≥90 | Passed on the deployed homepage before final patch: Performance 100, Accessibility 100, Best Practices 100, SEO 100. [Measured report](https://pagespeed.web.dev/analysis/https-meterwise-optimizer-netlify-app/pjj0rcn6w7dlejxq0hw4re?form_factor=mobile) |
 | Budget boundary | Application reservations limited to $5/day | Tested guard; worst-case provider billing remains to be validated |
 
-The tests are regression evidence, not a claim that every assignment requirement or production integration is complete.
+![Successful workload extraction on the pre-final-patch deployment](docs/screenshots/extraction.jpg)
+
+The live acceptance checks above were run on the pre-final-patch deployment. The review-gate and revised pricing regression tests passed locally. Repeat the smoke checks on the final deploy; the automated budget guard does not certify actual provider billing.

@@ -115,7 +115,7 @@ export const MODEL_OPTIONS: ModelOption[] = [
     label: "Ministral 3 3B",
     qualityTier: "economy",
     lifecycle: "active",
-    pricing: { inputPerMillion: 0.1, outputPerMillion: 0.1, cachedInputPerMillion: 0.01 },
+    pricing: { inputPerMillion: 0.1, outputPerMillion: 0.1 },
   },
   {
     provider: "Mistral",
@@ -123,7 +123,7 @@ export const MODEL_OPTIONS: ModelOption[] = [
     label: "Ministral 3 8B",
     qualityTier: "balanced",
     lifecycle: "active",
-    pricing: { inputPerMillion: 0.15, outputPerMillion: 0.15, cachedInputPerMillion: 0.015 },
+    pricing: { inputPerMillion: 0.15, outputPerMillion: 0.15 },
   },
   {
     provider: "Mistral",
@@ -131,7 +131,7 @@ export const MODEL_OPTIONS: ModelOption[] = [
     label: "Ministral 3 14B",
     qualityTier: "balanced",
     lifecycle: "active",
-    pricing: { inputPerMillion: 0.2, outputPerMillion: 0.2, cachedInputPerMillion: 0.02 },
+    pricing: { inputPerMillion: 0.2, outputPerMillion: 0.2 },
   },
   {
     provider: "Groq",

@@ -64,3 +64,14 @@ test('hero renders actual estimator amounts and no illustrative or stale values'
   assert.match(paused, /data-testid="hero-current">—/);
   assert.ok(!paused.includes('$1,125'));
 });
+
+test('extracted workloads cannot produce live amounts until explicitly reviewed', () => {
+  const pending = estimateWorkloads([workload], assumptions, true);
+  assert.equal(pending.summary, null);
+  assert.match(pending.error, /confirm them to calculate/);
+  const html = renderToStaticMarkup(createElement(LiveCostSummary, { ...pending, workloadCount: 1 }));
+  assert.match(html, /Needs review/);
+  assert.match(html, /data-testid="hero-current">—/);
+  assert.equal(estimateWorkloads([workload], assumptions, false).summary.currentMonthlySpend, 1125);
+  assert.equal(estimateWorkloads([{ ...workload, model: '' }], assumptions, false).summary, null);
+});

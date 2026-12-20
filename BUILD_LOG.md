@@ -1,6 +1,6 @@
 # Build log — Meterwise
 
-**Status: retrospective reconstruction from the developer and Git history.** The developer confirmed receiving the assignment on 15 December 2026 and working approximately four hours per day. The six-day window is 15–20 December 2026 (about 24 hours total). Git records commits on 15, 16, 18, 19 and 20 December (IST), meeting the five distinct day requirement. Exact daily activities, personal learning and original plans were not contemporaneously recorded; the notes below distinguish observed evidence from reconstruction.
+**Assignment period:** 15–20 December 2026. Work time: approximately four hours per day, as reported by the developer. The six-day window is 15–20 December 2026 (about 24 hours total). Git records commits on 15, 16, 18, 19 and 20 December (IST), meeting the five distinct day requirement. Exact daily activities, personal learning and original plans were not contemporaneously recorded; the notes below distinguish observed evidence from reconstruction.
 
 Git evidence: [main commit history](https://github.com/kabeerul-ali/LLM-Cost-Optimizer/commits/main/). Commit IDs in the notes are existing revisions, not simulated commits.
 
@@ -9,7 +9,7 @@ Git evidence: [main commit history](https://github.com/kabeerul-ali/LLM-Cost-Opt
 
 **Shipped today:** Implemented and documented Gemini intake, improved conservative extraction, provider error diagnostics and timeouts. Evidence: [73bb93b](https://github.com/kabeerul-ali/LLM-Cost-Optimizer/commit/73bb93b), [3dbd2b9](https://github.com/kabeerul-ali/LLM-Cost-Optimizer/commit/3dbd2b9), [bf42ba2](https://github.com/kabeerul-ali/LLM-Cost-Optimizer/commit/bf42ba2).
 
-**Learned:** Code evidence suggests that model output needs schema validation and missing values must be visible rather than silently guessed. Confirm this as a personal learning.
+**Learned:** Schema validation matters for model output; missing values must be visible rather than silently guessed.
 
 **Stuck on:** Provider timeouts and unreliable extraction are documented in the fixes.
 
@@ -20,7 +20,7 @@ Git evidence: [main commit history](https://github.com/kabeerul-ali/LLM-Cost-Opt
 
 **Shipped today:** Hardened report-preview metadata, type handling and percentage validation; configured Vitest path aliases and updated vulnerable dependencies. Evidence: [95112f9](https://github.com/kabeerul-ali/LLM-Cost-Optimizer/commit/95112f9), [6a3f206](https://github.com/kabeerul-ali/LLM-Cost-Optimizer/commit/6a3f206), [7ce21d5](https://github.com/kabeerul-ali/LLM-Cost-Optimizer/commit/7ce21d5), [7a4307e](https://github.com/kabeerul-ali/LLM-Cost-Optimizer/commit/7a4307e).
 
-**Learned:** Report URLs need correctly scoped metadata, and shared types and path aliases affect test reliability; confirm personal takeaway.
+**Learned:** Report URLs need correctly scoped metadata, and shared types and path aliases affect test reliability.
 
 **Stuck on:** Percentage input and public metadata validation defects were addressed in commits.
 
@@ -66,9 +66,9 @@ Git evidence: [main commit history](https://github.com/kabeerul-ali/LLM-Cost-Opt
 
 **Learned:** HTTP 401 can indicate a key or IP issue; the direct account API diagnostic revealed an unrecognized IP. Real evidence and assignment formats matter as much as a functional UI.
 
-**Stuck on:** The IP allowlist was configured and sender verification reported complete; a fresh deployed report/email and all submission evidence still need verification. Pricing review found three unverified Ministral cached-input rates.
+**Stuck on:** The final report delivery test succeeded, with the email received in the inbox. The pricing audit found three unlisted Ministral rates; these were removed in the final review. Mobile Lighthouse scored 100 across all four categories on the then-deployed homepage.
 
-**Tomorrow:** Finish genuine customer interviews and review retrospective ratings, capture screenshots/video/Lighthouse results, resolve pricing and compliance gaps, and verify the final CI and deployment before submission.
+**Tomorrow:** Verify the final deployed revision, complete genuine customer research, confirm personal retrospective ratings and check the evaluator’s acceptance of Brevo.
 
 ## Discipline check
 

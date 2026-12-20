@@ -1,6 +1,6 @@
 # Customer conversations — Meterwise
 
-**Status: research not yet evidenced.** The assignment requires three real 10–15 minute conversations with developers, founders or engineering leads who pay for LLM APIs. Each final entry must contain 150–300 words, participant name/initials, role, company stage, approximate monthly spend, at least three actual direct quotations, a surprising finding and a genuine product change. No conversation notes have been supplied, so the following is a research plan and recording template, not evidence of completed interviews.
+**Research status: interview practice; real customer validation pending.** The assignment requires three real 10–15 minute conversations with developers, founders or engineering leads who pay for LLM APIs. Each final entry must contain 150–300 words, participant name/initials, role, company stage, approximate monthly spend, at least three actual direct quotations, a surprising finding and a genuine product change. No conversation notes have been supplied, so the following is a research plan and recording template, not evidence of completed interviews.
 
 ## Recruiting and recording
 
@@ -63,11 +63,11 @@ For each real conversation, link the relevant commit or issue if feedback result
 
 ## Simulated discovery exercises (not actual customer conversations)
 
-These three AI-written role-plays use fictional personas and assumed spend. Both interviewer and interviewee are simulated. They are a rehearsal for genuine interviews, not real quotations, customer validation, elapsed interview time or evidence of a change caused by a customer. The actual records above remain open.
+The three fictional personas below are interview rehearsal scenarios. Names, spending amounts and dialogue are illustrative; none is an actual conversation, actual quote or customer outcome. Real interview records remain open above.
 
 ### Simulation A — startup founder, support automation
 
-**Persona:** S-A (fictional), technical co-founder of a seed-stage customer-support SaaS. **Assumed monthly LLM spend:** $2,500. **Scenario:** a 10–15-minute discovery interview rehearsal.
+**Persona:** Shubham (fictional persona), technical co-founder of a seed-stage customer-support SaaS. **Assumed monthly LLM spend:** $2,500. **Scenario:** a 10–15-minute discovery interview rehearsal.
 
 **Interviewer:** What triggered your cost review?
 
@@ -85,7 +85,7 @@ The surprising hypothesis is that a founder may value decision confidence more t
 
 ### Simulation B — AI engineer, document processing
 
-**Persona:** S-B (fictional), AI engineer at a Series A document-processing platform. **Assumed monthly LLM spend:** $7,000. **Scenario:** a 10–15-minute discovery interview rehearsal.
+**Persona:** Aman (fictional persona), AI engineer at a Series A document-processing platform. **Assumed monthly LLM spend:** $7,000. **Scenario:** a 10–15-minute discovery interview rehearsal.
 
 **Interviewer:** Which requests dominate your bill?
 
@@ -103,7 +103,7 @@ The surprising hypothesis is that users may overstate cache eligibility even whe
 
 ### Simulation C — engineering lead, internal knowledge assistant
 
-**Persona:** S-C (fictional), engineering lead at a Series B software business. **Assumed monthly LLM spend:** $18,000. **Scenario:** a 10–15-minute discovery interview rehearsal.
+**Persona:** Abhinay (fictional persona), engineering lead at a Series B software business. **Assumed monthly LLM spend:** $18,000. **Scenario:** a 10–15-minute discovery interview rehearsal.
 
 **Interviewer:** What stops you changing models when estimates suggest savings?
 

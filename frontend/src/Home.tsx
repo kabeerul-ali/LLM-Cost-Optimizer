@@ -37,6 +37,7 @@ export default function HomePage() {
   const [workloads, setWorkloads] = useState<Workload[]>([initialWorkload]);
   const [draftHydrated, setDraftHydrated] = useState(false);
   const [hasCalculated, setHasCalculated] = useState(false);
+  const [aiReviewPending, setAiReviewPending] = useState(false);
   const [validationMessage, setValidationMessage] = useState("");
   const [aiDescription, setAiDescription] = useState("");
   const [isExtracting, setIsExtracting] = useState(false);
@@ -64,9 +65,15 @@ export default function HomePage() {
       if (saved) {
         const parsed: unknown = JSON.parse(saved);
         if (parsed && typeof parsed === "object" && "workloads" in parsed) {
-          const draft = parsed as { workloads?: unknown; aiDescription?: unknown; aiReviewNotes?: unknown; aiInferredFields?: unknown };
+          const draft = parsed as { workloads?: unknown; aiDescription?: unknown; aiReviewNotes?: unknown; aiInferredFields?: unknown; aiReviewPending?: unknown };
           const validated = workloadListSchema.safeParse(draft.workloads);
-          if (validated.success) setWorkloads(validated.data);
+          if (validated.success) {
+            setWorkloads(validated.data);
+            // Older drafts do not store review state. Require a fresh review for extracted workloads.
+            setAiReviewPending(typeof draft.aiReviewPending === "boolean"
+              ? draft.aiReviewPending
+              : validated.data.some(workload => workload.id.startsWith("ai-workload-")));
+          }
           if (typeof draft.aiDescription === "string") setAiDescription(draft.aiDescription.slice(0, 5_000));
           if (draft.aiReviewNotes && typeof draft.aiReviewNotes === "object" && !Array.isArray(draft.aiReviewNotes)) {
             const notes = Object.entries(draft.aiReviewNotes).filter((entry): entry is [string, string[]] =>
@@ -94,14 +101,14 @@ export default function HomePage() {
     try {
       window.localStorage.setItem(
         WORKLOAD_DRAFT_KEY,
-        JSON.stringify({ workloads, aiDescription, aiReviewNotes, aiInferredFields }),
+        JSON.stringify({ workloads, aiDescription, aiReviewNotes, aiInferredFields, aiReviewPending }),
       );
     } catch {
       // Storage can be unavailable (private browsing/quota); the form remains usable.
     }
-  }, [draftHydrated, workloads, aiDescription, aiReviewNotes, aiInferredFields]);
+  }, [draftHydrated, workloads, aiDescription, aiReviewNotes, aiInferredFields, aiReviewPending]);
 
-  const liveEstimate = useMemo(() => estimateWorkloads(workloads, OPTIMIZATION_ASSUMPTIONS), [workloads]);
+  const liveEstimate = useMemo(() => estimateWorkloads(workloads, OPTIMIZATION_ASSUMPTIONS, aiReviewPending), [workloads, aiReviewPending]);
   const preview = liveEstimate.summary;
   const optimization = hasCalculated ? preview : null;
   const hasCostIncrease = Boolean(preview && preview.monthlySavings < 0);
@@ -115,12 +122,15 @@ export default function HomePage() {
   const maxLeverValue = Math.max(1, ...leverTotals.map((item) => Math.abs(item.value)));
 
   function reviewEstimate() {
-    if (!preview) {
-      setValidationMessage(liveEstimate.error ?? "Review your workload details.");
+    // This explicit action confirms extracted values. Never calculate them before it.
+    const confirmed = aiReviewPending ? estimateWorkloads(workloads, OPTIMIZATION_ASSUMPTIONS) : liveEstimate;
+    if (!confirmed.summary) {
+      setValidationMessage(confirmed.error ?? "Review your workload details.");
       setHasCalculated(false);
       return;
     }
     setValidationMessage("");
+    setAiReviewPending(false);
     setHasCalculated(true);
   }
 
@@ -194,6 +204,7 @@ export default function HomePage() {
         };
       });
       setWorkloads(extracted);
+      setAiReviewPending(true);
       setLeadSaved(false);
       setLeadMessage("");
       setLeadReportUrl("");
@@ -202,7 +213,7 @@ export default function HomePage() {
       setHasCalculated(false);
       setValidationMessage("");
       const providerLabel = payload.providerUsed === "claude-bedrock" ? "Claude on Amazon Bedrock (fallback)" : "Gemini";
-      setAiMessage(`${payload.summary ?? "Workload extraction complete."} Extracted with ${providerLabel}. Review every field and the notes on each workload before calculating. Daily budget remaining: ${(payload.budget?.remainingUsd ?? 0).toFixed(2)}.`);
+      setAiMessage(`${payload.summary ?? "Workload extraction complete."} Extracted with ${providerLabel}. Review every field and the notes on each workload, then confirm inputs to calculate. Daily budget remaining: ${(payload.budget?.remainingUsd ?? 0).toFixed(2)}.`);
     } catch (error) {
       setAiMessageIsError(true);
       setAiMessage(error instanceof Error ? error.message : "AI intake failed. Please use manual entry.");
@@ -386,12 +397,12 @@ export default function HomePage() {
           </div>
 
           <aside className="results-column">
-            <div className="results-heading"><div className="results-heading-title"><h3>Cost snapshot</h3><span className="results-status">{optimization ? "Reviewed" : "Live preview"}</span></div><p>{optimization ? "Based on the workload details you reviewed." : "Updates as you edit. Review the breakdown before saving a report."}</p></div>
+            <div className="results-heading"><div className="results-heading-title"><h3>Cost snapshot</h3><span className="results-status">{optimization ? "Reviewed" : aiReviewPending ? "Needs review" : "Live preview"}</span></div><p>{optimization ? "Based on the workload details you reviewed." : aiReviewPending ? "Confirm the extracted workload details before calculating." : "Updates as you edit. Review the breakdown before saving a report."}</p></div>
             {!preview && <div className="catalog-notice" role="status">{liveEstimate.error}</div>}
             <div className="metric-card"><span>Estimated monthly spend</span><strong data-testid="snapshot-current">{preview ? formatUsd(preview.currentMonthlySpend) : "—"}</strong><small>Across {workloads.length} workload{workloads.length === 1 ? "" : "s"}</small></div>
             <div className="metric-card muted-metric"><span>Optimized monthly spend*</span><strong data-testid="snapshot-optimized">{preview ? formatUsd(preview.optimizedMonthlySpend) : "—"}</strong><small>After model selection, caching, Batch, routing and hypothetical capacity savings</small></div>
             <div className={`metric-row${hasCostIncrease ? " is-increase" : ""}`}><div><span>{hasCostIncrease ? "Annual cost increase*" : "Annual savings*"}</span><strong>{preview ? formatUsd(Math.abs(preview.annualSavings)) : "—"}</strong></div><div><span>{hasCostIncrease ? "Monthly cost increase*" : "Monthly savings*"}</span><strong data-testid="snapshot-savings">{preview ? formatUsd(Math.abs(preview.monthlySavings)) : "—"}</strong></div></div>
-            <button className="calculate-button" onClick={reviewEstimate}>Review cost breakdown <ArrowRight size={16} /></button>{validationMessage && <div role="alert" className="inline-result validation-error">{validationMessage}</div>}
+            <button className="calculate-button" onClick={reviewEstimate}>{aiReviewPending ? "Confirm inputs and calculate" : "Review cost breakdown"} <ArrowRight size={16} /></button>{validationMessage && <div role="alert" className="inline-result validation-error">{validationMessage}</div>}
             {hasCalculated && optimization && <div className="optimization-breakdown">
               <div className="inline-result"><Check size={15} /> Scenario calculated. Deprecated models are retained for baseline pricing but excluded from new recommendations. Review each workload&apos;s model and net cost impact.</div>
               <div className="lever-chart" aria-label="Estimated savings contribution by optimization lever">

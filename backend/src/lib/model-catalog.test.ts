@@ -47,6 +47,12 @@ describe("verified model catalogue", () => {
     });
   });
 
+  it("does not assume cached token discounts for Ministral models with unlisted rates", () => {
+    const ministral = MODEL_OPTIONS.filter(model => model.id.startsWith("ministral-"));
+    expect(ministral).toHaveLength(3);
+    for (const model of ministral) expect(model.pricing.cachedInputPerMillion).toBeUndefined();
+  });
+
   it("includes Anthropic models with cache read, write TTL, and Batch prices", () => {
     const claude = MODEL_OPTIONS.filter((model) => model.provider === "Anthropic");
     expect(claude.map((model) => model.id)).toEqual(["claude-sonnet-5-5", "claude-haiku-5-5", "claude-opus-5-5"]);

@@ -216,6 +216,6 @@ The earlier AI extraction flow trusted model identifiers too readily. In a real 
 
 Other defensive choices include extracting a JSON object from common fenced/prose responses, rejecting truncated outputs and validating every field rather than trying to repair numerical values after parsing. Inferred-field notes preserve user agency. A simple schema is preferable to free-form reasoning for this task; cost math has no reason to depend on probabilistic text generation.
 
-The current 768-token output cap can truncate larger multi-workload responses; these fail clearly instead of being silently accepted. A stricter UI should suppress the entire live estimate after extraction until explicit review; currently the detailed breakdown and save are gated but a valid live snapshot can appear earlier. Shared per-network and global budget guards are described in [ARCHITECTURE.md](ARCHITECTURE.md).
+The current 768-token output cap can truncate larger multi-workload responses; these fail clearly instead of being silently accepted. The review gate suppresses all live estimates after extraction until the user explicitly confirms the inputs. The flag is persisted with the draft; an invalid model or workload remains blocked even after the confirmation attempt. Shared per-network and global budget guards are described in [ARCHITECTURE.md](ARCHITECTURE.md).
 
 See [TESTS.md](TESTS.md) for actual validation tests and [PRICING_SOURCES.md](PRICING_SOURCES.md) for price evidence; no prompt is authorized to invent model prices.

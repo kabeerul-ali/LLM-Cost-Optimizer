@@ -87,7 +87,7 @@ The application supports provider, model, request volume, average input/output t
 
 The AI endpoint receives a description of up to 5,000 characters and validates it with [gemini-intake.ts](backend/src/lib/gemini-intake.ts). It supplies extraction instructions and a catalogue of recognized model names, parses JSON, normalizes supported IDs, and rejects invalid structured output. Missing or inferred fields are marked for review. Unknown models remain unselected and prevent a valid estimate. The user can edit extracted fields or continue manually if extraction fails.
 
-**Current UI caveat:** valid AI-extracted values can update the live snapshot immediately. An explicit review is still required before showing the expanded optimization breakdown and saving a report. Pausing all live calculation until explicit AI-input review is a remaining strict-compliance improvement.
+**Review gate:** after extraction the hero and calculator show no amounts until the user confirms the edited fields. The review state is persisted with the local draft, and older extracted drafts require a fresh confirmation. Invalid fields keep the estimate paused. Manual entry retains live estimates.
 
 ### Deterministic calculation
 
@@ -162,8 +162,8 @@ These are proposed improvements for a higher-volume deployment, not claims of cu
 
 ## 6. Engineering verification and known limitations
 
-The [CI workflow](.github/workflows/ci.yml) checks lint, types, tests and both application builds on pushes to main, and checks source parity. The previously verified application tests include 128 backend and 11 frontend tests.
+The [CI workflow](.github/workflows/ci.yml) checks lint, types, tests and both application builds on pushes to main, and checks source parity. The final local verification includes 129 backend and 12 frontend tests.
 
-Remaining work includes live provider/OG verification; verified task-specific quality tiers and catalogue freshness; hard actual-spend bounds; strict AI-review gating; mobile Lighthouse measurement; and the separate assignment documentation/evidence requirements. The high-savings option records contact intent rather than booking a meeting; the low-savings option records price-alert interest rather than running an alert service. No measured hosting capacity or user acquisition outcome is claimed.
+Remaining work includes crawler verification, workload-specific quality validation, periodic catalogue maintenance and verification of worst-case actual provider billing. Live report persistence, email delivery and fallback intake were checked on 20 December 2026. Mobile Lighthouse results are recorded in README.md and TESTS.md. The high-savings option records contact intent rather than booking a meeting; the low-savings option records price-alert interest rather than running an alert service. No measured hosting capacity or user acquisition outcome is claimed.
 
 See the [README](README.md) for installation, deployments, environment variables and the API endpoint reference.

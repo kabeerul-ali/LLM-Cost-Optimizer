@@ -29,7 +29,9 @@ The links above are the deployed addresses supplied and tested during developmen
 
 ### Demo evidence
 
-The image above is the checked-in brand/social preview, not a UI screenshot. These two genuine deployed application screenshots were extracted from the developer’s presentation (captured 20 December 2026). Figures shown are example workload estimates, not realized savings.
+[Watch the 30-second project demo](frontend/public/meterwise-demo.mp4) · [Open the live application](https://meterwise-optimizer.netlify.app/)
+
+The captioned video walks through genuine deployed application screenshots, not a continuous screen recording. The screenshots below were captured on 20 December 2026. Figures represent estimated workload scenarios, not realized savings.
 
 **Landing page and live estimate**
 
@@ -39,7 +41,28 @@ The image above is the checked-in brand/social preview, not a UI screenshot. The
 
 ![Meterwise workload input and cost preview](docs/screenshots/calculator.jpeg)
 
-A third independent screenshot (preferably the detailed results or public report) and a recorded demo video link are still needed to satisfy the submission requirements. The live application is available for interactive review.
+**Detailed cost breakdown**
+
+![Reviewed cost breakdown and optimization levers](docs/screenshots/reviewed-breakdown.jpg)
+
+**Public report**
+
+![Public report showing workload and cost estimates without contact information](docs/screenshots/public-report.jpg)
+
+[Open the test report](https://meterwise-optimizer.netlify.app/report/w3EwqqTdO3BwI0ltcqU9kasno8C__2s6)
+
+### Mobile Lighthouse
+
+| Category | Measured | Required |
+| --- | ---: | ---: |
+| Performance | 100 | 85 |
+| Accessibility | 100 | 90 |
+| Best Practices | 100 | 90 |
+| SEO | 100 | — |
+
+[PageSpeed Insights result](https://pagespeed.web.dev/analysis/https-meterwise-optimizer-netlify-app/pjj0rcn6w7dlejxq0hw4re?form_factor=mobile) — Lighthouse 13.8.0, emulated Moto G Power and slow 4G; captured 20 December 2026, 05:31 UTC. FCP 0.9 s, LCP 0.9 s, TBT 0 ms, CLS 0, Speed Index 1.3 s. This is a lab measurement of the deployed homepage at that time, before the final review-gate and pricing patch, not field telemetry.
+
+![PageSpeed Insights mobile results](docs/screenshots/mobile-lighthouse.jpg)
 
 ## Contents
 
@@ -114,7 +137,7 @@ A shared report deep link serves the frontend application and receives server-ge
 
 1. The browser restores a draft from local storage and validates manually entered fields.
 2. For AI intake, the API checks the input length, per-network usage and shared budget before contacting Gemini or the optional Claude fallback. The response must satisfy the structured workload schema.
-3. Extracted and inferred fields remain editable. The current live snapshot can update immediately when they are valid; a separate explicit review is required to show the detailed breakdown and save a report. The stricter assignment requirement to pause all calculation until review remains to be addressed.
+3. Extracted and inferred fields remain editable. All estimates remain paused until users explicitly confirm extracted inputs. Confirmation runs the deterministic calculation, with the detailed breakdown and report available only after valid input. Manual entry continues to update live.
 4. The deterministic calculator applies the pricing catalogue and produces a scenario, not an invoice. The frontend submits a validated report snapshot and contact information to the API.
 5. The API stores the lead and public snapshot atomically in Neon, attempts a confirmation email, and returns the public URL even if email fails.
 6. The Netlify edge function reads the public snapshot for crawler metadata; the backend renders the preview image without lead contact data.
@@ -280,7 +303,7 @@ For local diagnosis, run this from the project root after setting the credential
 node temp.js
 ```
 
-The temporary script checks authentication using `GET /v3/account`, then sends one email to the configured sender using `POST /v3/smtp/email`. It reports the HTTP status and provider error message without logging the API key. The expected successful responses are HTTP 200 and HTTP 201 with a message ID. A message ID confirms acceptance by Brevo, not inbox delivery. A separate application test on the live website is still necessary. See [Brevo IP authorization](https://developers.brevo.com/docs/ip-security) and [Render outbound addresses](https://render.com/docs/outbound-ip-addresses).
+The temporary script checks authentication using `GET /v3/account`, then sends one email to the configured sender using `POST /v3/smtp/email`. It reports the HTTP status and provider error message without logging the API key. The expected successful responses are HTTP 200 and HTTP 201 with a message ID. A message ID confirms acceptance by Brevo, not inbox delivery. The live website passed a fresh confirmation-email test on 20 December 2026, including actual inbox receipt. See [Brevo IP authorization](https://developers.brevo.com/docs/ip-security) and [Render outbound addresses](https://render.com/docs/outbound-ip-addresses).
 
 Migration from the earlier email provider: remove `RESEND_API_KEY` and `RESEND_FROM_EMAIL` from the backend environment. There is no provider fallback; only Brevo is used by the current application. Existing database records and saved report links are unchanged.
 
@@ -321,7 +344,7 @@ Monthly savings = current monthly spend − optimized monthly spend
 Annual savings  = monthly savings × 12
 ```
 
-The calculations are deterministic and separate from AI extraction. AI suggests input fields; it does not invent token prices or calculate the savings. Catalogue entries, documented rate assumptions and quality heuristics must be reviewed over time. See [pricing sources](https://github.com/kabeerul-ali/LLM-Cost-Optimizer/blob/feat/provider-model-catalogue/PRICING_SOURCES.md) and [model tier rationale](https://github.com/kabeerul-ali/LLM-Cost-Optimizer/blob/feat/provider-model-catalogue/MODEL_TIERS.md) retained on the original assignment branch.
+The calculations are deterministic and separate from AI extraction. AI suggests input fields; it does not invent token prices or calculate the savings. Catalogue entries, documented rate assumptions and quality heuristics must be reviewed over time. See [pricing sources](PRICING_SOURCES.md) and [model tier rationale](MODEL_TIERS.md).
 
 ## API reference
 
@@ -374,7 +397,7 @@ The stored report is a schema-validated client snapshot, not a server-attested b
 
 ### Verified automated test run
 
-On 20 December 2026, the application test suites passed locally: **128 backend tests (13 files)** and **11 frontend tests**, for **139 passing tests**. The [CI run for revision 9ce670b](https://github.com/kabeerul-ali/LLM-Cost-Optimizer/actions/runs/50581527221) also passed. The workflow badge at the top tracks the current main branch; use the actual run for the final submitted commit as evidence. Local automated tests do not prove external provider delivery or Lighthouse scores.
+On 20 December 2026, the application test suites passed locally: **129 backend tests (13 files)** and **12 frontend tests**, for **141 passing tests**. Type checks, lint and production builds passed for both packages. The [CI run for revision 9ce670b](https://github.com/kabeerul-ali/LLM-Cost-Optimizer/actions/runs/50581527221) also passed. The workflow badge at the top tracks the current main branch; use the actual run for the final submitted commit as evidence. Local automated tests do not prove external provider delivery or Lighthouse scores.
 
 | Test file | Coverage |
 | --- | --- |
@@ -558,15 +581,15 @@ The six MVP areas are implemented in code. Completion of the code is distinct fr
 
 | Area | Current evidence / remaining work |
 | --- | --- |
-| Workload input | Seven providers, multiple workloads and persisted drafts. DeepSeek and Groq do not yet have three distinct quality tiers in the catalogue; current model availability and prices need source verification. |
-| AI intake | Schema-validated Gemini / optional Claude extraction, editable fields and manual fallback. Retest production with shared Redis; pause all AI-derived live math until explicit review for strict compliance. |
+| Workload input | Seven providers, multiple workloads and persisted drafts. DeepSeek and Groq do not yet have three distinct quality tiers in the catalogue; Pricing sources are documented; catalogue maintenance is ongoing. |
+| AI intake | Schema-validated Gemini / optional Claude extraction, editable fields and manual fallback. A live extraction succeeded through Claude fallback; the final review gate pauses amounts until confirmation. |
 | Cost engine | Deterministic, provider-specific caching/Batch, task-aware routing and capacity estimates with regression tests. Quality tiers are general planning heuristics rather than validated per-task benchmark classifications. |
 | Results | Numeric and chart breakdowns, up to three eligible alternatives, high-savings follow-up and low-savings alert-interest signup. No automated meeting booking or alert delivery is claimed. |
-| Lead capture & abuse controls | Neon persistence and deduplication, Brevo integration, input caps and shared reservation budget. Sender verification was reported complete; repeat a fresh live delivery test and validate worst-case real provider costs against the $5/day requirement. |
-| Shareable results | Public URLs and OG/Twitter preview code; verify a live report with a crawler and inspect the image and privacy fields. |
-| Engineering | Public repository, independent builds, 139 passing tests and verified CI run. Check the final commit's CI. |
-| Deployment | Netlify frontend and Render API links above; test availability and evidence at the time of submission. |
-| Mobile Lighthouse | Required thresholds: Performance ≥85, Accessibility ≥90, Best Practices ≥90. No measured scores are available in this README. |
+| Lead capture & abuse controls | Neon persistence and deduplication, Brevo integration, input caps and shared reservation budget. Report save and email receipt verified on 20 December. Validate worst-case real provider costs against the $5/day requirement. |
+| Shareable results | A fresh public report was opened successfully; contact fields were absent. Crawler-specific image and metadata verification remains. |
+| Engineering | Public repository, independent builds, 141 passing tests, type checks, lint, production builds and a green CI run for the previous revision. |
+| Deployment | Live frontend, extraction, report persistence and email receipt verified on 20 December. |
+| Mobile Lighthouse | Measured 100/100/100/100 on the deployed homepage before the final patch, exceeding the required thresholds. |
 
 ### Required submission evidence
 
@@ -575,7 +598,7 @@ The brief specifies exact root filenames and formats. The individual documents a
 | Document | Contents |
 | --- | --- |
 | [ARCHITECTURE.md](ARCHITECTURE.md) | System design and trade-offs |
-| [TESTS.md](TESTS.md) | All 139 tests and execution instructions |
+| [TESTS.md](TESTS.md) | All 141 tests and execution instructions |
 | [PROMPTS.md](PROMPTS.md) | Runtime intake prompts, schema and evolution |
 | [PRICING_SOURCES.md](PRICING_SOURCES.md) | Per-model rates, official sources, verification gaps |
 | [MODEL_TIERS.md](MODEL_TIERS.md) | Model and task quality assumptions |
@@ -587,12 +610,9 @@ The brief specifies exact root filenames and formats. The individual documents a
 | [LANDING_COPY.md](LANDING_COPY.md) | Shipped hero, proposed mock social proof, FAQs |
 | [METRICS.md](METRICS.md) | North star, input metrics and instrumentation plan |
 
-The developer confirmed receiving the assignment on December 15, 2026 and working about four hours per day. Git records five distinct commit dates within the six-day window. The developer also reports preparing a presentation containing genuine screenshots and a project report. The following evidence still needs confirmation or completion:
+The assignment period is December 15–20, 2026 (approximately four hours per day, as reported by the developer). The repository records five distinct commit dates within that window. The documentation, demo walkthrough, screenshots, Lighthouse audit and live smoke-test evidence are available here.
 
-- One more genuine application screenshot (two embedded above) and a real demo video URL (not provided).
-- Review the reconstructed personal notes and suggested retrospective scores.
-- Three real customer conversations with permitted notes and direct quotations; simulated exercises are **not** a substitute.
-- Measured Lighthouse results, live AI/email delivery checks, current source-backed model prices and task-specific quality evidence.
+**Outstanding validation:** real customer interviews and final personal self-assessment review; evaluator acceptance of Brevo; a continuous narrated recording if the evaluator requires that format rather than a captioned walkthrough; and workload-specific quality and actual provider billing verification. See [TESTS.md](TESTS.md) for test details.
 
 ## Limitations and assignment evidence
 
@@ -602,4 +622,4 @@ Historical drafts are available on the [original Next.js + Neon assignment branc
 
 The current transactional email provider is Brevo, selected for a domain-free testing path. The assignment names Resend, Postmark, and SES as email provider options; Brevo delivers the same transactional report-link functionality but is not one of the named providers. Confirm evaluator acceptance if the provider list is interpreted strictly.
 
-The simulated customer interviews are explicitly labeled fictional practice; no real customer interview, fabricated usage metric, manufactured build-log date, or unmeasured performance score is claimed. The assignment checklist above records what has actually been evidenced and what remains.
+Customer discovery scenarios are fictional rehearsals rather than completed interviews. Launch targets and unit economics are planning assumptions, not observed business results.

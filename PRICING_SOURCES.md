@@ -18,7 +18,7 @@ Official pricing: https://developers.openai.com/api/docs/pricing?latest-pricing-
 | `gpt-6.2-sol` | $2 | $10 | $0.1 | — | — | $1 | $5 | Active in catalogue · [source](https://developers.openai.com/api/docs/pricing?latest-pricing-expanded=true) |
 | `gpt-6-luna` | $0.1 | $0.5 | $0.01 | — | — | $0.05 | $0.25 | Active in catalogue · [source](https://developers.openai.com/api/docs/pricing?latest-pricing-expanded=true) |
 
-The flagship table confirms the short-context Standard and Batch rates for Astra, Sol and Luna. The individual GPT-5.4 and GPT-4o family pages confirm standard input, output and cache-read rates. The legacy/mini Batch values in the catalogue are half their standard rates; the interactive Batch price toggle was not independently exercised in the retrieved individual pages. Recheck the [Batch API guide](https://developers.openai.com/api/docs/guides/batch) and actual model support before production use. Deprecated GPT-4o entries are historical baselines only. The engine does not model long-context surcharges above 272,000 input tokens where applicable, cache-write pricing, regional premiums, tools or discounted cached Batch input on models that support it. GPT-5.4 Batch is not enabled in the engine.
+The flagship table confirms the short-context Standard and Batch rates for Astra, Sol and Luna. The individual GPT-5.4 and GPT-4o family pages confirm standard input, output and cache-read rates. The [Batch API guide](https://developers.openai.com/api/docs/guides/batch) specifies a 50% discount on synchronous rates. The individual GPT-4o, GPT-4o mini and GPT-5.4 mini model pages list the Batch endpoint; their modelled Batch prices are therefore half the standard rates. Validate service eligibility for the actual workload before using Batch. Deprecated GPT-4o entries are historical baselines only. The engine does not model long-context surcharges above 272,000 input tokens where applicable, cache-write pricing, regional premiums, tools or discounted cached Batch input on models that support it. GPT-5.4 Batch is not enabled in the engine.
 
 ## Mistral
 
@@ -28,11 +28,11 @@ Official pricing: https://docs.mistral.ai/inference/pricing — accessed 2026-12
 | --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | --- |
 | `mistral-small-2603` | $0.15 | $0.6 | — | — | — | — | — | Active in catalogue · [source](https://docs.mistral.ai/inference/pricing) |
 | `mistral-large-4-0` | $0.7 | $2.1 | $0.07 | — | — | — | — | Active in catalogue · [source](https://docs.mistral.ai/inference/pricing) |
-| `ministral-3b-2512` | $0.1 | $0.1 | $0.01 | — | — | — | — | Active in catalogue; cache discrepancy · [source](https://docs.mistral.ai/inference/pricing) |
-| `ministral-8b-2512` | $0.15 | $0.15 | $0.015 | — | — | — | — | Active in catalogue; cache discrepancy · [source](https://docs.mistral.ai/inference/pricing) |
-| `ministral-14b-2512` | $0.2 | $0.2 | $0.02 | — | — | — | — | Active in catalogue; cache discrepancy · [source](https://docs.mistral.ai/inference/pricing) |
+| `ministral-3b-2512` | $0.1 | $0.1 | — | — | — | — | — | Active in catalogue; cache not modelled · [source](https://docs.mistral.ai/inference/pricing) |
+| `ministral-8b-2512` | $0.15 | $0.15 | — | — | — | — | — | Active in catalogue; cache not modelled · [source](https://docs.mistral.ai/inference/pricing) |
+| `ministral-14b-2512` | $0.2 | $0.2 | — | — | — | — | — | Active in catalogue; cache not modelled · [source](https://docs.mistral.ai/inference/pricing) |
 
-**Discrepancy found on 2026-12-20:** the official table lists standard rates matching the five entries above, and a $0.07 cache-read rate for Large 4. It shows a dash for the three Ministral 3 cache rates, but the executable catalogue includes $0.01/$0.015/$0.02 respectively. Those cached rates are not verified by the current official table and need removal or model-specific evidence before making such savings claims. No code change was applied during this documentation audit. Small 4 has no cached rate in the engine. Batch, priority and regional surcharges are not modelled.
+**Review on 2026-12-20:** the [current USD Standard table](https://docs.mistral.ai/inference/pricing?currency=usd) lists the standard prices above and a $0.07 cached-input rate for Large 4. It lists no cached-input price for the three Ministral models or Small 4. Older indexed versions list discounts for Ministral, so the latest table takes precedence: the three unsupported rates were removed from both catalogues and are covered by a regression test. An absent rate does not imply free input. Batch, priority and regional surcharges are not modelled.
 
 ## Groq
 
@@ -98,7 +98,7 @@ The current Serverless Inference pricing table lists the three selected model ra
 
 The engine applies model-specific cache and Batch rates in the order documented in [ARCHITECTURE.md](ARCHITECTURE.md), uses task-routing assumptions separately and applies the fictional Meterline 20% capacity scenario afterward. The capacity rate is from the assignment brief, not a provider price. Other fees, context length, actual prefix eligibility, billable reasoning tokens, storage, request modality, geographic premiums and service-tier differences may change actual costs.
 
-**Audit status:** every executable price is documented and every provider has an official source and checked date. The identified Ministral cache discrepancy and legacy/mini Batch toggle checks remain open; this file does not certify unsupported rates. Provider catalogue completeness is not guaranteed. DeepSeek has two model families in its published direct API table and Groq has two selected models here; the assignment requests three tiers per provider. Do not invent a third model or substitute unrelated hosted pricing. Review newer supported models and verify exact IDs/prices before adding them.
+**Audit status:** every executable price is documented and every provider has an official source and checked date. The Ministral cache discrepancy was resolved conservatively by omitting unlisted rates, and legacy/mini Batch rates are supported by the official guide and model endpoint pages. Provider catalogue completeness is not guaranteed. DeepSeek has two model families in its published direct API table and Groq has two selected models here; the assignment requests three tiers per provider. Do not invent a third model or substitute unrelated hosted pricing. Review newer supported models and verify exact IDs/prices before adding them.
 
 ## Maintenance
 
