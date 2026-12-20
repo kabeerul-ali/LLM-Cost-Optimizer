@@ -1,6 +1,6 @@
 # Retrospective — Meterwise
 
-This retrospective draws on project commits, test runs and deployment troubleshooting. The suggested scores at the end remain for personal review.
+This retrospective draws on project commits, test runs and deployment troubleshooting. The personal self-assessment scores were confirmed by Kabeerul Ali on 20 December 2026.
 
 ## 1. The hardest bug and how it was found
 
@@ -34,16 +34,18 @@ One useful example was the email debugging sequence. Earlier suggestions focused
 
 I would use AI for scaffolding, understanding unfamiliar services and generating test cases, but would not delegate approval of model quality, pricing accuracy, production secrets, personal experience or user research to it. Real interviews and exact hours cannot be synthesized from repository activity. The same standard applies to Lighthouse scores and deployment health: report measurements only after they exist. A useful next step would be to request smaller changes, review the diffs and use CI/test evidence before merging; this also makes individual contributions easier to explain in an interview.
 
-## 5. Suggested self-assessment — review before submission
+## 5. Final personal self-assessment
 
-Proposed scores based on the project record. They should be confirmed or adjusted as a personal self-assessment.
+These are my confirmed personal scores, not independent evaluation results.
 
-| Dimension | Suggested score (1–10) | Rationale |
+| Dimension | Score (1–10) | Rationale |
 | --- | ---: | --- |
-| Discipline | 8 | The developer reports working approximately four hours daily from December 15 to 20; Git shows work committed on five distinct dates within that window. |
-| Code quality | 8 | Strong typed deterministic calculation, validation and 141 passing tests, explicit input confirmation and conservative catalogue pricing. |
-| Design sense | 8 | The application has a coherent visual identity, responsive calculator and live cost snapshot; mobile Lighthouse measured 100 for performance and accessibility on the deployed homepage. |
-| Problem-solving | 9 | The implementation survived a stack migration, model alias errors, report URL correction and a multi-stage email authentication issue. |
-| Product thinking | 7 | The calculator connects useful cost estimates to optional follow-up and sharing, but initial customer feedback is documented, but follow-up validation and conversion data remain missing. |
+| Discipline | 10 | I worked approximately four hours daily from December 15 to 20; Git records commits on five distinct dates in the assignment window. |
+| Code quality | 9 | Typed deterministic calculations, validation, explicit input confirmation and 143 passing automated tests support the implementation. |
+| Design sense | 9 | The responsive calculator has a coherent visual identity and live cost snapshot. My latest mobile Lighthouse run scored 87 performance and 100 each for accessibility, best practices and SEO. |
+| Problem-solving | 9 | The implementation survived a stack migration, model alias errors, report URL correction and multi-stage email authentication troubleshooting. |
+| Product thinking | 9 | The calculator connects cost estimates to optional follow-up and sharing. Initial customer feedback is documented and informed product improvements; follow-up validation and conversion data remain missing. |
 
-The strongest evidence is the working end-to-end calculator and the persistence/report flow, supported by regression tests rather than only a polished screenshot. The strongest improvement area is validation outside the repository. A more mature product would have reliable current pricing evidence, follow-up customer validation, measured funnel conversion, accessibility checks, and tested delivery in the deployed environment. The next iteration should prioritize those verifications before adding any more optimization levers. Scores should be updated if the developer's own experience differs from this summary.
+Total: 46/50 (92%).
+
+The strongest evidence is the working end-to-end calculator and persistence/report flow, supported by regression tests rather than only a polished screenshot. My latest local checks passed all 143 tests, type checking, linting and both production builds. Mobile Lighthouse results varied between 75 and 87 for performance in two recent runs, so the latest passing result does not guarantee consistent performance. The strongest improvement area is validation outside the repository: workload-specific quality evidence, current pricing verification, actual provider billing, follow-up customer validation and measured funnel conversion. I would prioritize those checks before adding more optimization levers.
